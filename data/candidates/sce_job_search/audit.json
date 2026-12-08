@@ -1,0 +1,137 @@
+{
+  "status": "candidate_only_not_activated",
+  "audited_at_utc": "2026-11-23 16:24:41 UTC",
+  "r_version": "R version 4.6.1 (2026-06-24)",
+  "source_url": "https://www.newyorkfed.org/medialibrary/interactives/sce/sce/downloads/data/sce-job-search-complete-microdata.xlsx",
+  "source_sha256": "42534d3f2bdae58dd519a7b63a9bc20632d9427161bcedefdee2629d76b80763",
+  "codebook_sha256": "e5227cc6f94109922389eb9c6656ba7deeb45beeb0adee7bcb9d5e738209e726",
+  "country": "United States",
+  "release_type": "edited_public_use_respondent_microdata_not_untouched_survey_export",
+  "rows_all_years": 13439,
+  "columns_all_years": 625,
+  "repeated_responseid_across_years": 10977,
+  "duplicate_year_responseid": 0,
+  "repeated_userid_observed": 0,
+  "year_counts_against_codebook": [
+    {
+      "year": 2013,
+      "workbook_rows": 1379,
+      "codebook_rows": 1333,
+      "difference": 46
+    },
+    {
+      "year": 2014,
+      "workbook_rows": 1219,
+      "codebook_rows": 1225,
+      "difference": -6
+    },
+    {
+      "year": 2015,
+      "workbook_rows": 1065,
+      "codebook_rows": 1065,
+      "difference": 0
+    },
+    {
+      "year": 2016,
+      "workbook_rows": 1174,
+      "codebook_rows": 1174,
+      "difference": 0
+    },
+    {
+      "year": 2017,
+      "workbook_rows": 1120,
+      "codebook_rows": 1120,
+      "difference": 0
+    },
+    {
+      "year": 2018,
+      "workbook_rows": 1172,
+      "codebook_rows": 1172,
+      "difference": 0
+    },
+    {
+      "year": 2019,
+      "workbook_rows": 1102,
+      "codebook_rows": 1102,
+      "difference": 0
+    },
+    {
+      "year": 2020,
+      "workbook_rows": 965,
+      "codebook_rows": 965,
+      "difference": 0
+    },
+    {
+      "year": 2021,
+      "workbook_rows": 1120,
+      "codebook_rows": 1120,
+      "difference": 0
+    },
+    {
+      "year": 2022,
+      "workbook_rows": 1039,
+      "codebook_rows": 1039,
+      "difference": 0
+    },
+    {
+      "year": 2023,
+      "workbook_rows": 1063,
+      "codebook_rows": 1063,
+      "difference": 0
+    },
+    {
+      "year": 2024,
+      "workbook_rows": 1021,
+      "codebook_rows": 1021,
+      "difference": 0
+    }
+  ],
+  "selected_year": 2024,
+  "selected_rows": 1021,
+  "weight_range": [0.354, 7.0731],
+  "variable_profiles": [
+    {
+      "variable": "l7_days_spent_searching",
+      "present": 201,
+      "blank": 820,
+      "minimum_observed": 0,
+      "maximum_observed": 2640,
+      "negative": 0,
+      "fractional": 0
+    },
+    {
+      "variable": "js7_search_hours_spent",
+      "present": 201,
+      "blank": 820,
+      "minimum_observed": 0,
+      "maximum_observed": 72,
+      "negative": 0,
+      "fractional": 0
+    },
+    {
+      "variable": "js14_applied_last4wks",
+      "present": 940,
+      "blank": 81,
+      "minimum_observed": 0,
+      "maximum_observed": 489,
+      "negative": 0,
+      "fractional": 0
+    },
+    {
+      "variable": "js18b_numinterviews_last4wks",
+      "present": 73,
+      "blank": 948,
+      "minimum_observed": 0,
+      "maximum_observed": 20,
+      "negative": 0,
+      "fractional": 0
+    }
+  ],
+  "routing_diagnostics": {
+    "search_yes_from_l5_l6": 201,
+    "js7_present_without_search_yes": 0,
+    "js7_missing_with_search_yes": 0,
+    "interview_count_present_without_yes": 0
+  },
+  "limits": ["Blank values are not automatically zero or item nonresponse.", "Routing labels contain inconsistencies; reconcile before cohort activation.", "No population estimates, missing-value imputation, or outlier deletion performed.", "Unweighted respondent summaries must not be labeled US population estimates.", "Not Indonesian data and not proof of lecturer acceptance."]
+}
