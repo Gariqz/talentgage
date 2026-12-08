@@ -1,0 +1,20 @@
+# Optional CV import
+
+On verified account onboarding/dashboard, open **Impor dari CV (opsional)** or keep filling the profile manually. Copy a short excerpt from your CV, remove identifying and sensitive information, and review the exact text in the editor. **Kirim kutipan dan buat saran** sends this text for processing. Review the suggestions, then explicitly choose **Gunakan saran di profil** to merge them into the editable form. Profile saving remains a separate action. Closing the panel or choosing **Buang kutipan** clears the local draft and suggestions. Discarding cannot cancel a request that has already reached the server or provider.
+
+PDF upload/extraction is not supported. No maintained PDF parser is installed in the browser bundle. The existing `pdftotext` executable processes trusted statistical sources only; this app has no isolated PDF parser for untrusted uploads. Add PDF support only with a maintained local parser and input/resource limits. Scanned documents may need transcription. No file is requested, uploaded, or sent to OpenAI.
+
+## Enablement and privacy
+
+Disabled unless the server process has both `OPENAI_API_KEY` and `TALENTGAGE_CV_MODEL` (use a compatible Chat Completions model with strict structured output, such as `gpt-4o-mini`) and can load the optional installed R package `curl`. No dependency or installation changes are required for manual profile entry. Missing configuration returns `503 CV_DISABLED`, not sample or placeholder results. Use synthetic excerpts on the local preview; do not submit real applicants’ data there.
+
+TalentGage sends only the confirmed excerpt and extraction instructions, not account identifiers, cookies, past profile fields, or raw files. It calls only `https://api.openai.com/v1/chat/completions` over verified HTTPS, with redirects and proxies disabled, 3-second connect and 12-second total deadlines, and a 32 KiB response limit. It does not log or persist excerpts or suggestions, and requests `store: false`; this setting does not guarantee zero retention by OpenAI. Review [OpenAI API data controls](https://platform.openai.com/docs/guides/your-data) before deployment. The provider has no tools and is asked to extract only stated professional facts, not infer personal traits or acceptance probabilities. Review suggestions for errors before applying them.
+
+## Integration contract
+
+- Mount default `CvImport({onApply})` only for verified users. `onApply` receives nonempty fields from `{skills?: string[]; experience?: string; education?: string}`. Parent owns merging into the current form, preserving untouched fields, and any profile save.
+- `GET /account/session` returns `{user: {verified: boolean} | null, csrf: string}`. The component sends `POST /account/cv` with same-origin credentials, `X-TalentGage-Request: 1`, `X-TalentGage-CSRF`, and JSON `{text: string}`. The HTTP adapter owns authorization, verification, CSRF, rate limits, and the 4,096-byte serialized body ceiling. Both the UI and extraction enforce a 3,200 UTF-8 byte text ceiling; the UI also checks serialized JSON size.
+- `source("R/account_cv.R")` and pass `tg_account_cv` to the route. Success returns `list(skills = character(), experience = "", education = "")` with extracted values in that shape. With `jsonlite` auto-unboxing, wrap the resulting `skills` vector in `I(...)` or `as.list(...)` for the wire so it is always a JSON array. At most 20 plain-text skills, each at most 64 Unicode characters. Experience and education use onboarding's exact choices; omit unclear or unstated details. Empty fields do not replace existing profile values.
+- `tg_account_cv_error` also inherits `tg_api_error`. Conditions expose safe `status`, `code`, and `message`: `400 CV_INVALID_TEXT`, `422 CV_NO_FIELDS` (refused or no usable fields), `502 CV_UPSTREAM` (transport or invalid output), `503 CV_DISABLED`. Do not expose raw upstream errors.
+
+Run `Rscript tests/test_account_cv.R` from the project root. Offline tests use synthetic data and a fake provider; no external requests are made.
