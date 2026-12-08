@@ -1,0 +1,13 @@
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+bin/tailwindcss
+data/raw/
+data/candidates/sce_job_search/*.xlsx
+data/candidates/sce_job_search/*.pdf
+.impeccable/
+.playwright-mcp/
+.Rhistory
+.RData
+Rplots.pdf
+.DS_Store

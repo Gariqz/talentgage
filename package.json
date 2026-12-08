@@ -1,0 +1,14 @@
+{
+  "name": "talentgage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline Shiny labour-records prototype; R performs all statistics.",
+  "scripts": {
+    "css": "./bin/tailwindcss -c tailwind.config.cjs -i assets/styles.css -o www/css/talentgage.css --minify",
+    "test": "Rscript tests/milestone0.R && Rscript tests/test_calculations.R && Rscript tests/test_app.R",
+    "test:api": "Rscript tests/test_api.R && python3 tests/test_http.py",
+    "test:ux": "Rscript tests/test_evaluate_ux.R",
+    "build:react": "npm --prefix frontend run build",
+    "serve:react": "Rscript scripts/serve.R"
+  }
+}
