@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 350" role="img" aria-labelledby="title desc">
+  <title id="title">Gagi, maskot TalentGage</title>
+  <desc id="desc">Karakter G hijau membawa peta lipat dengan tiga titik rute.</desc>
+  <ellipse cx="194" cy="316" rx="126" ry="13" fill="#e3e8d8"/>
+  <g stroke="#182c35" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M133 261l-8 41m78-36 15 37" fill="none"/>
+    <path d="M122 295c-17 0-35 7-37 16h47l4-14m80 0c17-2 37 4 41 13h-46l-3-12" fill="#182c35"/>
+    <path d="M238 75A107 107 0 1 0 266 181v-25h-94v36h55a69 69 0 1 1-13-90z" fill="#66b39b"/>
+    <path d="M98 122c9-22 25-38 46-48" stroke="#b5ddbe" stroke-width="6" fill="none"/>
+    <path d="M175 144q10 8 20-2" fill="none" stroke-width="4"/>
+    <path d="M162 121v6m37-7v6" stroke-width="7"/>
+    <path d="M77 193q-23 23-8 41m193-45q19 14 33-4" fill="none"/>
+    <path d="M253 173l43-14 41 12 40-19-16 87-37 18-42-13-45 14z" fill="#fff7dc" stroke-width="5"/>
+    <path d="M296 161l-14 83m55-72-13 85" stroke="#d2c6a5" stroke-width="3"/>
+    <path d="M261 231q31-9 46-28t42-14" stroke="#176b68" stroke-width="4" fill="none"/>
+    <g stroke="none" fill="#176b68"><circle cx="261" cy="231" r="5"/><circle cx="307" cy="203" r="5"/><circle cx="350" cy="189" r="6" fill="#aa4e2a"/></g>
+    <path d="M252 209q-13-9-19 4t4 16m129-24q11 0 10 10t-15 9" fill="#66b39b" stroke-width="5"/>
+  </g>
+</svg>
