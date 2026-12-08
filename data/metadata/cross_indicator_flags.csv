@@ -1,0 +1,28 @@
+"wilayah_id","pencari_kerja_Total","lowongan_Total","penempatan_Total","penempatan_melebihi_lowongan","penempatan_melebihi_pencari"
+"Kabupaten Bogor",8592,3932,4243,TRUE,FALSE
+"Kabupaten Sukabumi",12916,4376,4367,FALSE,FALSE
+"Kabupaten Cianjur",20022,17526,14953,FALSE,FALSE
+"Kabupaten Bandung",6480,7192,8379,TRUE,TRUE
+"Kabupaten Garut",21793,17247,15371,FALSE,FALSE
+"Kabupaten Tasikmalaya",5556,925,1093,TRUE,FALSE
+"Kabupaten Ciamis",6970,5120,1151,FALSE,FALSE
+"Kabupaten Kuningan",10715,21770,15255,FALSE,TRUE
+"Kabupaten Cirebon",26412,14757,26013,TRUE,FALSE
+"Kabupaten Majalengka",15979,17331,14996,FALSE,FALSE
+"Kabupaten Sumedang",9293,1121,5013,TRUE,FALSE
+"Kabupaten Indramayu",24512,6445,5559,FALSE,FALSE
+"Kabupaten Subang",26362,11041,10909,FALSE,FALSE
+"Kabupaten Purwakarta",17178,4662,2442,FALSE,FALSE
+"Kabupaten Karawang",31792,154,17954,TRUE,FALSE
+"Kabupaten Bekasi",35673,11486,23759,TRUE,FALSE
+"Kabupaten Bandung Barat",9598,4207,1112,FALSE,FALSE
+"Kabupaten Pangandaran",1745,214,1745,TRUE,FALSE
+"Kota Bogor",952,1553,1175,FALSE,TRUE
+"Kota Sukabumi",2512,1334,1164,FALSE,FALSE
+"Kota Bandung",15586,20135,9618,FALSE,FALSE
+"Kota Cirebon",2317,2669,1064,FALSE,FALSE
+"Kota Bekasi",11297,3887,5028,TRUE,FALSE
+"Kota Depok",5427,5012,2016,FALSE,FALSE
+"Kota Cimahi",2278,810,1806,TRUE,FALSE
+"Kota Tasikmalaya",2818,985,1424,TRUE,FALSE
+"Kota Banjar",1096,1035,1040,TRUE,FALSE

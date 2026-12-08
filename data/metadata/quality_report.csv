@@ -1,0 +1,9 @@
+check,status,finding,action
+Coverage,PASS,"18 kabupaten + 9 kota, 2025, 3 indicators x L/P/Total",Keep province row and sex total out of duplicate sums
+Horizontal,PASS,84 rows: L+P equals printed total,Preserve original values
+Vertical applicants,UNRESOLVED,Regional sum 335871 vs printed province 333925; difference 1946,Display both; request clarification; no assumed explanation
+Vertical vacancies and placements,PASS_ARITHMETIC_ONLY,Sums match printed totals 186926 and 198649,Not evidence of matched cohorts or identical units
+Operational units,UNRESOLVED,"Table labels known, detailed units/stock-flow/registration/cohorts unverified","No AK1 assertion, TPT, shortage, acceptance or absorption ratio"
+Region codes,NOT_INCLUDED,Official code mapping not sourced in this table,Use full type+name as local identifier
+Recency,LIMITED,Data year 2025 from downloaded 2026 edition,Do not claim globally latest release
+Redistribution,NOT_VERIFIED,No blanket license assumption,Check BPS terms before public distribution

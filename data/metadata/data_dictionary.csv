@@ -1,0 +1,15 @@
+column,description,source
+source_page,1-based page index in source PDF,Table 3.2.17 or explicitly derived field; see description
+printed_page,Printed book page,Table 3.2.17 or explicitly derived field; see description
+source_row,1-based table row including province at 28; not official region code,Table 3.2.17 or explicitly derived field; see description
+tipe_wilayah,Kabupaten or Kota; province retained separately,Table 3.2.17 or explicitly derived field; see description
+nama_wilayah,Name as printed; combine with type for uniqueness,Table 3.2.17 or explicitly derived field; see description
+indikator,pencari_kerja / lowongan / penempatan; separate administrative counts,Table 3.2.17 or explicitly derived field; see description
+jenis_kelamin,"L / P / Total from printed column; Total is derived category, do not sum all three",Table 3.2.17 or explicitly derived field; see description
+nilai_asli,"Source text, keep character including thousands dots",Table 3.2.17 or explicitly derived field; see description
+nilai,Nonnegative integer parsed by removing dot thousands separator,Table 3.2.17 or explicitly derived field; see description
+tahun,"Reference year 2025, not publication year",Table 3.2.17 or explicitly derived field; see description
+wilayah_id,"Local full-name identifier, NOT official BPS code",Table 3.2.17 or explicitly derived field; see description
+dataset_id,Source provenance identifier,Table 3.2.17 or explicitly derived field; see description
+satuan,Provisional administrative count; detailed operational unit awaiting clarification,Table 3.2.17 or explicitly derived field; see description
+status_audit,Conditional analytical eligibility; see validation report,Table 3.2.17 or explicitly derived field; see description
