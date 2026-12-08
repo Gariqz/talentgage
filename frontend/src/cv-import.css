@@ -1,0 +1,60 @@
+.tg-cv {
+  min-inline-size: 0;
+  border-block: 1px solid var(--line, #d7e2de);
+  color: var(--ink, #182c35);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.tg-cv summary {
+  align-content: center;
+  min-block-size: 44px;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--teal, #176b68);
+}
+
+.tg-cv summary:hover { text-decoration: underline; text-underline-offset: .2em; }
+.tg-cv :focus-visible { outline: 3px solid var(--focus, #9b4b1e); outline-offset: 3px; }
+.tg-cv-content { display: grid; gap: .625rem; padding-block: .375rem 1rem; }
+.tg-cv-content p { margin: 0; max-inline-size: 67ch; color: var(--muted, #4f6268); }
+.tg-cv-content p:empty { display: none; }
+.tg-cv-content label, .tg-cv dt { font-weight: 700; }
+.tg-cv textarea {
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: .625rem .75rem;
+  border: 1px solid #7c9990;
+  border-radius: .4375rem;
+  background: #fff;
+  color: inherit;
+  caret-color: var(--teal, #176b68);
+  font: inherit;
+  resize: vertical;
+}
+
+.tg-cv textarea[aria-invalid] { border-color: #9b3522; }
+.tg-cv-limit { font-size: .875rem; font-variant-numeric: tabular-nums; }
+.tg-cv .tg-cv-limit[data-over], .tg-cv [role='alert'] { color: #8b3123; }
+.tg-cv-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tg-cv button {
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  padding: .5rem .75rem;
+  border: 1px solid var(--teal, #176b68);
+  border-radius: .4375rem;
+  background: var(--teal, #176b68);
+  color: #fff;
+  font-weight: 700;
+  text-align: start;
+}
+
+.tg-cv button:hover:not(:disabled) { background: #105653; }
+.tg-cv button + button { background: #fff; color: var(--teal, #176b68); }
+.tg-cv button + button:hover:not(:disabled) { background: var(--soft, #edf5f2); }
+.tg-cv button:disabled { background: var(--soft, #edf5f2); border-color: #7c9990; color: var(--muted, #4f6268); cursor: default; }
+.tg-cv-review { border-block-start: 1px solid var(--line, #d7e2de); padding-block-start: 1rem; }
+.tg-cv-review h3 { margin-block: 0 .25rem; font-size: 1.125rem; }
+.tg-cv-review dl { margin-block: .75rem 1rem; }
+.tg-cv-review dt:not(:first-child) { margin-block-start: .5rem; }
+.tg-cv-review dd { margin-inline-start: 0; white-space: pre-wrap; }
