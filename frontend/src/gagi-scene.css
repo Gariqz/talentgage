@@ -1,0 +1,150 @@
+.gagi-scene {
+  --gagi-left-fold: calc(154deg - 146deg * clamp(0, var(--story-progress) * 2.4, 1));
+  --gagi-right-fold: calc(-116deg + 108deg * clamp(0, (var(--story-progress) - .27) * 2, 1));
+  container-type: inline-size;
+  color: #14372d;
+}
+
+.gagi-scene__art {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid #bfcdb2;
+  border-radius: 45% 45% .85rem .85rem / 24% 24% .85rem .85rem;
+  background: #e6edd8;
+  perspective: max(440px, 205cqw);
+  perspective-origin: 49% 44%;
+  pointer-events: none;
+}
+
+.gagi-scene__terrain,
+.gagi-scene__limbs,
+.gagi-scene__edge,
+.gagi-scene__face,
+.gagi-scene__map-front,
+.gagi-scene__map-back,
+.gagi-scene__grip {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gagi-scene__terrain > g { opacity: .7; }
+.gagi-scene__trail-base, .gagi-scene__trail { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.gagi-scene__trail-base { stroke: #7e9b82; stroke-dasharray: 2 5; }
+.gagi-scene__trail { stroke: #985037; stroke-dasharray: 1; stroke-dashoffset: calc(1 - clamp(0, var(--story-progress) * 1.2, 1)); }
+.gagi-scene__waypoint { fill: #985037; stroke: #fbf1d3; stroke-width: 2; }
+
+.gagi-scene__shadow {
+  position: absolute;
+  inset: 81% auto auto 14%;
+  width: 55%;
+  height: 6%;
+  border-radius: 50%;
+  background: #72957a;
+  filter: blur(9px);
+  opacity: .4;
+}
+
+.gagi-scene__pose {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(4deg) rotateY(-13deg) rotateZ(-4deg);
+  transform-origin: 46% 58%;
+}
+
+.gagi-scene__body, .gagi-scene__trigger > span {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.gagi-scene__edge {
+  color: #255546;
+  transform: translateZ(calc(var(--gagi-layer) * -5.5cqw));
+}
+
+.gagi-scene__face { transform: translateZ(1px); }
+.gagi-scene__mood-happy { display: none; }
+
+.gagi-scene__trigger:is([aria-expanded='true'], :focus-visible) .gagi-scene__mood-calm { display: none; }
+.gagi-scene__trigger:is([aria-expanded='true'], :focus-visible) .gagi-scene__mood-happy { display: inline; }
+
+@media (hover: hover) {
+  .gagi-scene__trigger:hover .gagi-scene__mood-calm { display: none; }
+  .gagi-scene__trigger:hover .gagi-scene__mood-happy { display: inline; }
+}
+
+.gagi-scene__map {
+  position: absolute;
+  inset: 56% auto auto 69%;
+  width: 35%;
+  height: 46%;
+  transform: translateZ(6cqw) rotateX(-12deg) rotateY(11deg) rotateZ(11deg);
+  transform-style: preserve-3d;
+  pointer-events: auto;
+}
+
+.gagi-scene__page {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.gagi-scene__page--left {
+  left: -100%;
+  right: 100%;
+  transform-origin: right center;
+  transform: rotateY(var(--gagi-left-fold));
+}
+
+.gagi-scene__page--right {
+  left: 100%;
+  right: -100%;
+  transform-origin: left center;
+  transform: rotateY(var(--gagi-right-fold));
+}
+
+.gagi-scene__map-front,
+.gagi-scene__map-back {
+  border: 1px solid #819d7c;
+  background: #fbf1d3;
+  backface-visibility: hidden;
+}
+
+.gagi-scene__page--left svg { border-radius: 4px 0 0 4px; }
+.gagi-scene__page--right svg { border-radius: 0 4px 4px 0; }
+.gagi-scene__page--middle svg { background: #f8edc9; }
+.gagi-scene__map-back { background: #e1e9c8; transform: rotateY(180deg) translateZ(1px); }
+.gagi-scene__grip { overflow: visible; transform: translateZ(1.1cqw); }
+
+.gagi-scene__trigger {
+  position: absolute;
+  inset: 9% auto auto 14%;
+  width: 54%;
+  height: 71%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 38% 42% 28% 30%;
+  background: transparent;
+  transform-style: preserve-3d;
+  pointer-events: auto;
+}
+
+.gagi-scene__trigger:hover:not(:disabled),
+.gagi-scene__trigger:active:not(:disabled) { background: transparent; }
+
+.gagi-scene__guide { margin-top: .5rem; }
+.gagi-scene__caption { color: #536958; font-size: .875rem; }
+.gagi-scene__bubble { margin-top: .5rem; padding: .55rem .85rem .2rem; border: 1px solid #9db39b; border-radius: .5rem; background: #fffbec; }
+.gagi-scene__bubble p { margin: .1rem 0 0; font-weight: 750; }
+.gagi-scene__bubble a { display: inline-flex; align-items: center; min-height: 44px; margin-inline-end: .9rem; color: #165a4b; font-size: .9rem; font-weight: 650; text-decoration: underline; }
+.gagi-scene__trigger:focus-visible, .gagi-scene__bubble a:focus-visible { outline: 3px solid #9b4b1e; outline-offset: 3px; }
+
+.story-track[data-stage='0'] .gagi-scene__waypoint:not(:nth-of-type(1)),
+.story-track[data-stage='1'] .gagi-scene__waypoint:nth-of-type(3) { fill: #708d74; }
