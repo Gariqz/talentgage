@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="256" viewBox="0 0 860 256" role="img" aria-labelledby="title desc">
+  <title id="title">TalentGage — dark</title>
+  <desc id="desc">Warm-paper Open Measure symbol and TalentGage wordmark on dark ink. Text is not outlined.</desc>
+  <rect width="860" height="256" fill="#182C35"/>
+  <g fill="none" stroke="#F5F2EB" stroke-linecap="butt">
+    <path d="M180 66 C166 52 148 44 126 44 C80 44 44 81 44 128 C44 175 80 212 126 212 C153 212 178 199 194 178 L194 128 L138 128" stroke-width="20" stroke-linejoin="round"/>
+    <path d="M176 96 H216 M138 128 H216 M176 160 H216" stroke-width="12"/>
+  </g>
+  <path d="M204 128 H216" fill="none" stroke="#B66A43" stroke-width="12"/>
+  <text x="272" y="153" fill="#F5F2EB" font-family="Avenir Next, Avenir, Segoe UI, Arial, sans-serif" font-size="76" font-weight="600" letter-spacing="-2">TalentGage</text>
+</svg>

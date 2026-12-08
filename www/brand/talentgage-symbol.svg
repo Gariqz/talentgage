@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">TalentGage — Open Measure</title>
+  <desc id="desc">An open G with three horizontal measurement ticks, not a growth chart.</desc>
+  <path d="M180 66 C166 52 148 44 126 44 C80 44 44 81 44 128 C44 175 80 212 126 212 C153 212 178 199 194 178 L194 128 L138 128" fill="none" stroke="#182C35" stroke-width="20" stroke-linecap="butt" stroke-linejoin="round"/>
+  <g fill="none" stroke="#176B68" stroke-width="12" stroke-linecap="butt">
+    <path d="M176 96 H216"/>
+    <path d="M138 128 H216"/>
+    <path d="M176 160 H216"/>
+  </g>
+  <path d="M204 128 H216" fill="none" stroke="#B66A43" stroke-width="12"/>
+</svg>
