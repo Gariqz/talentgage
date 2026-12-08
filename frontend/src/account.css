@@ -1,0 +1,112 @@
+.tg-account {
+  --account-control: #7c9990;
+  --account-danger: #912f22;
+  width: min(48rem, calc(100% - 2rem));
+  margin-inline: auto;
+  padding-block: clamp(1.75rem, 5vw, 3.5rem) clamp(3rem, 6vw, 5rem);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.tg-account-wide { width: min(69rem, calc(100% - 2rem)); }
+.tg-account-intro { margin-bottom: 1.5rem; }
+.tg-account-intro h1 { font-size: 2.25rem; line-height: 1.12; }
+.tg-account-intro p { margin-top: .5rem; color: var(--muted); }
+.tg-account h2 { font-size: 1.25rem; }
+.tg-account h3 { font-size: 1.0625rem; }
+.tg-account a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: .2em; }
+.tg-account :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.tg-account :is(button, input:not([type='checkbox']), select, summary) { min-height: 44px; }
+.tg-account :is(input:not([type='checkbox']), select) {
+  width: 100%;
+  min-width: 0;
+  padding: .55rem .65rem;
+  border: 1px solid var(--account-control);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.tg-account input:disabled, .tg-account select:disabled { background: #f3f5f4; }
+.tg-account input::placeholder { color: var(--muted); opacity: 1; }
+.tg-account input.tg-account-code { max-width: 13rem; letter-spacing: .14em; font-variant-numeric: tabular-nums; }
+.tg-account .tg-account-primary:not(:disabled) { border-color: var(--teal); background: var(--teal); color: #fff; }
+.tg-account .tg-account-primary:hover:not(:disabled) { border-color: #105653; background: #105653; }
+.tg-account .tg-account-danger:not(:disabled) { border-color: var(--account-danger); color: var(--account-danger); }
+.tg-account .tg-account-danger:hover:not(:disabled) { background: #fff5ef; }
+.tg-account-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.tg-account-auth { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+.tg-account-work, .tg-account-preview, .tg-account-map, .tg-account-find {
+  min-width: 0;
+  padding: clamp(.875rem, 3vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.tg-account-preview { background: var(--soft); }
+.tg-account-preview > p, .tg-account-recommendations > p, .tg-account-map > p, .tg-account-find > p {
+  margin-top: .5rem;
+  color: var(--muted);
+}
+.tg-account-links { margin-top: 1rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+.tg-account-links, .tg-account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
+.tg-account-form { display: grid; gap: 1rem; justify-items: start; }
+.tg-account-form > :not(button) { min-width: 0; width: 100%; }
+.tg-account-field { display: grid; min-width: 0; gap: .25rem; font-weight: 650; }
+.tg-account-field small, .tg-account-profile fieldset > p, .tg-account-profile div > p[id] { color: var(--muted); font-size: .875rem; font-weight: 400; }
+.tg-account-profile div > p[id] { margin-block: .35rem .5rem; }
+.tg-account-error, .tg-account-notice { margin-bottom: 1rem; padding: .65rem .85rem; border: 1px solid var(--line); border-radius: 7px; }
+.tg-account-notice { background: var(--soft); }
+.tg-account-error { color: var(--account-danger); border-color: #b17b5f; background: #fff5ef; }
+.tg-account-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.tg-account-steps li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .55rem; padding: .55rem .1rem; border-top: 2px solid var(--line); color: var(--muted); font-size: .875rem; }
+.tg-account-steps [aria-current='step'] { border-color: var(--teal); color: var(--teal); font-weight: 700; }
+.tg-account-steps li span { display: grid; place-items: center; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: var(--soft); font-variant-numeric: tabular-nums; }
+.tg-account-steps [aria-current='step'] span { background: var(--teal); color: #fff; }
+.tg-account-stage { margin-top: .85rem; animation: tg-account-step-in 180ms cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes tg-account-step-in { from { transform: translateY(.375rem); opacity: .78; } }
+.tg-account-profile fieldset { padding: 0; border: 0; }
+.tg-account-profile legend { font-weight: 650; }
+.tg-account-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin-top: .45rem; }
+.tg-account-choices label { display: flex; align-items: center; gap: .55rem; min-height: 44px; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: 7px; cursor: pointer; }
+.tg-account-choices label:hover:not(:has(:disabled)) { border-color: var(--teal); }
+.tg-account-choices label:has(:checked) { border-color: var(--teal); background: var(--soft); }
+.tg-account-choices label:has(:disabled) { color: var(--muted); cursor: not-allowed; }
+.tg-account-choices input { flex: none; width: 1rem; height: 1rem; appearance: auto; accent-color: var(--teal); }
+.tg-account-removals { display: grid; gap: .25rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+.tg-account-removals li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border-bottom: 1px solid var(--line); }
+.tg-account-removals button { border-color: transparent; background: transparent; color: var(--teal); text-decoration: underline; text-underline-offset: .2em; }
+.tg-account-selects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.tg-account-status { color: var(--muted); font-size: .875rem; }
+.tg-account-status:empty { margin-top: -1rem; }
+.tg-account-import { margin-bottom: .8rem; }
+.tg-account-role-list, .tg-account-summary { margin: .65rem 0 0; padding: 0; list-style: none; }
+.tg-account-role-list li, .tg-account-summary > div { padding-block: .6rem; border-top: 1px solid #c9d9d3; }
+.tg-account-role-list li p { margin-top: .25rem; }
+.tg-account-role-list .tg-account-reason, .tg-account-method p { color: var(--muted); font-size: .875rem; }
+.tg-account-summary dt { font-weight: 650; }
+.tg-account-summary dd { margin: 0; color: var(--muted); }
+.tg-account-empty { padding-block: .5rem; }
+.tg-account-map, .tg-account-find, .tg-account-delete { margin-top: 1rem; }
+.tg-account-map + .tg-account-grid { margin-top: 1.5rem; }
+.tg-account-map > .tg-account-field { width: min(100%, 23rem); margin-block: .75rem; }
+.tg-account-map > p { margin-bottom: .75rem; }
+.tg-account-delete { padding-block: .4rem; border-top: 1px solid var(--line); }
+.tg-account-delete .tg-account-form { max-width: 30rem; }
+.tg-account-sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 44rem) {
+  .tg-account-grid, .tg-account-auth { grid-template-columns: minmax(0, 1fr); }
+  .tg-account-intro h1 { font-size: 1.875rem; }
+}
+@media (max-width: 27rem) {
+  .tg-account-choices, .tg-account-selects { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tg-account-stage { animation: none; }
+}
