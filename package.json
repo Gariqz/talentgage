@@ -2,17 +2,23 @@
   "name": "talentgage",
   "version": "0.1.0",
   "private": true,
-  "description": "Offline Shiny labour-records prototype; R performs all statistics.",
+  "description": "Portal pencarian kerja Jawa Barat dengan frontend React, server lokal Rust, dan mesin statistik R.",
   "scripts": {
     "css": "./bin/tailwindcss -c tailwind.config.cjs -i assets/styles.css -o www/css/talentgage.css --minify",
     "test": "Rscript tests/milestone0.R && Rscript tests/test_calculations.R && Rscript tests/test_app.R",
     "test:api": "Rscript tests/test_api.R && python3 tests/test_http.py",
     "test:ux": "Rscript tests/test_evaluate_ux.R",
+    "test:rust": "cargo test --manifest-path server/Cargo.toml",
+    "test:matching": "Rscript tests/test_matching.R",
     "build:react": "npm --prefix frontend run build",
-    "serve:react": "Rscript scripts/serve.R",
-    "start": "node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('frontend/dist/index.html'))cp.execSync('npm run build:react',{stdio:'inherit'});\" && Rscript scripts/serve.R",
-    "dev:api": "Rscript scripts/serve.R",
+    "build:server": "cargo build --release --manifest-path server/Cargo.toml",
+    "rebuild": "npm run build:react && npm run build:server",
+    "start": "node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('frontend/dist/index.html'))cp.execSync('npm run build:react',{stdio:'inherit'});if(!fs.existsSync('server/target/release/talentgage-server'))cp.execSync('npm run build:server',{stdio:'inherit'});\" && ./server/target/release/talentgage-server",
+    "sync:jobs": "cargo run --release --manifest-path server/Cargo.toml --bin sync-jobs",
+    "dev:api": "cargo run --manifest-path server/Cargo.toml --bin talentgage-server",
     "dev:web": "npm --prefix frontend run dev",
-    "test:all": "npm test && npm run test:api && npm run test:ux && node --experimental-strip-types tests/test_frontend_api.ts && node --experimental-strip-types tests/test_portal_logic.ts && python3 tests/test_account_http.py && Rscript tests/test_account_cv.R && Rscript tests/test_portal_snapshot.R && Rscript tests/test_portal_catalog.R && Rscript tests/test_worker_map.R"
+    "serve:r": "Rscript scripts/serve.R",
+    "serve:react": "Rscript scripts/serve.R",
+    "test:all": "npm run test:rust && npm run test:matching && npm test && npm run test:api && npm run test:ux && node --experimental-strip-types tests/test_frontend_api.ts && node --experimental-strip-types tests/test_portal_logic.ts && python3 tests/test_account_http.py && Rscript tests/test_account_cv.R && Rscript tests/test_portal_snapshot.R && Rscript tests/test_portal_catalog.R && Rscript tests/test_worker_map.R"
   }
 }

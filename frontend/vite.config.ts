@@ -13,6 +13,8 @@ type ProxyEmitter = {
   on: (event: 'proxyReq', listener: (proxyReq: ProxyRequest) => void) => void;
 };
 
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
 function createApiProxy(): ProxyOptions {
   return {
     target: apiTarget,
@@ -20,7 +22,8 @@ function createApiProxy(): ProxyOptions {
     configure(proxy) {
       (proxy as unknown as ProxyEmitter).on('proxyReq', (proxyReq) => {
         proxyReq.setHeader('host', '127.0.0.1:8765');
-        if (proxyReq.getHeader('origin') || proxyReq.method === 'POST') {
+        const method = (proxyReq.method ?? 'GET').toUpperCase();
+        if (proxyReq.getHeader('origin') || MUTATING_METHODS.has(method)) {
           proxyReq.setHeader('origin', apiTarget);
         }
         if (proxyReq.getHeader('referer')) {
@@ -31,14 +34,14 @@ function createApiProxy(): ProxyOptions {
   };
 }
 
-// Production assets and API share the authenticated R server origin.
+// Production assets and API share the authenticated local server origin.
 export default defineConfig({
   plugins: [react()],
   build: { sourcemap: false },
   server: {
     proxy: {
-      '/account': createApiProxy(),
       '/api': createApiProxy(),
+      '/account': createApiProxy(),
     },
   },
 });

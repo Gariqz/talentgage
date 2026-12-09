@@ -4,9 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  ACCOUNT_TITLES,
+  EDUCATION_STATUS_OPTIONS,
+  EMPLOYMENT_TYPE_OPTIONS,
   REGIONS,
   REGION_NAMES,
   REGION_BY_NAME,
+  WORK_MODE_OPTIONS,
   matchesKeyword,
   parseSalaryBound,
   overlapsSalary,
@@ -25,6 +29,12 @@ for (const region of REGIONS) {
 }
 assert.equal(REGION_NAMES.size, 27);
 assert.equal(REGION_BY_NAME.size, 27);
+
+// 1b. Work mode, employment type, education status, and account title constants
+assert.deepEqual([...WORK_MODE_OPTIONS], ['Onsite', 'Hybrid', 'Remote']);
+assert.deepEqual([...EMPLOYMENT_TYPE_OPTIONS], ['Full-time', 'Magang', 'Kontrak', 'Part-time']);
+assert.deepEqual([...EDUCATION_STATUS_OPTIONS], ['Lulus', 'Sedang kuliah', 'Sedang sekolah']);
+assert.equal(ACCOUNT_TITLES.dashboard, 'Dasbor');
 
 // 2. matchesKeyword
 assert.equal(matchesKeyword('', 'Admin Gudang Kota Bekasi'), true);
@@ -165,6 +175,52 @@ assert.deepEqual(readHashRoute('#/halaman-asing'), {
   path: '/halaman-asing',
 });
 
+// 5b. buildJobsUrl & readHashRoute with workMode, employmentType, page, and recommended/newest sort
+const recommendedUrl = buildJobsUrl({
+  q: 'Engineer',
+  lokasi: 'Kota Bandung',
+  workMode: 'Hybrid',
+  employmentType: 'Full-time',
+  urut: 'recommended',
+  page: 2,
+});
+assert.equal(
+  recommendedUrl,
+  '/lowongan?q=Engineer&lokasi=Kota+Bandung&workMode=Hybrid&employmentType=Full-time&urut=recommended&page=2',
+);
+
+const parsedRecommended = readHashRoute(`#${recommendedUrl}`);
+assert.equal(parsedRecommended.kind, 'portal');
+if (parsedRecommended.kind === 'portal') {
+  assert.equal(parsedRecommended.view, 'lowongan');
+  assert.equal(parsedRecommended.query, 'Engineer');
+  assert.equal(parsedRecommended.placement, 'Kota Bandung');
+  assert.equal(parsedRecommended.workMode, 'Hybrid');
+  assert.equal(parsedRecommended.employmentType, 'Full-time');
+  assert.equal(parsedRecommended.sort, 'recommended');
+  assert.equal(parsedRecommended.page, 2);
+}
+
+const newestUrl = buildJobsUrl({
+  workMode: 'Remote',
+  employmentType: 'Magang',
+  urut: 'newest',
+  page: 1,
+});
+assert.equal(
+  newestUrl,
+  '/lowongan?workMode=Remote&employmentType=Magang&urut=newest',
+);
+
+const parsedNewest = readHashRoute(`#${newestUrl}`);
+assert.equal(parsedNewest.kind, 'portal');
+if (parsedNewest.kind === 'portal') {
+  assert.equal(parsedNewest.workMode, 'Remote');
+  assert.equal(parsedNewest.employmentType, 'Magang');
+  assert.equal(parsedNewest.sort, 'newest');
+  assert.equal(parsedNewest.page, 1);
+}
+
 // 6. Verify portal-catalog.json coverage and referential integrity
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const catalogPath = path.join(rootDir, 'frontend', 'public', 'data', 'portal-catalog.json');
@@ -189,6 +245,38 @@ for (const job of catalog.jobs) {
   );
 }
 
+// 7. Verify real_companies_jabar.json coverage and referential integrity
+const realCatalogPath = path.join(rootDir, 'data', 'portal', 'real_companies_jabar.json');
+const realCatalog = JSON.parse(fs.readFileSync(realCatalogPath, 'utf8')) as {
+  companies: Array<{ id: string; regionId: string }>;
+  jobs: Array<{ id: string; companyId: string; regionId: string }>;
+};
+
+assert.ok(
+  realCatalog.companies.length >= 50,
+  `Expected >= 50 real companies, got ${realCatalog.companies.length}`,
+);
+assert.ok(
+  realCatalog.jobs.length >= 54,
+  `Expected >= 54 real jobs, got ${realCatalog.jobs.length}`,
+);
+
+const realCompanyIds = new Set(realCatalog.companies.map(company => company.id));
+const realJobRegions = new Set(realCatalog.jobs.map(job => job.regionId));
+
+for (const region of REGIONS) {
+  assert.ok(
+    realJobRegions.has(region.id),
+    `Region ${region.id} (${region.name}) is missing from real_companies_jabar.json jobs`,
+  );
+}
+for (const job of realCatalog.jobs) {
+  assert.ok(
+    realCompanyIds.has(job.companyId),
+    `Real job ${job.id} references unknown company ${job.companyId}`,
+  );
+}
+
 console.log(
-  `Portal logic checks passed (${REGIONS.length} regions, ${catalog.jobs.length} jobs, ${catalog.companies.length} companies).`,
+  `Portal logic checks passed (${REGIONS.length} regions, ${catalog.jobs.length} snapshot jobs, ${realCatalog.jobs.length} real jobs, ${realCatalog.companies.length} real companies).`,
 );
