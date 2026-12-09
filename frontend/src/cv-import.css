@@ -6,6 +6,25 @@
   overflow-wrap: anywhere;
 }
 
+.tg-cv.is-disabled {
+  padding: .75rem .9rem;
+  border: 1px solid var(--line, #d7e2de);
+  border-radius: .4375rem;
+  background: var(--soft, #edf5f2);
+}
+
+.tg-cv.is-disabled strong {
+  display: block;
+  font-size: .9375rem;
+}
+
+.tg-cv.is-disabled p {
+  margin: .3rem 0 0;
+  max-inline-size: 67ch;
+  color: var(--muted, #4f6268);
+  font-size: .875rem;
+}
+
 .tg-cv summary {
   align-content: center;
   min-block-size: 44px;
