@@ -20,6 +20,12 @@ export const EDUCATION_OPTIONS = [
   'S3',
 ] as const;
 
+export const WORK_MODE_OPTIONS = ['Onsite', 'Hybrid', 'Remote'] as const;
+
+export const EMPLOYMENT_TYPE_OPTIONS = ['Full-time', 'Magang', 'Kontrak', 'Part-time'] as const;
+
+export const EDUCATION_STATUS_OPTIONS = ['Lulus', 'Sedang kuliah', 'Sedang sekolah'] as const;
+
 export type RegionType = 'Kabupaten' | 'Kota';
 export type RegionEntry = { id: string; name: string; type: RegionType };
 
@@ -134,7 +140,7 @@ export function recommendRoles({ roles, skills }: { roles: string[]; skills: str
     .slice(0, 3);
 }
 
-export type JobSort = 'default' | 'title' | 'salary-desc' | 'salary-asc';
+export type JobSort = 'recommended' | 'newest' | 'default' | 'title' | 'salary-desc' | 'salary-asc';
 
 export type JobUrlParams = {
   q?: string;
@@ -142,11 +148,14 @@ export type JobUrlParams = {
   pendidikan?: string;
   pengalaman?: string;
   perusahaan?: string;
+  workMode?: string;
+  employmentType?: string;
   gajiMin?: string;
   gajiMax?: string;
   tanpaGaji?: boolean | string;
   urut?: string;
   tersimpan?: boolean | string;
+  page?: number;
 };
 
 function isTruthyFlag(value: boolean | string | undefined): boolean {
@@ -160,11 +169,16 @@ export function buildJobsUrl(params: JobUrlParams, detailId?: string): string {
   if (params.pendidikan) search.set('pendidikan', params.pendidikan);
   if (params.pengalaman) search.set('pengalaman', params.pengalaman);
   if (params.perusahaan) search.set('perusahaan', params.perusahaan);
+  if (params.workMode) search.set('workMode', params.workMode);
+  if (params.employmentType) search.set('employmentType', params.employmentType);
   if (params.gajiMin) search.set('gajiMin', params.gajiMin);
   if (params.gajiMax) search.set('gajiMax', params.gajiMax);
   if (isTruthyFlag(params.tanpaGaji)) search.set('tanpaGaji', '1');
   if (params.urut && params.urut !== 'default') search.set('urut', params.urut);
   if (isTruthyFlag(params.tersimpan)) search.set('tersimpan', '1');
+  if (params.page && Number.isInteger(params.page) && params.page > 1) {
+    search.set('page', String(params.page));
+  }
   return `/lowongan${detailId ? `/${detailId}` : ''}${search.size ? `?${search}` : ''}`;
 }
 
@@ -190,11 +204,8 @@ export function buildWorkerUrl(params: WorkerUrlParams): string {
 export const ACCOUNT_TITLES = {
   masuk: 'Masuk',
   daftar: 'Daftar',
-  verifikasi: 'Verifikasi email',
-  'lupa-sandi': 'Lupa kata sandi',
-  'reset-sandi': 'Atur ulang kata sandi',
   onboarding: 'Profil kerja',
-  dashboard: 'Dashboard',
+  dashboard: 'Dasbor',
 } as const;
 
 export type AccountView = keyof typeof ACCOUNT_TITLES;
@@ -213,11 +224,14 @@ export type HashRoute =
       education: string;
       experience: string;
       company: string;
+      workMode: string;
+      employmentType: string;
       min: string;
       max: string;
       includeUnknown: boolean;
       sort: JobSort;
       savedOnly: boolean;
+      page: number;
       regionId: string | undefined;
       indicator: WorkerIndicator;
       regionType: RegionType | '';
@@ -226,7 +240,14 @@ export type HashRoute =
   | { kind: 'account'; path: string; accountView: AccountView }
   | { kind: 'not-found'; path: string };
 
-const JOB_SORTS = new Set<string>(['default', 'title', 'salary-desc', 'salary-asc']);
+const JOB_SORTS = new Set<string>([
+  'recommended',
+  'newest',
+  'default',
+  'title',
+  'salary-desc',
+  'salary-asc',
+]);
 
 export function readHashRoute(hash: string): HashRoute {
   const raw = hash.startsWith('#') ? hash.slice(1) : hash;
@@ -252,6 +273,8 @@ export function readHashRoute(hash: string): HashRoute {
     const regionType: RegionType | '' = rawType === 'Kabupaten' || rawType === 'Kota' ? rawType : '';
     const rawSort = params.get('urut') ?? '';
     const sort: JobSort = JOB_SORTS.has(rawSort) ? (rawSort as JobSort) : 'default';
+    const rawPage = Number(params.get('page') ?? '');
+    const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 1000 ? rawPage : 1;
 
     return {
       kind: 'portal',
@@ -263,11 +286,14 @@ export function readHashRoute(hash: string): HashRoute {
       education: params.get('pendidikan')?.slice(0, 64) ?? '',
       experience: params.get('pengalaman')?.slice(0, 64) ?? '',
       company: params.get('perusahaan')?.slice(0, 64) ?? '',
+      workMode: params.get('workMode')?.slice(0, 40) ?? '',
+      employmentType: params.get('employmentType')?.slice(0, 40) ?? '',
       min: params.get('gajiMin')?.slice(0, 20) ?? '',
       max: params.get('gajiMax')?.slice(0, 20) ?? '',
       includeUnknown: params.get('tanpaGaji') === '1' || params.get('tanpaGaji') === 'true',
       sort,
       savedOnly: params.get('tersimpan') === '1' || params.get('tersimpan') === 'true',
+      page,
       regionId,
       indicator: params.get('indikator') === 'employed' ? 'employed' : 'tpt',
       regionType,

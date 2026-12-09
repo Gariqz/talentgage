@@ -1,3 +1,157 @@
+import { getClientId } from '../analytics/tracker';
+
+export type CompanySocials = {
+  linkedin: string | null;
+  instagram: string | null;
+  tiktok: string | null;
+  x: string | null;
+  youtube: string | null;
+};
+
+export type EnrichedCompany = {
+  id: string;
+  name: string;
+  city: string;
+  regionId: string;
+  sector: string;
+  description: string;
+  logoUrl: string;
+  websiteUrl: string;
+  careerUrl: string;
+  socials: CompanySocials;
+  jobCount: number;
+};
+
+export type EnrichedJob = {
+  id: string;
+  title: string;
+  companyId: string;
+  companyName: string;
+  companyLogoUrl: string;
+  companySector: string;
+  city: string;
+  regionId: string;
+  education: string;
+  experience: string;
+  workMode: string;
+  employmentType: string;
+  salary: [number, number] | null;
+  description: string;
+  task: string;
+  skillsRequired: string[];
+  majorsPreferred: string[];
+  applyUrl: string;
+  source: string;
+  postedAt: string;
+  updatedAt: string;
+  expiresAt: string | null;
+  freshnessLabel: string;
+  fitScore: number;
+  acceptanceChance: number;
+  competitionLevel: string;
+  applicantTotal: number;
+  estimatedAcceptanceRate: number;
+};
+
+export type TrendPoint = {
+  label: string;
+  applicants: number;
+  acceptedEstimate: number;
+};
+
+export type TrendsData = {
+  daily: TrendPoint[];
+  weekly: TrendPoint[];
+  monthly: TrendPoint[];
+};
+
+export type MatchBreakdown = {
+  overall: number;
+  skillScore: number;
+  educationScore: number;
+  experienceScore: number;
+  locationScore: number;
+  salaryScore: number;
+  matchedSkills: string[];
+  missingSkills: string[];
+  majorMatch: boolean;
+  reasons: string[];
+};
+
+export type JobDetailResponse = {
+  job: EnrichedJob;
+  company: EnrichedCompany;
+  trends: TrendsData;
+  matchBreakdown: MatchBreakdown;
+};
+
+export type JobsQueryParams = {
+  q?: string;
+  regionId?: string;
+  education?: string;
+  experience?: string;
+  workMode?: string;
+  employmentType?: string;
+  sector?: string;
+  companyId?: string;
+  source?: string;
+  salaryMin?: number;
+  salaryMax?: number;
+  sort?: string;
+  page?: number;
+  limit?: number;
+};
+
+export type JobsListResponse = {
+  jobs: EnrichedJob[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  syncedAt: string | null;
+  sources: string[];
+};
+
+export type CompaniesResponse = {
+  companies: EnrichedCompany[];
+  total: number;
+};
+
+export type CompanyDetailResponse = {
+  company: EnrichedCompany;
+  jobs: EnrichedJob[];
+  atsPlatforms: string[];
+};
+
+export type SyncRunRecord = {
+  id: number;
+  startedAt: string;
+  finishedAt: string | null;
+  status: string;
+  totalJobs: number;
+  totalCompanies: number;
+  sources: string[];
+  note: string;
+};
+
+export type SyncStatusResponse = {
+  running: boolean;
+  lastRun: SyncRunRecord | null;
+  totalJobs: number;
+  totalCompanies: number;
+};
+
+export type AiMatchResponse = {
+  summary: string;
+  strengths: string[];
+  gaps: string[];
+  actionItems: string[];
+  coverLetterDraft: string | null;
+  provider: string;
+  model: string;
+};
+
+// Legacy static catalog types and fallback loader.
 export type CompanyRecord = {
   id: string;
   name: string;
@@ -147,4 +301,166 @@ export async function loadPortalCatalog(signal?: AbortSignal): Promise<PortalCat
   const catalog = parseCatalog(data);
   cached = catalog;
   return catalog;
+}
+
+function extractApiError(data: unknown, fallback: string): string {
+  if (isRecord(data) && typeof data.message === 'string' && data.message.trim()) {
+    return data.message.trim().slice(0, 300);
+  }
+  return fallback;
+}
+
+function apiHeaders(csrf?: string, hasBody = false): Record<string, string> {
+  const headers: Record<string, string> = {
+    'X-TalentGage-Client': getClientId(),
+    'X-TalentGage-Request': '1',
+  };
+  if (hasBody) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (csrf && csrf.trim()) {
+    headers['X-CSRF-Token'] = csrf.trim();
+  }
+  return headers;
+}
+
+async function requestJson<T>(
+  url: string,
+  options: RequestInit,
+  fallbackError: string,
+): Promise<T> {
+  const response = await fetch(url, {
+    mode: 'same-origin',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    ...options,
+  }).catch(() => {
+    throw new Error(fallbackError);
+  });
+
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(extractApiError(data, fallbackError));
+  }
+  if (!isRecord(data)) {
+    throw new Error(fallbackError);
+  }
+  return data as T;
+}
+
+export async function fetchJobs(
+  params: JobsQueryParams = {},
+  signal?: AbortSignal,
+): Promise<JobsListResponse> {
+  const search = new URLSearchParams();
+  if (params.q) search.set('q', params.q);
+  if (params.regionId) search.set('regionId', params.regionId);
+  if (params.education) search.set('education', params.education);
+  if (params.experience) search.set('experience', params.experience);
+  if (params.workMode) search.set('workMode', params.workMode);
+  if (params.employmentType) search.set('employmentType', params.employmentType);
+  if (params.sector) search.set('sector', params.sector);
+  if (params.companyId) search.set('companyId', params.companyId);
+  if (params.source) search.set('source', params.source);
+  if (params.salaryMin !== undefined && Number.isFinite(params.salaryMin)) {
+    search.set('salaryMin', String(Math.max(0, Math.floor(params.salaryMin))));
+  }
+  if (params.salaryMax !== undefined && Number.isFinite(params.salaryMax)) {
+    search.set('salaryMax', String(Math.max(0, Math.floor(params.salaryMax))));
+  }
+  if (params.sort) search.set('sort', params.sort);
+  if (params.page !== undefined && Number.isInteger(params.page) && params.page >= 1) {
+    search.set('page', String(params.page));
+  }
+  if (params.limit !== undefined && Number.isInteger(params.limit) && params.limit >= 1) {
+    search.set('limit', String(params.limit));
+  }
+
+  const query = search.toString();
+  const url = `/api/jobs${query ? `?${query}` : ''}`;
+  return requestJson<JobsListResponse>(
+    url,
+    { method: 'GET', signal, headers: apiHeaders() },
+    'Daftar lowongan belum dapat dimuat. Silakan coba lagi.',
+  );
+}
+
+export async function fetchJobDetail(
+  id: string,
+  signal?: AbortSignal,
+): Promise<JobDetailResponse> {
+  return requestJson<JobDetailResponse>(
+    `/api/jobs/${encodeURIComponent(id)}`,
+    { method: 'GET', signal, headers: apiHeaders() },
+    'Detail lowongan belum dapat dimuat. Silakan coba lagi.',
+  );
+}
+
+export async function fetchCompanies(
+  params?: { q?: string; sector?: string; city?: string },
+  signal?: AbortSignal,
+): Promise<CompaniesResponse> {
+  const search = new URLSearchParams();
+  if (params?.q) search.set('q', params.q);
+  if (params?.sector) search.set('sector', params.sector);
+  if (params?.city) search.set('city', params.city);
+  const query = search.toString();
+  const url = `/api/companies${query ? `?${query}` : ''}`;
+  return requestJson<CompaniesResponse>(
+    url,
+    { method: 'GET', signal, headers: apiHeaders() },
+    'Daftar perusahaan belum dapat dimuat. Silakan coba lagi.',
+  );
+}
+
+export async function fetchCompanyDetail(
+  id: string,
+  signal?: AbortSignal,
+): Promise<CompanyDetailResponse> {
+  return requestJson<CompanyDetailResponse>(
+    `/api/companies/${encodeURIComponent(id)}`,
+    { method: 'GET', signal, headers: apiHeaders() },
+    'Detail perusahaan belum dapat dimuat. Silakan coba lagi.',
+  );
+}
+
+export async function fetchSyncStatus(signal?: AbortSignal): Promise<SyncStatusResponse> {
+  return requestJson<SyncStatusResponse>(
+    '/api/sync/status',
+    { method: 'GET', signal, headers: apiHeaders() },
+    'Status pembaruan lowongan belum dapat diperiksa.',
+  );
+}
+
+export async function triggerJobSync(
+  csrf: string,
+  signal?: AbortSignal,
+): Promise<SyncStatusResponse> {
+  return requestJson<SyncStatusResponse>(
+    '/api/sync',
+    {
+      method: 'POST',
+      signal,
+      headers: apiHeaders(csrf, true),
+      body: '{}',
+    },
+    'Pembaruan lowongan belum dapat dijalankan. Silakan coba lagi.',
+  );
+}
+
+export async function requestAiJobMatch(
+  jobId: string,
+  csrf: string,
+  signal?: AbortSignal,
+): Promise<AiMatchResponse> {
+  return requestJson<AiMatchResponse>(
+    '/api/ai/match',
+    {
+      method: 'POST',
+      signal,
+      headers: apiHeaders(csrf, true),
+      body: JSON.stringify({ jobId }),
+    },
+    'Analisis kecocokan AI belum dapat dibuat. Periksa koneksi AI Anda lalu coba lagi.',
+  );
 }

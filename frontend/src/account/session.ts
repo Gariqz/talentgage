@@ -1,59 +1,112 @@
-import { REGION_NAMES, normalizeText, type AccountView } from '../data/constants';
+import { getClientId } from '../analytics/tracker';
+import { normalizeText, type AccountView } from '../data/constants';
 
 export type { AccountView };
 
-export type Profile = {
+export type FullProfile = {
   roles: string[];
   regions: string[];
   skills: string[];
   experience: string;
+  experienceYears: number | null;
   education: string;
+  educationStatus: string;
+  institution: string;
+  major: string;
+  semesterOrGradYear: string;
+  gpa: string;
+  workModes: string[];
+  employmentTypes: string[];
+  certifications: string[];
+  portfolioUrl: string;
+  bio: string;
   salary: number | null;
+};
+
+export type AiConnectionSummary = {
+  provider: string;
+  baseUrl: string;
+  model: string;
+  keyHint: string;
+  connected: boolean;
+  authMode: string;
+};
+
+export type AiPreset = {
+  id: string;
+  label: string;
+  baseUrl: string;
+  defaultModel: string;
+  models: string[];
+  requiresKey: boolean;
+  docsUrl: string;
+  helpText: string;
+};
+
+export type AiConfigResponse = {
+  connection: AiConnectionSummary | null;
+  presets: AiPreset[];
+  envConfigured?: boolean;
+  openrouterOAuth?: boolean;
+  aiConfigured?: boolean;
+};
+
+export type AiTestResponse = {
+  ok: boolean;
+  provider: string;
+  model: string;
+  reply: string;
+  latencyMs?: number;
+};
+
+export type AiCvResponse = {
+  profile: FullProfile;
+  summary: string;
+  extractedSkills: string[];
+  provider: string;
+  model: string;
 };
 
 export type Capabilities = {
   accounts: boolean;
-  cv: boolean;
+  openrouterOAuth: boolean;
+  openaiOAuth: boolean;
+  aiConfigured: boolean;
 };
 
-export type AccountUser = {
+export type AuthUser = {
+  id: string;
   email: string;
+  name: string;
   verified: boolean;
-  profile: Profile | null;
+  profile: FullProfile | null;
   savedJobs: string[];
+  aiConnection: AiConnectionSummary | null;
 };
 
 export type Session = {
-  user: null | AccountUser;
+  user: AuthUser | null;
   csrf: string;
-  capabilities?: Capabilities;
+  capabilities: Capabilities;
 };
 
-export type AccountStatus = {
-  accountsEnabled: boolean;
-  cvEnabled: boolean;
-};
-
-export type AccountAction =
-  | 'status'
-  | 'session'
-  | 'register'
-  | 'login'
-  | 'verify'
-  | 'forgot'
-  | 'reset'
-  | 'logout'
-  | 'profile'
-  | 'saved'
-  | 'delete'
-  | 'cv';
-
-export const emptyProfile: Profile = {
+export const emptyProfile: FullProfile = {
   roles: [],
   regions: [],
   skills: [],
   experience: '',
+  experienceYears: null,
   education: '',
+  educationStatus: '',
+  institution: '',
+  major: '',
+  semesterOrGradYear: '',
+  gpa: '',
+  workModes: [],
+  employmentTypes: [],
+  certifications: [],
+  portfolioUrl: '',
+  bio: '',
   salary: null,
 };
 
@@ -61,11 +114,16 @@ const chars = (text: string) => [...text].length;
 const bytes = (value: string) => new TextEncoder().encode(value).length;
 
 export function validPassword(password: string): boolean {
-  return !!password.trim() && chars(password) >= 12 && bytes(password) <= 72 && !/\p{Cc}/u.test(password);
+  return (
+    !!password.trim() &&
+    bytes(password) >= 12 &&
+    bytes(password) <= 72 &&
+    !/\p{Cc}/u.test(password)
+  );
 }
 
 export function validLine(value: string): boolean {
-  return !!value.trim() && chars(value) <= 64 && !/\p{Cc}/u.test(value);
+  return !!value.trim() && chars(value) <= 120 && !/\p{Cc}/u.test(value);
 }
 
 export function uniqueLines(values: string[]): string[] {
@@ -80,153 +138,358 @@ export function uniqueLines(values: string[]): string[] {
     });
 }
 
-function record(value: unknown): value is Record<string, unknown> {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function list(value: unknown, cap: number): value is string[] {
-  return Array.isArray(value) && value.length <= cap && value.every(item => typeof item === 'string' && validLine(item));
+function asString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
 }
 
-export function validProfile(value: unknown): value is Profile {
-  return (
-    record(value) &&
-    list(value.roles, 5) &&
-    list(value.regions, 5) &&
-    value.regions.every(id => REGION_NAMES.has(id)) &&
-    list(value.skills, 20) &&
-    typeof value.experience === 'string' &&
-    chars(value.experience) <= 64 &&
-    typeof value.education === 'string' &&
-    chars(value.education) <= 64 &&
-    (value.salary === null ||
-      (typeof value.salary === 'number' &&
-        Number.isSafeInteger(value.salary) &&
-        value.salary >= 0 &&
-        value.salary <= 1_000_000_000))
-  );
+function asStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return uniqueLines(value.filter((item): item is string => typeof item === 'string'));
 }
 
-function isCapabilities(value: unknown): value is Capabilities {
-  return (
-    record(value) &&
-    typeof value.accounts === 'boolean' &&
-    typeof value.cv === 'boolean'
-  );
+function asNullableInteger(value: unknown, max: number): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  const rounded = Math.round(value);
+  if (rounded < 0 || rounded > max) return null;
+  return rounded;
 }
 
-export function isStatus(value: unknown): value is AccountStatus {
-  return (
-    record(value) &&
-    typeof value.accountsEnabled === 'boolean' &&
-    typeof value.cvEnabled === 'boolean'
-  );
-}
-
-export function isSession(value: unknown): value is Session {
-  if (
-    !record(value) ||
-    typeof value.csrf !== 'string' ||
-    !/^[\x21-\x7e]{1,512}$/.test(value.csrf)
-  ) {
-    return false;
+export function normalizeProfile(raw: unknown): FullProfile {
+  if (!isRecord(raw)) {
+    return {
+      ...emptyProfile,
+      roles: [],
+      regions: [],
+      skills: [],
+      workModes: [],
+      employmentTypes: [],
+      certifications: [],
+    };
   }
-  if (value.capabilities !== undefined && !isCapabilities(value.capabilities)) {
-    return false;
-  }
-  if (value.user === null) return true;
-  return (
-    record(value.user) &&
-    typeof value.user.email === 'string' &&
-    value.user.email.length <= 254 &&
-    typeof value.user.verified === 'boolean' &&
-    (value.user.profile === null || validProfile(value.user.profile)) &&
-    Array.isArray(value.user.savedJobs) &&
-    value.user.savedJobs.length <= 200 &&
-    value.user.savedJobs.every(id => typeof id === 'string' && id.length > 0 && id.length <= 128 && !/\p{Cc}/u.test(id))
-  );
+
+  return {
+    roles: asStringList(raw.roles),
+    regions: asStringList(raw.regions),
+    skills: asStringList(raw.skills),
+    experience: asString(raw.experience),
+    experienceYears: asNullableInteger(raw.experienceYears, 60),
+    education: asString(raw.education),
+    educationStatus: asString(raw.educationStatus),
+    institution: asString(raw.institution),
+    major: asString(raw.major),
+    semesterOrGradYear: asString(raw.semesterOrGradYear),
+    gpa: asString(raw.gpa),
+    workModes: asStringList(raw.workModes),
+    employmentTypes: asStringList(raw.employmentTypes),
+    certifications: asStringList(raw.certifications),
+    portfolioUrl: asString(raw.portfolioUrl),
+    bio: typeof raw.bio === 'string' ? raw.bio.trim() : '',
+    salary: asNullableInteger(raw.salary, 1_000_000_000),
+  };
 }
 
-function normalizeSessionPayload(data: unknown): unknown {
-  if (record(data) && record(data.user) && data.user.savedJobs === undefined) {
-    return { ...data, user: { ...data.user, savedJobs: [] } };
+function normalizeCapabilities(raw: unknown): Capabilities {
+  if (!isRecord(raw)) {
+    return {
+      accounts: true,
+      openrouterOAuth: false,
+      openaiOAuth: false,
+      aiConfigured: false,
+    };
   }
-  return data;
+  return {
+    accounts: typeof raw.accounts === 'boolean' ? raw.accounts : true,
+    openrouterOAuth: typeof raw.openrouterOAuth === 'boolean' ? raw.openrouterOAuth : false,
+    openaiOAuth: typeof raw.openaiOAuth === 'boolean' ? raw.openaiOAuth : false,
+    aiConfigured: typeof raw.aiConfigured === 'boolean' ? raw.aiConfigured : false,
+  };
 }
 
-export async function fetchAccountStatus(signal?: AbortSignal): Promise<AccountStatus> {
-  const fallback = 'Status fitur akun tidak dapat dimuat. Coba lagi.';
-  const response = await fetch('/account/status', {
+function normalizeSession(raw: unknown, fallbackError: string): Session {
+  if (!isRecord(raw) || typeof raw.csrf !== 'string' || !raw.csrf.trim()) {
+    throw new Error(fallbackError);
+  }
+
+  let user: AuthUser | null = null;
+  if (raw.user !== null && raw.user !== undefined) {
+    const rawUser = raw.user;
+    if (!isRecord(rawUser) || typeof rawUser.email !== 'string') {
+      throw new Error(fallbackError);
+    }
+    user = {
+      id: typeof rawUser.id === 'string' ? rawUser.id : '',
+      email: rawUser.email,
+      name: typeof rawUser.name === 'string' ? rawUser.name : '',
+      verified: typeof rawUser.verified === 'boolean' ? rawUser.verified : true,
+      profile: rawUser.profile ? normalizeProfile(rawUser.profile) : null,
+      savedJobs: Array.isArray(rawUser.savedJobs)
+        ? rawUser.savedJobs.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+        : [],
+      aiConnection: isRecord(rawUser.aiConnection)
+        ? (rawUser.aiConnection as AiConnectionSummary)
+        : null,
+    };
+  }
+
+  return {
+    user,
+    csrf: raw.csrf,
+    capabilities: normalizeCapabilities(raw.capabilities),
+  };
+}
+
+function extractApiError(data: unknown, fallback: string): string {
+  if (isRecord(data) && typeof data.message === 'string' && data.message.trim()) {
+    return data.message.trim().slice(0, 300);
+  }
+  return fallback;
+}
+
+function buildHeaders(csrf?: string, hasBody = false): Record<string, string> {
+  const headers: Record<string, string> = {
+    'X-TalentGage-Client': getClientId(),
+    'X-TalentGage-Request': '1',
+  };
+  if (hasBody) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (csrf && csrf.trim()) {
+    headers['X-CSRF-Token'] = csrf.trim();
+  }
+  return headers;
+}
+
+async function requestSession(
+  url: string,
+  method: 'GET' | 'POST',
+  fallbackError: string,
+  options?: { csrf?: string; body?: unknown; signal?: AbortSignal },
+): Promise<Session> {
+  const hasBody = method === 'POST';
+  const response = await fetch(url, {
+    method,
     mode: 'same-origin',
     credentials: 'same-origin',
     cache: 'no-store',
     redirect: 'error',
-    signal,
+    signal: options?.signal,
+    headers: buildHeaders(options?.csrf, hasBody),
+    body: hasBody ? JSON.stringify(options?.body ?? {}) : undefined,
   }).catch(() => {
-    throw new Error(fallback);
+    throw new Error(fallbackError);
   });
+
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(record(data) && typeof data.message === 'string' && data.message.trim() ? data.message.slice(0, 300) : fallback);
+    throw new Error(extractApiError(data, fallbackError));
   }
-  if (!isStatus(data)) throw new Error(fallback);
-  return data;
+  return normalizeSession(data, fallbackError);
 }
 
-export async function fetchAccountSession(signal?: AbortSignal): Promise<Session> {
-  const fallback = 'Sesi akun tidak dapat dimuat. Coba lagi.';
-  const response = await fetch('/account/session', {
+async function requestJson<T>(
+  url: string,
+  method: 'GET' | 'POST' | 'DELETE',
+  fallbackError: string,
+  options?: { csrf?: string; body?: unknown; signal?: AbortSignal },
+): Promise<T> {
+  const hasBody = method === 'POST';
+  const response = await fetch(url, {
+    method,
     mode: 'same-origin',
     credentials: 'same-origin',
     cache: 'no-store',
     redirect: 'error',
-    signal,
+    signal: options?.signal,
+    headers: buildHeaders(options?.csrf, hasBody),
+    body: hasBody ? JSON.stringify(options?.body ?? {}) : undefined,
   }).catch(() => {
-    throw new Error(fallback);
+    throw new Error(fallbackError);
   });
+
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(record(data) && typeof data.message === 'string' && data.message.trim() ? data.message.slice(0, 300) : fallback);
+    throw new Error(extractApiError(data, fallbackError));
   }
-  const normalized = normalizeSessionPayload(data);
-  if (!isSession(normalized)) throw new Error(fallback);
-  return normalized;
+  if (!isRecord(data)) {
+    throw new Error(fallbackError);
+  }
+  return data as T;
 }
 
-export async function postAccountAction(
-  action: Exclude<AccountAction, 'session' | 'status'>,
-  body: object,
+export async function fetchSession(signal?: AbortSignal): Promise<Session> {
+  return requestSession('/api/auth/session', 'GET', 'Sesi akun tidak dapat dimuat. Silakan coba lagi.', {
+    signal,
+  });
+}
+
+export async function registerAccount(
+  body: { email: string; password: string; name?: string },
   csrf: string,
   signal?: AbortSignal,
 ): Promise<Session> {
-  const fallback = 'Permintaan akun gagal. Coba lagi.';
-  const payload = JSON.stringify(body);
-  if (bytes(payload) > 4096) {
-    throw new Error('Isian terlalu panjang. Ringkas isian lalu coba lagi.');
-  }
-  const response = await fetch(`/account/${action}`, {
-    method: 'POST',
-    mode: 'same-origin',
-    credentials: 'same-origin',
-    cache: 'no-store',
-    redirect: 'error',
+  return requestSession('/api/auth/register', 'POST', 'Pendaftaran akun belum berhasil. Silakan coba lagi.', {
+    csrf,
+    body,
     signal,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-TalentGage-CSRF': csrf,
-      'X-TalentGage-Request': '1',
-    },
-    body: payload,
-  }).catch(() => {
-    throw new Error(fallback);
   });
-  const data: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new Error(record(data) && typeof data.message === 'string' && data.message.trim() ? data.message.slice(0, 300) : fallback);
-  }
-  const normalized = normalizeSessionPayload(data);
-  if (!isSession(normalized)) {
-    throw new Error('Sesi akun tidak dapat diperbarui. Muat ulang halaman.');
-  }
-  return normalized;
+}
+
+export async function loginAccount(
+  body: { email: string; password: string },
+  csrf: string,
+  signal?: AbortSignal,
+): Promise<Session> {
+  return requestSession('/api/auth/login', 'POST', 'Masuk ke akun belum berhasil. Periksa email dan kata sandi Anda.', {
+    csrf,
+    body,
+    signal,
+  });
+}
+
+export async function logoutAccount(csrf: string, signal?: AbortSignal): Promise<Session> {
+  return requestSession('/api/auth/logout', 'POST', 'Gagal keluar dari sesi akun. Silakan coba lagi.', {
+    csrf,
+    body: {},
+    signal,
+  });
+}
+
+export async function deleteAccount(
+  password: string,
+  csrf: string,
+  signal?: AbortSignal,
+): Promise<Session> {
+  return requestSession('/api/auth/delete', 'POST', 'Akun belum dapat dihapus saat ini. Silakan coba lagi.', {
+    csrf,
+    body: { password },
+    signal,
+  });
+}
+
+export async function saveProfile(
+  profile: FullProfile,
+  csrf: string,
+  signal?: AbortSignal,
+): Promise<Session> {
+  return requestSession('/api/profile', 'POST', 'Profil belum dapat disimpan. Periksa kembali isian Anda.', {
+    csrf,
+    body: normalizeProfile(profile),
+    signal,
+  });
+}
+
+export async function toggleSavedJob(
+  jobId: string,
+  csrf: string,
+  signal?: AbortSignal,
+): Promise<Session> {
+  return requestSession('/api/saved', 'POST', 'Gagal memperbarui lowongan tersimpan. Silakan coba lagi.', {
+    csrf,
+    body: { jobId },
+    signal,
+  });
+}
+
+export async function fetchAiConfig(signal?: AbortSignal): Promise<AiConfigResponse> {
+  return requestJson<AiConfigResponse>(
+    '/api/ai/config',
+    'GET',
+    'Pengaturan AI belum dapat dimuat. Silakan coba lagi.',
+    { signal },
+  );
+}
+
+export async function saveAiConfig(
+  body: {
+    provider: string;
+    baseUrl: string;
+    apiKey?: string;
+    model: string;
+    authMode?: string;
+  },
+  csrf: string,
+  signal?: AbortSignal,
+): Promise<{ connection: AiConnectionSummary }> {
+  return requestJson<{ connection: AiConnectionSummary }>(
+    '/api/ai/config',
+    'POST',
+    'Pengaturan koneksi AI belum dapat disimpan. Periksa isian Anda lalu coba lagi.',
+    { csrf, body, signal },
+  );
+}
+
+export async function deleteAiConfig(
+  csrf: string,
+  signal?: AbortSignal,
+): Promise<{ ok: boolean }> {
+  return requestJson<{ ok: boolean }>(
+    '/api/ai/config',
+    'DELETE',
+    'Koneksi AI belum dapat dihapus. Silakan coba lagi.',
+    { csrf, signal },
+  );
+}
+
+export async function testAiConnection(
+  body: {
+    provider?: string;
+    baseUrl?: string;
+    apiKey?: string;
+    model?: string;
+  },
+  csrf: string,
+  signal?: AbortSignal,
+): Promise<AiTestResponse> {
+  return requestJson<AiTestResponse>(
+    '/api/ai/test',
+    'POST',
+    'Uji koneksi AI belum berhasil. Periksa alamat layanan, model, atau kunci API Anda.',
+    { csrf, body, signal },
+  );
+}
+
+export async function startOpenRouterOAuth(
+  callbackUrl: string,
+  signal?: AbortSignal,
+): Promise<{ authUrl: string }> {
+  return requestJson<{ authUrl: string }>(
+    `/api/ai/openrouter/start?callbackUrl=${encodeURIComponent(callbackUrl)}`,
+    'GET',
+    'Tautan masuk OpenRouter belum dapat disiapkan. Silakan coba lagi.',
+    { signal },
+  );
+}
+
+export async function exchangeOpenRouterCode(
+  code: string,
+  csrf: string,
+  signal?: AbortSignal,
+): Promise<{ connection: AiConnectionSummary }> {
+  return requestJson<{ connection: AiConnectionSummary }>(
+    '/api/ai/openrouter/exchange',
+    'POST',
+    'Otorisasi OpenRouter belum dapat diselesaikan. Silakan coba hubungkan ulang.',
+    { csrf, body: { code }, signal },
+  );
+}
+
+export async function extractCvWithAi(
+  text: string,
+  csrf: string,
+  signal?: AbortSignal,
+): Promise<AiCvResponse> {
+  const data = await requestJson<AiCvResponse>(
+    '/api/ai/cv',
+    'POST',
+    'Ekstraksi CV belum berhasil. Pastikan koneksi AI aktif lalu coba lagi.',
+    { csrf, body: { text }, signal },
+  );
+  return {
+    ...data,
+    profile: normalizeProfile(data.profile),
+  };
 }
