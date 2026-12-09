@@ -1,6 +1,6 @@
 .gagi-scene {
-  --gagi-left-fold: calc(154deg - 146deg * clamp(0, var(--story-progress) * 2.4, 1));
-  --gagi-right-fold: calc(-116deg + 108deg * clamp(0, (var(--story-progress) - .27) * 2, 1));
+  --gagi-left-fold: 8deg;
+  --gagi-right-fold: -8deg;
   container-type: inline-size;
   color: #14372d;
 }
@@ -34,7 +34,7 @@
 .gagi-scene__terrain > g { opacity: .7; }
 .gagi-scene__trail-base, .gagi-scene__trail { fill: none; stroke-width: 2.5; stroke-linecap: round; }
 .gagi-scene__trail-base { stroke: #7e9b82; stroke-dasharray: 2 5; }
-.gagi-scene__trail { stroke: #985037; stroke-dasharray: 1; stroke-dashoffset: calc(1 - clamp(0, var(--story-progress) * 1.2, 1)); }
+.gagi-scene__trail { stroke: #985037; stroke-dasharray: 1; stroke-dashoffset: 0; }
 .gagi-scene__waypoint { fill: #985037; stroke: #fbf1d3; stroke-width: 2; }
 
 .gagi-scene__shadow {
@@ -145,6 +145,3 @@
 .gagi-scene__bubble p { margin: .1rem 0 0; font-weight: 750; }
 .gagi-scene__bubble a { display: inline-flex; align-items: center; min-height: 44px; margin-inline-end: .9rem; color: #165a4b; font-size: .9rem; font-weight: 650; text-decoration: underline; }
 .gagi-scene__trigger:focus-visible, .gagi-scene__bubble a:focus-visible { outline: 3px solid #9b4b1e; outline-offset: 3px; }
-
-.story-track[data-stage='0'] .gagi-scene__waypoint:not(:nth-of-type(1)),
-.story-track[data-stage='1'] .gagi-scene__waypoint:nth-of-type(3) { fill: #708d74; }
