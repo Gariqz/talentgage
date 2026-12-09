@@ -11,3 +11,12 @@ data/candidates/sce_job_search/*.pdf
 .RData
 Rplots.pdf
 .DS_Store
+server/target/
+.env
+.env.local
+*.db
+*.db-wal
+*.db-shm
+.master.key
+.talentgage-data/
+data/cache/

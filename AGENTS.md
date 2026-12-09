@@ -15,23 +15,15 @@ Aturan kerja bersama ini berlaku untuk semua agen yang merancang, menulis kode, 
 - Dilarang menulis judul kaku berakhiran titik ala landing page AI (contoh salah: `Cari kerja di Jawa Barat.`, `Susun pencarian.`).
 - Dilarang mengulang disclaimer "contoh fiktif" atau "belum ada lowongan" di setiap kartu, tombol, dan header; cukup satu catatan ringkas di konteks yang tepat.
 - Dilarang menampilkan jargon teknis ke user akhir (`4 KiB`, `72 byte UTF-8`, `karakter kontrol`, `HTTP origin`, stack CSS/JS di footer, atau frasa klise seperti `kendali di tangan Anda`).
+- Dilarang membocorkan detail teknis internal (`simulasi`, `Mode lokal`, `.test`, `email-lokal.txt`, `terminal server`, `konfigurasi OpenAI`, `berkas lokal`, jargon GIS) ke UI user akhir.
 - Gunakan Bahasa Indonesia yang natural dan konsisten; hindari slogan Inggris terselip di UI berbahasa Indonesia.
-- Ikuti `DESIGN.md`: tidak ada animasi count-up angka dan hindari scroll-jacking berat bila layout ringkas sudah cepat dan jelas.
+- Ikuti `DESIGN.md`: Lenis + GSAP ScrollTrigger aktif pada desktop fine-pointer dengan fallback `prefers-reduced-motion`, tanpa animasi count-up angka, dan `base.css` wajib diimpor paling awal di `main.tsx` dengan `@layer base` agar kontras tombol komponen tetap aman.
 
 ## Invarian Teknis & Pengujian
 
-- R (`R/`, `scripts/`) menangani statistik, validasi data, dan server lokal; jangan memindahkan hitungan statistik ke JavaScript.
+- Arsitektur utama: React + TypeScript (UI + motion), server lokal Rust `axum` (`server/`, SQLite WAL, sync harian, cache logo, auth, Hub AI, behavioral learning), serta R (`R/`, `scripts/` untuk statistik BPS, model tren & peluang diterima); jangan memindahkan hitungan statistik ke JavaScript.
 - Jangan menggabungkan data BPS beda periode sebagai satu periode (misalnya TPT Agustus 2026 tetap terpisah dari Penduduk Bekerja Agustus 2025).
-- Setelah mengubah kode, jalankan verifikasi yang relevan:
-  - `npm run build:react`
-  - `npm test`
-  - `npm run test:api`
-  - `npm run test:ux`
-  - `node --experimental-strip-types tests/test_frontend_api.ts`
-  - `python3 tests/test_account_http.py`
-  - `Rscript tests/test_account_cv.R`
-  - `Rscript tests/test_portal_snapshot.R`
-  - `Rscript tests/test_worker_map.R`
+- Setelah mengubah kode, jalankan verifikasi utama `npm run rebuild` dan `npm run test:all` (serta skrip uji terkait bila diperlukan).
 - Jangan pernah commit file besar mentah (`bin/tailwindcss`, `data/raw/`, `data/candidates/*.xlsx`, `data/candidates/*.pdf`, `.impeccable/`), secret, atau path absolut lokal `/Users/...`.
 
 ## Self-Learning Loop & Obsidian Vault Sync
