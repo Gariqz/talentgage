@@ -1,6 +1,7 @@
 // Run: node --experimental-strip-types tests/test_portal_logic.ts
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -35,6 +36,37 @@ assert.deepEqual([...WORK_MODE_OPTIONS], ['Onsite', 'Hybrid', 'Remote']);
 assert.deepEqual([...EMPLOYMENT_TYPE_OPTIONS], ['Full-time', 'Magang', 'Kontrak', 'Part-time']);
 assert.deepEqual([...EDUCATION_STATUS_OPTIONS], ['Lulus', 'Sedang kuliah', 'Sedang sekolah']);
 assert.equal(ACCOUNT_TITLES.dashboard, 'Dasbor');
+assert.equal(ACCOUNT_TITLES.profil, 'Edit profil & CV');
+assert.equal(ACCOUNT_TITLES.pengaturan, 'Pengaturan & Hub AI');
+
+// 1c. validPassword from session.ts accepts >= 8 bytes and rejects < 8 bytes
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (
+      (specifier.startsWith('./') || specifier.startsWith('../')) &&
+      !/\.[a-z0-9]+$/i.test(specifier) &&
+      context.parentURL?.startsWith('file:')
+    ) {
+      const candidate = new URL(`${specifier}.ts`, context.parentURL);
+      if (fs.existsSync(fileURLToPath(candidate))) {
+        return nextResolve(`${specifier}.ts`, context);
+      }
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const { validPassword } = await import('../frontend/src/account/session.ts');
+assert.equal(validPassword('12345678'), true);
+assert.equal(validPassword('sandi888'), true);
+assert.equal(validPassword('éééé'), true);
+assert.equal(validPassword('a'.repeat(72)), true);
+assert.equal(validPassword('1234567'), false);
+assert.equal(validPassword('ééé'), false);
+assert.equal(validPassword(''), false);
+assert.equal(validPassword('        '), false);
+assert.equal(validPassword('a'.repeat(73)), false);
+assert.equal(validPassword('abc\ndefgh'), false);
 
 // 2. matchesKeyword
 assert.equal(matchesKeyword('', 'Admin Gudang Kota Bekasi'), true);
@@ -221,6 +253,41 @@ if (parsedNewest.kind === 'portal') {
   assert.equal(parsedNewest.page, 1);
 }
 
+// 5c. buildJobsUrl & readHashRoute round-trip usia, jenisKelamin, urut: 'chance', #/profil, #/pengaturan
+const chanceUrl = buildJobsUrl({
+  q: 'Analis',
+  usia: '23',
+  jenisKelamin: 'Perempuan',
+  urut: 'chance',
+  page: 3,
+});
+assert.equal(
+  chanceUrl,
+  '/lowongan?q=Analis&usia=23&jenisKelamin=Perempuan&urut=chance&page=3',
+);
+
+const parsedChance = readHashRoute(`#${chanceUrl}`);
+assert.equal(parsedChance.kind, 'portal');
+if (parsedChance.kind === 'portal') {
+  assert.equal(parsedChance.view, 'lowongan');
+  assert.equal(parsedChance.query, 'Analis');
+  assert.equal(parsedChance.usia, '23');
+  assert.equal(parsedChance.jenisKelamin, 'Perempuan');
+  assert.equal(parsedChance.sort, 'chance');
+  assert.equal(parsedChance.page, 3);
+}
+
+assert.deepEqual(readHashRoute('#/profil'), {
+  kind: 'account',
+  path: '/profil',
+  accountView: 'profil',
+});
+assert.deepEqual(readHashRoute('#/pengaturan'), {
+  kind: 'account',
+  path: '/pengaturan',
+  accountView: 'pengaturan',
+});
+
 // 6. Verify portal-catalog.json coverage and referential integrity
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const catalogPath = path.join(rootDir, 'frontend', 'public', 'data', 'portal-catalog.json');
@@ -247,19 +314,60 @@ for (const job of catalog.jobs) {
 
 // 7. Verify real_companies_jabar.json coverage and referential integrity
 const realCatalogPath = path.join(rootDir, 'data', 'portal', 'real_companies_jabar.json');
-const realCatalog = JSON.parse(fs.readFileSync(realCatalogPath, 'utf8')) as {
-  companies: Array<{ id: string; regionId: string }>;
+const realCatalogRaw = fs.readFileSync(realCatalogPath, 'utf8');
+assert.equal(
+  realCatalogRaw.includes('\u2014'),
+  false,
+  'real_companies_jabar.json must not contain em-dashes',
+);
+assert.equal(
+  realCatalogRaw.includes('.test'),
+  false,
+  'real_companies_jabar.json must not contain .test domains',
+);
+
+const realCatalog = JSON.parse(realCatalogRaw) as {
+  companies: Array<{
+    id: string;
+    regionId: string;
+    description?: string;
+    address?: string;
+    email?: string;
+    phone?: string;
+    companySize?: string;
+    industry?: string;
+  }>;
   jobs: Array<{ id: string; companyId: string; regionId: string }>;
 };
 
-assert.ok(
-  realCatalog.companies.length >= 50,
-  `Expected >= 50 real companies, got ${realCatalog.companies.length}`,
+assert.equal(
+  realCatalog.companies.length,
+  51,
+  `Expected 51 real companies, got ${realCatalog.companies.length}`,
 );
 assert.ok(
   realCatalog.jobs.length >= 54,
   `Expected >= 54 real jobs, got ${realCatalog.jobs.length}`,
 );
+
+for (const company of realCatalog.companies) {
+  for (const field of ['address', 'email', 'phone', 'companySize', 'industry'] as const) {
+    const value = company[field];
+    assert.equal(
+      typeof value === 'string' && value.trim().length > 0,
+      true,
+      `Company ${company.id} must have non-empty ${field}`,
+    );
+  }
+  const sentences = (company.description ?? '')
+    .split(/[.!?]+/)
+    .map(part => part.trim())
+    .filter(Boolean);
+  assert.ok(
+    sentences.length >= 2,
+    `Company ${company.id} description must have at least 2 sentences`,
+  );
+}
 
 const realCompanyIds = new Set(realCatalog.companies.map(company => company.id));
 const realJobRegions = new Set(realCatalog.jobs.map(job => job.regionId));

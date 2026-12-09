@@ -17,7 +17,7 @@
 .tg-account a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: .2em; }
 .tg-account :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .tg-account :is(button, input:not([type='checkbox']), select, summary) { min-height: 44px; }
-.tg-account :is(input:not([type='checkbox']), select) {
+.tg-account :is(input:not([type='checkbox']), select, textarea) {
   width: 100%;
   min-width: 0;
   padding: .55rem .65rem;
@@ -28,8 +28,16 @@
   font: inherit;
   font-weight: 400;
 }
-.tg-account input:disabled, .tg-account select:disabled { background: #f3f5f4; }
-.tg-account input::placeholder { color: var(--muted); opacity: 1; }
+.tg-account textarea {
+  min-height: 7.5rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.tg-account input:disabled,
+.tg-account select:disabled,
+.tg-account textarea:disabled { background: #f3f5f4; color: var(--muted); }
+.tg-account input::placeholder,
+.tg-account textarea::placeholder { color: var(--muted); opacity: 1; }
 .tg-account input.tg-account-code { max-width: 13rem; letter-spacing: .14em; font-variant-numeric: tabular-nums; }
 .tg-account .tg-account-primary:not(:disabled) { border-color: var(--teal); background: var(--teal); color: #fff; }
 .tg-account .tg-account-primary:hover:not(:disabled) { border-color: #105653; background: #105653; color: #fff; }
@@ -109,8 +117,70 @@
 .tg-account-stage { margin-top: .85rem; animation: tg-account-step-in 180ms cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes tg-account-step-in { from { transform: translateY(.375rem); opacity: .78; } }
 
-.tg-account-profile fieldset { padding: 0; border: 0; }
+.tg-account-profile fieldset { min-width: 0; width: 100%; padding: 0; border: 0; }
 .tg-account-profile legend { font-weight: 650; }
+.tg-account-profile .tg-account-field { min-width: 0; width: 100%; }
+.tg-account-profile .tg-account-selects,
+.tg-account-profile .tg-profile-edu-grid {
+  width: 100%;
+  min-width: 0;
+}
+.tg-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: .75rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--soft);
+}
+.tg-preset-bar > span,
+.tg-preset-bar > p {
+  font-size: .875rem;
+  font-weight: 650;
+  color: var(--ink);
+  margin-inline-end: .25rem;
+}
+.tg-account .tg-preset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 44px;
+  padding: .4rem .85rem;
+  border: 1px solid var(--account-control);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: .875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.tg-account .tg-preset-btn:hover:not(:disabled) {
+  background: #e3ece5;
+  border-color: var(--teal);
+  color: #105653;
+}
+.tg-account .tg-preset-btn:active:not(:disabled) {
+  background: #dbece5;
+  border-color: #105653;
+  color: #0d4542;
+}
+.tg-account .tg-preset-btn[aria-pressed="true"],
+.tg-account .tg-preset-btn.is-active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+.tg-account .tg-preset-btn[aria-pressed="true"]:hover:not(:disabled),
+.tg-account .tg-preset-btn.is-active:hover:not(:disabled) {
+  background: #105653;
+  border-color: #105653;
+  color: #fff;
+}
 .tg-account-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin-top: .45rem; }
 .tg-account-choices label {
   display: flex;
@@ -338,9 +408,41 @@
 
 .tg-account-sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+.tg-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1.25rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+.tg-settings-section {
+  min-width: 0;
+  padding: clamp(.875rem, 3vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  display: grid;
+  gap: .875rem;
+}
+.tg-settings-section h2 {
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+.tg-settings-section > p {
+  color: var(--muted);
+}
+.tg-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .85rem;
+  padding-top: .5rem;
+}
+
 @media (max-width: 48rem) {
   .tg-account-grid,
-  .tg-account-dash-grid { grid-template-columns: minmax(0, 1fr); }
+  .tg-account-dash-grid,
+  .tg-settings-grid { grid-template-columns: minmax(0, 1fr); }
   .tg-account-intro h1 { font-size: 1.875rem; }
 }
 

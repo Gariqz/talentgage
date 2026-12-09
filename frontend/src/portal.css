@@ -115,6 +115,44 @@
 }
 .tg-portal .tg-reset:disabled { color: var(--tg-muted); text-decoration: none; }
 .tg-portal .tg-reset:hover:not(:disabled) { border-color: transparent; background: var(--tg-soft); }
+.tg-portal .tg-filter-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  width: 100%;
+  min-height: 44px;
+  padding: .45rem .9rem;
+  margin-bottom: .75rem;
+  border: 1px solid var(--tg-accent);
+  border-radius: 999px;
+  background: var(--tg-soft);
+  color: #114b47;
+  font-size: .875rem;
+  font-weight: 680;
+}
+.tg-portal .tg-filter-profile-btn:hover:not(:disabled) {
+  background: var(--tg-accent);
+  border-color: var(--tg-accent);
+  color: #fff;
+}
+.tg-portal .tg-filter-profile-btn:active:not(:disabled) {
+  background: #105653;
+  border-color: #105653;
+  color: #fff;
+}
+.tg-portal .tg-filter-profile-btn[aria-pressed="true"],
+.tg-portal .tg-filter-profile-btn.is-active {
+  background: var(--tg-accent);
+  border-color: var(--tg-accent);
+  color: #fff;
+}
+.tg-portal .tg-filter-profile-btn[aria-pressed="true"]:hover:not(:disabled),
+.tg-portal .tg-filter-profile-btn.is-active:hover:not(:disabled) {
+  background: #105653;
+  border-color: #105653;
+  color: #fff;
+}
 .tg-filter-grid { display: grid; gap: .75rem; }
 .tg-salary { min-width: 0; border: 0; margin: 1.125rem 0 0; padding: 0; }
 .tg-salary legend { font-size: .875rem; font-weight: 700; padding: 0; }
@@ -289,6 +327,122 @@
   color: #8b2b1e;
 }
 
+.tg-job-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .45rem;
+  margin-top: .45rem;
+}
+.tg-chance-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .2rem .65rem;
+  border: 1px solid #9dc9bc;
+  border-radius: 999px;
+  background: #e6f3ef;
+  color: #114b47;
+  font-size: .78rem;
+  font-weight: 700;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tg-chance-pill.is-mid {
+  background: #fff6ed;
+  border-color: #d6a481;
+  color: #713b20;
+}
+.tg-chance-pill.is-low {
+  background: #fdf0ee;
+  border-color: #d89b92;
+  color: #8b2b1e;
+}
+.tg-source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .2rem .55rem;
+  border: 1px solid var(--tg-line);
+  border-radius: 999px;
+  background: #f5f8f6;
+  color: var(--tg-ink);
+  font-size: .75rem;
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.tg-source-badge svg {
+  flex: none;
+  display: block;
+}
+
+.tg-company-card-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .65rem;
+  margin-top: .5rem;
+  padding: .45rem .7rem;
+  border: 1px solid var(--tg-line);
+  border-radius: .5rem;
+  background: #f5f8f6;
+  color: var(--tg-ink);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.tg-company-card-metrics > span,
+.tg-company-card-metrics > div {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+}
+
+.tg-company-contact-card {
+  margin-block: 1.25rem 1.5rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--tg-line);
+  border-radius: .5rem;
+  background: #f5f8f6;
+  display: grid;
+  gap: .75rem;
+}
+.tg-company-contact-card h2,
+.tg-company-contact-card h3 {
+  font-size: 1.0625rem;
+  color: var(--tg-ink);
+}
+.tg-company-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+  gap: .75rem 1.25rem;
+  margin: 0;
+}
+.tg-company-contact-grid > div {
+  min-width: 0;
+}
+.tg-company-contact-grid dt {
+  font-size: .8125rem;
+  color: var(--tg-muted);
+  font-weight: 600;
+}
+.tg-company-contact-grid dd {
+  margin: .125rem 0 0;
+  font-size: .9375rem;
+  font-weight: 650;
+  color: var(--tg-ink);
+  overflow-wrap: anywhere;
+}
+.tg-company-contact-grid a {
+  color: var(--tg-accent);
+  font-weight: 650;
+  text-underline-offset: .2em;
+}
+.tg-company-contact-grid a:hover {
+  color: #105653;
+}
+
 .tg-portal .tg-apply-cta {
   display: inline-flex;
   align-items: center;
@@ -322,25 +476,35 @@
   cursor: not-allowed;
 }
 
-.tg-social-links {
+.tg-social-links,
+.tg-social-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: .5rem;
   margin-top: .75rem;
 }
 .tg-social-link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: .4rem;
   min-height: 44px;
-  padding: .35rem .8rem;
+  padding: .35rem .85rem;
   border: 1px solid var(--tg-control);
-  border-radius: .375rem;
+  border-radius: 999px;
   background: #fff;
-  color: var(--tg-accent);
+  color: #114b47;
   font-size: .875rem;
   font-weight: 650;
+  line-height: 1.2;
   text-decoration: none;
+}
+.tg-social-link svg {
+  flex: none;
+  display: block;
+  width: 1rem;
+  height: 1rem;
 }
 .tg-social-link:hover {
   background: var(--tg-soft);
@@ -533,6 +697,8 @@
   .tg-job-salary small { display: inline; margin-left: .4em; }
   .tg-company-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tg-company-search > :first-child { grid-column: 1 / -1; }
+  .tg-company-contact-grid { grid-template-columns: minmax(0, 1fr); }
+  .tg-company-card-metrics { padding: .5rem .6rem; }
 }
 
 @media (max-width: 25rem) {
