@@ -11,13 +11,16 @@ import {
   type SuggestedChip,
 } from './analytics/tracker';
 import type { EnrichedJob } from './portal/catalog';
+import { SparkleAiIcon } from './components/BrandIcons';
 import { useLandingChoreography } from './motion/useMotion';
 import './landing.css';
+import './portal.css';
 
 export type LandingProps = {
   navigate: (url: string) => void;
   csrf?: string;
   savedJobs?: string[];
+  isPro?: boolean;
   onToggleSaved?: (jobId: string) => Promise<void> | void;
 };
 
@@ -175,6 +178,7 @@ export default function Landing({
   navigate,
   csrf,
   savedJobs = [],
+  isPro = false,
   onToggleSaved,
 }: LandingProps) {
   const rootRef = useRef<HTMLElement>(null);
@@ -277,6 +281,23 @@ export default function Landing({
       trackEvent({ eventType: 'search', query: q }, csrf);
     }
     navigate(buildJobsUrl({ q: q || undefined }));
+  }
+
+  function handleSmartAiSeeker() {
+    setSuggestOpen(false);
+    setActiveSuggestIndex(-1);
+    if (!isPro) {
+      navigate('/langganan');
+      return;
+    }
+    const q = keywordInput.trim();
+    const params = new URLSearchParams();
+    if (q) {
+      params.set('q', q);
+      trackEvent({ eventType: 'search', query: q }, csrf);
+    }
+    params.set('ai', '1');
+    navigate(`/lowongan?${params.toString()}`);
   }
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -429,9 +450,20 @@ export default function Landing({
                 onKeyDown={handleSearchKeyDown}
               />
             </div>
-            <button type="submit">
-              Cari lowongan <Arrow />
-            </button>
+            <span className="tg-landing-search-actions">
+              <button type="submit">
+                Cari lowongan <Arrow />
+              </button>
+              <button
+                type="button"
+                className="tg-smart-ai-btn"
+                onClick={handleSmartAiSeeker}
+              >
+                <SparkleAiIcon size={15} />
+                <span>Smart AI Seeker</span>
+                <span className="tg-pro-pill">Pro</span>
+              </button>
+            </span>
             {suggestOpen && suggestItems.length > 0 && (
               <div className="tg-suggest-box">
                 <ul

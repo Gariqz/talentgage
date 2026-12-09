@@ -197,46 +197,6 @@
   outline-offset: 2px;
 }
 
-/* Segmented Mode Control */
-.tg-chat-modes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 9px;
-  background: #ebf2ef;
-  border: 1px solid #d5e3de;
-}
-
-.tg-chat-mode-btn {
-  min-height: 32px;
-  padding: 0.25rem 0.55rem;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #375350;
-  font-size: 0.8125rem;
-  font-weight: 650;
-  cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
-}
-
-.tg-chat-mode-btn:hover:not(:disabled):not(.is-active) {
-  background: rgba(255, 255, 255, 0.65);
-  color: var(--tg-chat-ink);
-}
-
-.tg-chat-mode-btn.is-active {
-  background: var(--tg-chat-teal);
-  color: #ffffff;
-  box-shadow: 0 1px 3px rgba(20, 51, 48, 0.16);
-}
-
-.tg-chat-mode-btn:focus-visible {
-  outline: 3px solid var(--tg-chat-focus);
-  outline-offset: 2px;
-}
-
 /* Clear History Inline Confirm Bar */
 .tg-chat-confirm-bar {
   flex: none;
@@ -268,6 +228,13 @@
   border: 1px solid #c99778;
   background: #ffffff;
   color: #6b3519;
+  cursor: pointer;
+}
+
+.tg-chat-confirm-btn:hover:not(:disabled) {
+  background: #f8ece3;
+  border-color: #8c3718;
+  color: #542812;
 }
 
 .tg-chat-confirm-btn--danger {
@@ -279,6 +246,7 @@
 .tg-chat-confirm-btn--danger:hover:not(:disabled) {
   background: #6f2a11;
   border-color: #6f2a11;
+  color: #ffffff;
 }
 
 /* Pinned Message Banner */
@@ -674,6 +642,13 @@
   color: #713b20;
   font-size: 0.72rem;
   font-weight: 700;
+  cursor: pointer;
+}
+
+.tg-chat-error-close:hover:not(:disabled) {
+  background: #f8ece3;
+  border-color: #8c3718;
+  color: #542812;
 }
 
 /* Unlocked Composer */

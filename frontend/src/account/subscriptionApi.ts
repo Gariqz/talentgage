@@ -81,12 +81,15 @@ export type ChatStateResponse = {
   messages: ChatMessageRecord[];
   subscription: SubscriptionSummary;
   canChat: boolean;
+  locked?: boolean;
+  pinnedMessage?: ChatMessageRecord | null;
   aiConfigured?: boolean;
 };
 
 export type ChatSendResponse = {
   userMessage: ChatMessageRecord;
   assistantMessage: ChatMessageRecord;
+  pinnedMessage?: ChatMessageRecord | null;
   messages?: ChatMessageRecord[];
   subscription?: SubscriptionSummary;
 };
@@ -107,8 +110,37 @@ export type SubscriptionCancelResponse = {
 
 export type ChatPinResponse = {
   message?: ChatMessageRecord;
+  pinnedMessage?: ChatMessageRecord | null;
   ok?: boolean;
   pinned?: boolean;
+};
+
+export type SmartAiSeekerItem = {
+  jobId: string;
+  title: string;
+  companyId: string;
+  companyName: string;
+  logoUrl: string;
+  city: string;
+  regionId: string;
+  workMode: string;
+  employmentType: string;
+  salary: [number, number] | null;
+  fitScore: number;
+  acceptanceChance: number;
+  competitionLevel: string;
+  applicantTotal: number;
+  estimatedAcceptanceRate: number;
+  reason: string;
+  matchedSkills: string[];
+};
+
+export type SmartAiSeekerResponse = {
+  summary: string;
+  profileCompleteness: number;
+  usedLlm: boolean;
+  providerLabel: string;
+  items: SmartAiSeekerItem[];
 };
 
 export class SubscriptionApiError extends Error {
@@ -291,28 +323,34 @@ export async function fetchChatMessages(signal?: AbortSignal): Promise<ChatState
     'Riwayat percakapan Gagi AI tidak dapat dimuat. Silakan coba lagi.',
     { signal },
   );
+  const canChat = typeof data.locked === 'boolean'
+    ? !data.locked
+    : Boolean(data.canChat);
   return {
     ...data,
     messages: Array.isArray(data.messages) ? data.messages : [],
     subscription: normalizeSubscription(data.subscription),
-    canChat: Boolean(data.canChat),
+    canChat,
+    locked: typeof data.locked === 'boolean' ? data.locked : !canChat,
+    pinnedMessage: data.pinnedMessage ?? null,
   };
 }
 
 export async function sendChatMessage(
   message: string,
-  mode: 'assistant' | 'seeker',
+  mode: 'assistant' | 'seeker' = 'assistant',
   csrf: string,
   signal?: AbortSignal,
 ): Promise<ChatSendResponse> {
   const data = await requestSubscriptionJson<ChatSendResponse>(
-    '/api/chat/messages',
+    '/api/chat/send',
     'POST',
     'Pesan ke Gagi AI tidak dapat dikirim. Silakan coba lagi.',
     { csrf, body: { message, mode }, signal },
   );
   return {
     ...data,
+    pinnedMessage: data.pinnedMessage ?? null,
     subscription: data.subscription ? normalizeSubscription(data.subscription) : undefined,
   };
 }
@@ -323,12 +361,16 @@ export async function toggleChatPin(
   csrf: string,
   signal?: AbortSignal,
 ): Promise<ChatPinResponse> {
-  return requestSubscriptionJson<ChatPinResponse>(
+  const data = await requestSubscriptionJson<ChatPinResponse>(
     '/api/chat/pin',
     'POST',
     'Status sematan pesan belum dapat diperbarui.',
     { csrf, body: { messageId, pinned }, signal },
   );
+  return {
+    ...data,
+    pinnedMessage: data.pinnedMessage ?? null,
+  };
 }
 
 export async function clearChatHistory(
@@ -341,4 +383,27 @@ export async function clearChatHistory(
     'Riwayat percakapan belum dapat dibersihkan.',
     { csrf, signal },
   );
+}
+
+export async function runSmartAiSeeker(
+  csrf: string,
+  params?: {
+    query?: string;
+    region?: string;
+    education?: string;
+    workMode?: string;
+    limit?: number;
+  },
+  signal?: AbortSignal,
+): Promise<SmartAiSeekerResponse> {
+  const data = await requestSubscriptionJson<SmartAiSeekerResponse>(
+    '/api/ai/seeker',
+    'POST',
+    'Pencarian AI Seeker belum dapat dijalankan. Silakan coba lagi.',
+    { csrf, body: params ?? {}, signal },
+  );
+  return {
+    ...data,
+    items: Array.isArray(data.items) ? data.items : [],
+  };
 }

@@ -1,6 +1,7 @@
 .public-shell { --focus: #9b4b1e; min-height: 100vh; display: flex; flex-direction: column; }
 .public-shell:has(.landing),
-.public-shell:has(.tg-home) { background: #f8f5ed; }
+.public-shell:has(.tg-home),
+.public-shell:has(.tg-team-page) { background: #f8f5ed; }
 .public-shell > main { flex: 1; }
 .public-shell main [tabindex='-1']:focus:not(:focus-visible) { outline: none; }
 .public-shell main h1[tabindex='-1'] { width: fit-content; }
@@ -8,6 +9,7 @@
 .public-header-content { width: min(1296px, calc(100% - 3rem)); min-height: 70px; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: .25rem 2rem; }
 .public-brand { display: inline-flex; gap: .5rem; align-items: center; font-weight: 750; font-size: 1.55rem; letter-spacing: -.055em; color: #143330; min-height: 44px; text-decoration: none; }
 .public-brand img { display: block; }
+.tg-bank-logo-img { display: inline-block; width: auto; max-width: 100%; object-fit: contain; vertical-align: middle; border-radius: 5px; }
 .public-header nav { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem clamp(.8rem, 3vw, 2.25rem); }
 .public-header nav a { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; color: #365552; font-size: .94rem; text-decoration: none; }
 .public-header nav a[aria-current='page'], .public-header nav a:hover { color: #154e45; text-decoration: underline; text-decoration-thickness: 2px; }

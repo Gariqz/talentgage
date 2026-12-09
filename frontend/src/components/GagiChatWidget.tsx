@@ -18,22 +18,20 @@ export type GagiChatWidgetProps = {
   openTrigger?: number;
 };
 
-type ChatMode = 'assistant' | 'seeker';
-
-const QUICK_PROMPTS: ReadonlyArray<{ label: string; mode?: ChatMode }> = [
-  { label: 'Carikan lowongan paling cocok', mode: 'seeker' },
-  { label: 'Review peluang & CV saya' },
-  { label: 'Latihan tanya wawancara' },
+const QUICK_PROMPTS: readonly string[] = [
+  'Rekomendasi langkah melamar di Jawa Barat',
+  'Review peluang & CV saya',
+  'Latihan pertanyaan wawancara HRD',
 ];
 
-function buildPreviewMessages(mode: ChatMode): ChatMessageRecord[] {
+function buildPreviewMessages(): ChatMessageRecord[] {
   const nowIso = new Date().toISOString();
   return [
     {
       id: 'preview-pinned',
       role: 'assistant',
       content:
-        'Tips Gagi AI: Lengkapi target peran, wilayah Jawa Barat, dan keahlian utama di profil agar AI Seeker dapat memprioritaskan lowongan dengan peluang diterima tertinggi.',
+        'Tips Gagi AI: Lengkapi target peran, wilayah Jawa Barat, dan keahlian utama di profil agar analisis peluang dan saran karier semakin akurat.',
       recommendedJobs: [],
       pinned: true,
       createdAt: nowIso,
@@ -42,9 +40,7 @@ function buildPreviewMessages(mode: ChatMode): ChatMessageRecord[] {
       id: 'preview-welcome',
       role: 'assistant',
       content:
-        mode === 'seeker'
-          ? 'Mode AI Seeker mencocokkan profilmu dengan lowongan aktif, lalu menampilkan rekomendasi peran beserta estimasi peluang diterima.'
-          : 'Halo! Saya Gagi AI, asisten kariermu di TalentGage. Saya siap membantu review CV, menyusun strategi lamaran, hingga latihan wawancara.',
+        'Halo! Saya Gagi AI, asisten kariermu di TalentGage. Saya siap membantu review CV, menyusun strategi lamaran, hingga latihan wawancara.',
       recommendedJobs: [],
       pinned: false,
       createdAt: nowIso,
@@ -174,7 +170,6 @@ function SendIcon({ size = 16 }: { size?: number }) {
 
 export function GagiChatWidget({ user, csrf, navigate, openTrigger }: GagiChatWidgetProps) {
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<ChatMode>('assistant');
   const [messages, setMessages] = useState<ChatMessageRecord[]>([]);
   const [canChatFromServer, setCanChatFromServer] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
@@ -306,10 +301,10 @@ export function GagiChatWidget({ user, csrf, navigate, openTrigger }: GagiChatWi
   const displayMessages = useMemo(() => {
     if (messages.length > 0) return messages;
     if (locked && !loading) {
-      return buildPreviewMessages(mode);
+      return buildPreviewMessages();
     }
     return [];
-  }, [messages, locked, loading, mode]);
+  }, [messages, locked, loading]);
 
   const pinnedMessage = useMemo(
     () => [...displayMessages].reverse().find(item => item.pinned) ?? null,
@@ -427,14 +422,9 @@ export function GagiChatWidget({ user, csrf, navigate, openTrigger }: GagiChatWi
     }
   }
 
-  async function handleSend(overrideText?: string, overrideMode?: ChatMode) {
+  async function handleSend(overrideText?: string) {
     const text = (overrideText ?? draft).trim();
     if (!text || sending || locked) return;
-
-    const activeMode = overrideMode ?? mode;
-    if (overrideMode && overrideMode !== mode) {
-      setMode(overrideMode);
-    }
 
     const tempId = `temp-user-${Date.now()}`;
     const optimisticUserMsg: ChatMessageRecord = {
@@ -455,7 +445,7 @@ export function GagiChatWidget({ user, csrf, navigate, openTrigger }: GagiChatWi
     setMessages(prev => [...prev, optimisticUserMsg]);
 
     try {
-      const response = await sendChatMessage(text, activeMode, csrf);
+      const response = await sendChatMessage(text, 'assistant', csrf);
       if (Array.isArray(response.messages) && response.messages.length > 0) {
         setMessages(response.messages);
       } else {
@@ -511,7 +501,7 @@ export function GagiChatWidget({ user, csrf, navigate, openTrigger }: GagiChatWi
                 <GagiAiLogo size={32} />
                 <div className="tg-chat-title-wrap">
                   <h2 className="tg-chat-title">Gagi AI</h2>
-                  <p className="tg-chat-subtitle">Asisten Karier &amp; AI Seeker</p>
+                  <p className="tg-chat-subtitle">Asisten Karier TalentGage</p>
                 </div>
               </div>
               <div className="tg-chat-header-actions">
@@ -538,25 +528,6 @@ export function GagiChatWidget({ user, csrf, navigate, openTrigger }: GagiChatWi
                   <CloseIcon />
                 </button>
               </div>
-            </div>
-
-            <div className="tg-chat-modes" role="group" aria-label="Mode Gagi AI">
-              <button
-                type="button"
-                className={`tg-chat-mode-btn${mode === 'assistant' ? ' is-active' : ''}`}
-                aria-pressed={mode === 'assistant'}
-                onClick={() => setMode('assistant')}
-              >
-                Tanya Karier
-              </button>
-              <button
-                type="button"
-                className={`tg-chat-mode-btn${mode === 'seeker' ? ' is-active' : ''}`}
-                aria-pressed={mode === 'seeker'}
-                onClick={() => setMode('seeker')}
-              >
-                AI Seeker
-              </button>
             </div>
           </header>
 
@@ -630,9 +601,7 @@ export function GagiChatWidget({ user, csrf, navigate, openTrigger }: GagiChatWi
                     <span>Gagi AI</span>
                   </div>
                   <p className="tg-chat-msg-text">
-                    {mode === 'seeker'
-                      ? 'Mode AI Seeker aktif. Tulis peran, lokasi, atau klik prompt cepat di bawah untuk melihat rekomendasi lowongan dengan peluang terbaik.'
-                      : 'Halo! Pilih topik cepat di bawah atau tulis pertanyaanmu seputar CV, peluang diterima, dan persiapan wawancara.'}
+                    Halo! Pilih topik cepat di bawah atau tulis pertanyaanmu seputar CV, peluang diterima, dan persiapan wawancara.
                   </p>
                 </div>
               </article>
@@ -758,7 +727,7 @@ export function GagiChatWidget({ user, csrf, navigate, openTrigger }: GagiChatWi
                 <span>Aktifkan paket Pro untuk mulai mengobrol dengan Gagi AI...</span>
               </div>
               <p className="tg-chat-lock-desc">
-                Chat Gagi AI &amp; AI Seeker tersedia untuk pelanggan Pro Karier &amp; Pro Max
+                Akses penuh Gagi AI tersedia untuk pelanggan Pro Karier &amp; Pro Max
               </p>
               <button
                 type="button"
@@ -771,15 +740,15 @@ export function GagiChatWidget({ user, csrf, navigate, openTrigger }: GagiChatWi
           ) : (
             <div className="tg-chat-composer">
               <div className="tg-chat-prompts" role="group" aria-label="Prompt cepat Gagi AI">
-                {QUICK_PROMPTS.map(item => (
+                {QUICK_PROMPTS.map(promptText => (
                   <button
-                    key={item.label}
+                    key={promptText}
                     type="button"
                     className="tg-chat-prompt-chip"
                     disabled={sending}
-                    onClick={() => void handleSend(item.label, item.mode)}
+                    onClick={() => void handleSend(promptText)}
                   >
-                    {item.label}
+                    {promptText}
                   </button>
                 ))}
               </div>
@@ -792,11 +761,7 @@ export function GagiChatWidget({ user, csrf, navigate, openTrigger }: GagiChatWi
                   value={draft}
                   disabled={sending}
                   aria-label="Tulis pesan untuk Gagi AI"
-                  placeholder={
-                    mode === 'seeker'
-                      ? 'Cari lowongan atau tanya kecocokan posisi...'
-                      : 'Tanya seputar CV, peluang diterima, atau wawancara...'
-                  }
+                  placeholder="Tanya seputar CV, peluang diterima, atau wawancara..."
                   onChange={event => setDraft(event.target.value)}
                   onKeyDown={handleComposerKeyDown}
                 />

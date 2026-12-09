@@ -51,6 +51,11 @@ import {
 } from './portal/catalog';
 import { type FullProfile } from './account/session';
 import {
+  isSubscriptionRequiredError,
+  runSmartAiSeeker,
+  type SmartAiSeekerResponse,
+} from './account/subscriptionApi';
+import {
   CareerPortalIcon,
   EmailIcon,
   InstagramIcon,
@@ -58,6 +63,7 @@ import {
   LocationIcon,
   PhoneIcon,
   SourcePortalBadge,
+  SparkleAiIcon,
   TikTokIcon,
   WebsiteIcon,
   XIcon,
@@ -102,6 +108,8 @@ export type PortalProps = {
   savedJobs: string[];
   userProfile?: FullProfile | null;
   csrf?: string;
+  isPro?: boolean;
+  autoAiSeeker?: boolean;
   onToggleSaved?: (jobId: string) => Promise<void> | void;
 };
 
@@ -1233,6 +1241,8 @@ function JobCatalog({
   savedJobs,
   userProfile = null,
   csrf,
+  isPro = false,
+  autoAiSeeker = false,
   savingJobId,
   saveError,
   onToggleSaved,
@@ -1254,9 +1264,22 @@ function JobCatalog({
   const [suggestData, setSuggestData] = useState<SearchSuggestResponse | null>(null);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [activeSuggestIndex, setActiveSuggestIndex] = useState(-1);
+  const [aiSeekerOpen, setAiSeekerOpen] = useState(false);
+  const [aiSeekerLoading, setAiSeekerLoading] = useState(false);
+  const [aiSeekerError, setAiSeekerError] = useState('');
+  const [aiSeekerResult, setAiSeekerResult] = useState<SmartAiSeekerResponse | null>(null);
+  const [aiSeekerUpgradePrompt, setAiSeekerUpgradePrompt] = useState(false);
 
   const keywordInput = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const aiSeekerAbortRef = useRef<AbortController | null>(null);
+  const autoAiTriggeredRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      aiSeekerAbortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     setKeyword(query);
@@ -1706,6 +1729,77 @@ function JobCatalog({
     }
   }
 
+  function triggerSmartAiSeeker() {
+    setAiSeekerOpen(true);
+    setAiSeekerError('');
+
+    if (!isPro || !loggedIn || !csrf) {
+      aiSeekerAbortRef.current?.abort();
+      setAiSeekerLoading(false);
+      setAiSeekerResult(null);
+      setAiSeekerUpgradePrompt(true);
+      return;
+    }
+
+    setAiSeekerUpgradePrompt(false);
+    aiSeekerAbortRef.current?.abort();
+    const controller = new AbortController();
+    aiSeekerAbortRef.current = controller;
+    setAiSeekerLoading(true);
+
+    runSmartAiSeeker(
+      csrf,
+      {
+        query: keyword.trim() || undefined,
+        region: placement || undefined,
+        education: education || undefined,
+        workMode: workMode || undefined,
+        limit: 5,
+      },
+      controller.signal,
+    )
+      .then(res => {
+        if (controller.signal.aborted) return;
+        setAiSeekerResult(res);
+        setAiSeekerLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setAiSeekerLoading(false);
+        if (isSubscriptionRequiredError(err)) {
+          setAiSeekerResult(null);
+          setAiSeekerUpgradePrompt(true);
+          return;
+        }
+        setAiSeekerError(
+          err instanceof Error && err.message
+            ? err.message
+            : 'Smart AI Seeker belum dapat dijalankan saat ini.',
+        );
+      });
+  }
+
+  function closeSmartAiSeeker() {
+    aiSeekerAbortRef.current?.abort();
+    setAiSeekerLoading(false);
+    setAiSeekerOpen(false);
+  }
+
+  useEffect(() => {
+    if (!autoAiSeeker || detailId) {
+      if (!autoAiSeeker) {
+        autoAiTriggeredRef.current = false;
+      }
+      return;
+    }
+    if (autoAiTriggeredRef.current) return;
+    if (isPro && loggedIn && csrf) {
+      autoAiTriggeredRef.current = true;
+      triggerSmartAiSeeker();
+    }
+  }, [autoAiSeeker, detailId, isPro, loggedIn, csrf]);
+
   const currentParams = buildCurrentParams();
   const clientFiltered = savedOnly || (includeUnknown && hasSalaryBounds);
   const totalCount = clientFiltered
@@ -1772,10 +1866,195 @@ function JobCatalog({
             </div>
           )}
         </div>
-        <button className="tg-search-button" type="submit">
-          Cari lowongan
-        </button>
+        <div className="tg-search-actions">
+          <button className="tg-search-button" type="submit">
+            Cari lowongan
+          </button>
+          <button
+            type="button"
+            className="tg-smart-ai-btn"
+            aria-expanded={aiSeekerOpen}
+            aria-busy={aiSeekerLoading}
+            onClick={triggerSmartAiSeeker}
+          >
+            <SparkleAiIcon size={15} />
+            <span>Smart AI Seeker</span>
+            <span className="tg-pro-pill">Pro</span>
+          </button>
+        </div>
       </form>
+
+      {aiSeekerOpen && (
+        <section className="tg-ai-seeker-strip" aria-label="Smart AI Seeker">
+          {aiSeekerUpgradePrompt || !isPro || !loggedIn ? (
+            <div className="tg-ai-seeker-upgrade">
+              <div className="tg-ai-seeker-upgrade-copy">
+                <SparkleAiIcon size={16} />
+                <p>
+                  <strong>Smart AI Seeker</strong> menganalisis profil, CV, dan peluang diterima untuk
+                  mencarikan lowongan paling tepat.
+                </p>
+              </div>
+              <div className="tg-ai-seeker-head-actions">
+                <button
+                  type="button"
+                  className="tg-ai-seeker-cta"
+                  onClick={() => navigate('/langganan')}
+                >
+                  Aktifkan Paket Pro
+                </button>
+                <button
+                  type="button"
+                  className="tg-ai-seeker-close"
+                  onClick={closeSmartAiSeeker}
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          ) : aiSeekerLoading && !aiSeekerResult ? (
+            <div className="tg-ai-seeker-status" role="status" aria-live="polite">
+              <span className="tg-ai-seeker-status-text">
+                <SparkleAiIcon size={16} />
+                <span>Mencocokkan profil &amp; CV dengan Smart AI Seeker...</span>
+              </span>
+              <button
+                type="button"
+                className="tg-ai-seeker-close"
+                onClick={closeSmartAiSeeker}
+              >
+                Tutup
+              </button>
+            </div>
+          ) : aiSeekerError && !aiSeekerResult ? (
+            <div className="tg-ai-seeker-status is-error" role="alert">
+              <span className="tg-ai-seeker-status-text">{aiSeekerError}</span>
+              <div className="tg-ai-seeker-head-actions">
+                <button
+                  type="button"
+                  className="tg-ai-seeker-action"
+                  onClick={triggerSmartAiSeeker}
+                >
+                  Coba lagi
+                </button>
+                <button
+                  type="button"
+                  className="tg-ai-seeker-close"
+                  onClick={closeSmartAiSeeker}
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          ) : aiSeekerResult ? (
+            <>
+              <div className="tg-ai-seeker-head">
+                <div className="tg-ai-seeker-title-group">
+                  <SparkleAiIcon size={16} />
+                  <h2>Rekomendasi Smart AI Seeker</h2>
+                  <span className="tg-ai-seeker-completeness">
+                    Kelengkapan profil {Math.round(aiSeekerResult.profileCompleteness)}%
+                  </span>
+                </div>
+                <div className="tg-ai-seeker-head-actions">
+                  <button
+                    type="button"
+                    className="tg-ai-seeker-action"
+                    disabled={aiSeekerLoading}
+                    onClick={triggerSmartAiSeeker}
+                  >
+                    {aiSeekerLoading ? 'Memuat...' : 'Muat ulang'}
+                  </button>
+                  <button
+                    type="button"
+                    className="tg-ai-seeker-close"
+                    onClick={closeSmartAiSeeker}
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+
+              {aiSeekerResult.summary && (
+                <p className="tg-ai-seeker-summary">{aiSeekerResult.summary}</p>
+              )}
+
+              {aiSeekerError && (
+                <p className="tg-ai-seeker-inline-error" role="alert">
+                  {aiSeekerError}
+                </p>
+              )}
+
+              {aiSeekerResult.items.length === 0 ? (
+                <p className="tg-ai-seeker-empty">
+                  Belum ada lowongan yang cocok dengan filter saat ini. Coba ubah kata kunci atau filter.
+                </p>
+              ) : (
+                <ul className="tg-ai-seeker-list">
+                  {aiSeekerResult.items.map(item => (
+                    <li key={item.jobId} className="tg-ai-seeker-row">
+                      <img
+                        className="tg-ai-seeker-logo"
+                        src={item.logoUrl || FALLBACK_LOGO_SRC}
+                        alt=""
+                        width={40}
+                        height={40}
+                        loading="lazy"
+                        onError={handleLogoError}
+                      />
+                      <div className="tg-ai-seeker-main">
+                        <div className="tg-ai-seeker-row-top">
+                          <div className="tg-ai-seeker-job-heading">
+                            <a
+                              href={`#/lowongan/${item.jobId}`}
+                              className="tg-ai-seeker-job-link"
+                              onClick={event => {
+                                event.preventDefault();
+                                navigate(`/lowongan/${item.jobId}`);
+                              }}
+                            >
+                              {item.title}
+                            </a>
+                            <span className="tg-ai-seeker-meta">
+                              {item.companyName}
+                              {item.city ? ` · ${item.city}` : ''}
+                            </span>
+                          </div>
+                          <div className="tg-ai-seeker-metrics">
+                            {item.workMode && <span className="tg-chip">{item.workMode}</span>}
+                            <span className="tg-fit-badge">Cocok {Math.round(item.fitScore)}%</span>
+                            <span
+                              className={`tg-chance-pill${
+                                item.acceptanceChance < 40
+                                  ? ' is-low'
+                                  : item.acceptanceChance < 65
+                                    ? ' is-mid'
+                                    : ''
+                              }`}
+                            >
+                              Peluang {Math.round(item.acceptanceChance)}%
+                            </span>
+                          </div>
+                        </div>
+                        {item.matchedSkills.length > 0 && (
+                          <div className="tg-ai-seeker-skills">
+                            {item.matchedSkills.slice(0, 5).map(skill => (
+                              <span key={skill} className="tg-skill-tag">
+                                {skill}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {item.reason && <p className="tg-ai-seeker-reason">{item.reason}</p>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : null}
+        </section>
+      )}
 
       <div className="tg-catalog">
         <section aria-labelledby="tg-filter-heading" className="tg-filters">

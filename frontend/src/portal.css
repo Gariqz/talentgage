@@ -108,6 +108,308 @@
   color: #fff;
 }
 
+.tg-search-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+
+/* Dedicated Pro Smart AI Seeker button across Portal, Beranda, and Landing */
+.tg-portal button.tg-smart-ai-btn,
+.tg-home-search button.tg-smart-ai-btn,
+.landing-search button.tg-smart-ai-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .5rem .9rem;
+  border: 1px solid #176b68;
+  border-radius: .375rem;
+  background: #edf5f2;
+  color: #114b47;
+  font-size: .9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.tg-home-search button.tg-smart-ai-btn {
+  border-radius: .5rem;
+}
+
+.tg-portal button.tg-smart-ai-btn:hover:not(:disabled),
+.tg-home-search button.tg-smart-ai-btn:hover:not(:disabled),
+.landing-search button.tg-smart-ai-btn:hover:not(:disabled) {
+  background: #176b68;
+  border-color: #105653;
+  color: #fff;
+}
+
+.tg-portal button.tg-smart-ai-btn:active:not(:disabled),
+.tg-home-search button.tg-smart-ai-btn:active:not(:disabled),
+.landing-search button.tg-smart-ai-btn:active:not(:disabled) {
+  background: #105653;
+  border-color: #0d4542;
+  color: #fff;
+}
+
+.tg-smart-ai-btn svg {
+  flex: none;
+}
+
+.tg-pro-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: .12rem .42rem;
+  border-radius: 999px;
+  background: #154e45;
+  color: #fff;
+  font-size: .68rem;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.tg-smart-ai-btn:hover:not(:disabled) .tg-pro-pill,
+.tg-smart-ai-btn:active:not(:disabled) .tg-pro-pill {
+  background: #fff;
+  color: #114b47;
+}
+
+.landing-search:has(.tg-smart-ai-btn) {
+  width: min(100%, 44rem);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.landing-search:has(.tg-smart-ai-btn) > div {
+  flex: 1 1 13.5rem;
+}
+
+.tg-landing-search-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+
+/* Smart AI Seeker inline strip in Portal */
+.tg-ai-seeker-strip {
+  margin-top: .875rem;
+  padding: .95rem 1.05rem;
+  border: 1px solid #b8d3cb;
+  border-radius: .5rem;
+  background: #f5f9f7;
+  display: grid;
+  gap: .75rem;
+}
+
+.tg-ai-seeker-upgrade,
+.tg-ai-seeker-status,
+.tg-ai-seeker-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+}
+
+.tg-ai-seeker-upgrade-copy,
+.tg-ai-seeker-status-text,
+.tg-ai-seeker-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem .55rem;
+  min-width: 0;
+}
+
+.tg-ai-seeker-upgrade-copy svg,
+.tg-ai-seeker-status-text svg,
+.tg-ai-seeker-title-group svg {
+  flex: none;
+  color: #176b68;
+}
+
+.tg-ai-seeker-upgrade-copy p {
+  margin: 0;
+  font-size: .925rem;
+  color: var(--tg-ink);
+}
+
+.tg-ai-seeker-status.is-error .tg-ai-seeker-status-text,
+.tg-ai-seeker-inline-error {
+  color: #8b3123;
+  font-size: .875rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.tg-ai-seeker-title-group h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 720;
+  color: var(--tg-ink);
+}
+
+.tg-ai-seeker-completeness {
+  display: inline-flex;
+  align-items: center;
+  padding: .15rem .55rem;
+  border: 1px solid #9dc9bc;
+  border-radius: 999px;
+  background: #e6f3ef;
+  color: #114b47;
+  font-size: .75rem;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+}
+
+.tg-ai-seeker-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+
+.tg-portal .tg-ai-seeker-cta {
+  min-height: 40px;
+  padding: .45rem .95rem;
+  border: 1px solid #154e45;
+  border-radius: .375rem;
+  background: #154e45;
+  color: #fff;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tg-portal .tg-ai-seeker-cta:hover:not(:disabled) {
+  background: #103b35;
+  border-color: #103b35;
+  color: #fff;
+}
+
+.tg-portal .tg-ai-seeker-action,
+.tg-portal .tg-ai-seeker-close {
+  min-height: 40px;
+  padding: .4rem .8rem;
+  border: 1px solid var(--tg-control);
+  border-radius: .375rem;
+  background: #fff;
+  color: var(--tg-ink);
+  font-size: .8125rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tg-portal .tg-ai-seeker-action:hover:not(:disabled),
+.tg-portal .tg-ai-seeker-close:hover:not(:disabled) {
+  background: var(--tg-soft);
+  border-color: var(--tg-accent);
+  color: #114b47;
+}
+
+.tg-portal .tg-ai-seeker-action:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+.tg-ai-seeker-summary,
+.tg-ai-seeker-empty {
+  margin: 0;
+  font-size: .9rem;
+  color: var(--tg-muted);
+}
+
+.tg-ai-seeker-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: .55rem;
+}
+
+.tg-ai-seeker-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: .75rem;
+  padding: .75rem .85rem;
+  border: 1px solid var(--tg-line);
+  border-radius: .45rem;
+  background: #fffdf9;
+}
+
+.tg-ai-seeker-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: .4rem;
+  border: 1px solid var(--tg-line);
+  background: #fff;
+  object-fit: contain;
+  padding: 3px;
+}
+
+.tg-ai-seeker-main {
+  min-width: 0;
+  display: grid;
+  gap: .35rem;
+}
+
+.tg-ai-seeker-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .4rem .75rem;
+}
+
+.tg-ai-seeker-job-heading {
+  min-width: 0;
+  display: grid;
+  gap: .1rem;
+}
+
+.tg-ai-seeker-job-link {
+  font-size: .98rem;
+  font-weight: 720;
+  color: #114b47;
+  text-decoration: none;
+}
+
+.tg-ai-seeker-job-link:is(:hover, :focus-visible) {
+  color: var(--tg-accent);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.tg-ai-seeker-meta {
+  font-size: .8125rem;
+  color: var(--tg-muted);
+}
+
+.tg-ai-seeker-metrics,
+.tg-ai-seeker-skills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+}
+
+.tg-ai-seeker-reason {
+  margin: 0;
+  font-size: .84rem;
+  color: var(--tg-ink);
+  line-height: 1.45;
+}
+
 .tg-catalog {
   display: grid;
   grid-template-columns: minmax(14rem, 16.5rem) minmax(0, 1fr);
@@ -764,6 +1066,18 @@
   .tg-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+@media (max-width: 40rem) {
+  .tg-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tg-search-actions {
+    width: 100%;
+  }
+  .tg-search-actions > button {
+    flex: 1 1 auto;
+  }
+}
+
 @media (max-width: 32rem) {
   .tg-job { grid-template-columns: minmax(0, 1fr); }
   .tg-job-side { justify-items: start; padding-top: .125rem; grid-auto-flow: column; align-items: center; justify-content: space-between; width: 100%; }
@@ -774,9 +1088,21 @@
   .tg-company-contact-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+@media (max-width: 28.75rem) {
+  .tg-landing-search-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .tg-landing-search-actions > button {
+    width: 100%;
+  }
+}
+
 @media (max-width: 25rem) {
   .tg-search, .tg-company-search, .tg-filter-grid, .tg-facts, .tg-statistics { grid-template-columns: minmax(0, 1fr); }
-  .tg-search-button { width: 100%; }
+  .tg-search-actions { flex-direction: column; align-items: stretch; }
+  .tg-search-button, .tg-portal button.tg-smart-ai-btn { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

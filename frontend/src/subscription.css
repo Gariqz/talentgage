@@ -1,5 +1,5 @@
 .public-shell:has(.tg-sub-page) {
-  background: #fcf9f1;
+  background: #f8f5ed;
 }
 
 .tg-sub-page {
@@ -681,7 +681,7 @@
   padding: 0.85rem 1rem;
   border: 1px solid #d7e2de;
   border-radius: 12px;
-  background: #fcf9f1;
+  background: #f8f5ed;
 }
 
 .tg-snap-summary-top {
@@ -1128,7 +1128,7 @@
   padding: 0.85rem 1rem;
   border: 1px solid #d7e2de;
   border-radius: 12px;
-  background: #fcf9f1;
+  background: #f8f5ed;
   display: grid;
   gap: 0.5rem;
   text-align: left;

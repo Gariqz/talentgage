@@ -12,6 +12,7 @@ import {
   normalizeText,
 } from './data/constants';
 import { fetchCompanies, type EnrichedCompany, type EnrichedJob } from './portal/catalog';
+import { SparkleAiIcon } from './components/BrandIcons';
 import { useScrollRevealSections, useStaggerReveal } from './motion/useMotion';
 import { SAMPLE_PROFILES } from './account/sampleProfiles';
 import {
@@ -30,6 +31,7 @@ export type AuthenticatedHomeProps = {
   user: AuthUser;
   csrf: string;
   capabilities?: Capabilities;
+  isPro?: boolean;
   onToggleSaved?: (jobId: string) => Promise<void> | void;
   onSessionChange: (next: Session) => void;
   navigate: (url: string) => void;
@@ -85,10 +87,12 @@ export default function AuthenticatedHome({
   user,
   csrf,
   capabilities,
+  isPro,
   onToggleSaved,
   onSessionChange,
   navigate,
 }: AuthenticatedHomeProps) {
+  const hasPro = Boolean(isPro || user.subscription?.isPro);
   const homeRef = useRef<HTMLElement>(null);
   const dismissedIdsRef = useRef<Set<string>>(new Set());
   const refreshTimerRef = useRef<number | null>(null);
@@ -217,6 +221,21 @@ export default function AuthenticatedHome({
     navigate(profileSearchUrl);
   }
 
+  function handleSmartAiSeeker() {
+    if (!hasPro) {
+      navigate('/langganan');
+      return;
+    }
+    const q = keywordInput.trim();
+    const params = new URLSearchParams();
+    if (q) {
+      params.set('q', q);
+      trackEvent({ eventType: 'search', query: q }, csrf);
+    }
+    params.set('ai', '1');
+    navigate(`/lowongan?${params.toString()}`);
+  }
+
   async function handleQuickFillSample() {
     if (quickFilling) return;
     const sample = SAMPLE_PROFILES[0];
@@ -326,6 +345,15 @@ export default function AuthenticatedHome({
               onClick={handleProfileSearch}
             >
               Cari Sesuai Profilku
+            </button>
+            <button
+              type="button"
+              className="tg-smart-ai-btn"
+              onClick={handleSmartAiSeeker}
+            >
+              <SparkleAiIcon size={15} />
+              <span>Smart AI Seeker</span>
+              <span className="tg-pro-pill">Pro</span>
             </button>
           </form>
         </div>
