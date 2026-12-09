@@ -104,12 +104,20 @@ status <- function(req, expected, early = FALSE) {
 }
 bootstrap <- status(make_req(), 200)
 cookie <- strsplit(bootstrap$headers[["Set-Cookie"]], ";", fixed = TRUE)[[1]][[1]]
-stopifnot(grepl("HttpOnly; SameSite=Strict", bootstrap$headers[["Set-Cookie"]], fixed = TRUE), !grepl(cookie, rawToChar(bootstrap$body), fixed = TRUE))
+stopifnot(identical(bootstrap$headers[["Cache-Control"]], "no-store"),
+  grepl("HttpOnly; SameSite=Strict", bootstrap$headers[["Set-Cookie"]], fixed = TRUE),
+  !grepl(cookie, rawToChar(bootstrap$body), fixed = TRUE))
 status(make_req("/api/meta"), 401)
 status(make_req("/api/health"), 401)
 status(make_req("/api/meta", cookie = cookie), 200)
 status(make_req("/api/health", cookie = cookie), 200)
-status(make_req("/assets/test.css"), 200)
+acc_status <- status(make_req("/account/status"), 200)
+acc_json <- jsonlite::fromJSON(acc_status$body)
+stopifnot(identical(acc_status$headers[["Cache-Control"]], "no-store"),
+  identical(acc_json$accountsEnabled, FALSE), identical(acc_json$cvEnabled, FALSE))
+status(make_req("/account/status", "POST"), 405)
+asset_res <- status(make_req("/assets/test.css"), 200)
+stopifnot(identical(asset_res$headers[["Cache-Control"]], "public, max-age=31536000, immutable"))
 status(make_req("/missing"), 404)
 status(make_req("/api/missing", cookie = cookie), 404)
 status(make_req("/api/analysis", cookie = cookie), 405)
@@ -134,9 +142,15 @@ for (key in names(payload)) { p <- payload; p[[key]] <- NULL; status(post(tg_jso
 for (origin in c("", "null", "http://evil.test", "http://localhost:8765", "http://127.0.0.1:9999")) {
   req <- post(); req$HTTP_ORIGIN <- origin; status(req, 403, early = TRUE)
 }
-for (host in c("evil.test", "localhost:8765", "127.0.0.1:9999", "127.0.0.1:8765,evil.test")) {
+for (host in c("evil.test", "localhost:9999", "127.0.0.1:9999", "127.0.0.1:8765,evil.test")) {
   req <- make_req(); req$HTTP_HOST <- host; status(req, 403, early = TRUE)
 }
+req <- make_req(); req$HTTP_HOST <- "localhost:9999"; req$HTTP_ORIGIN <- "http://localhost:9999"; status(req, 403, early = TRUE)
+req <- make_req(); req$HTTP_HOST <- "localhost:8765"; req$HTTP_ORIGIN <- "http://localhost:8765"; status(req, 200)
+req <- make_req(); req$HTTP_HOST <- "localhost:8765"; req$HTTP_ORIGIN <- ""; status(req, 200)
+req <- post(); req$HTTP_HOST <- "localhost:8765"; req$HTTP_ORIGIN <- "http://localhost:8765"; status(req, 200)
+req <- make_req(); req$HTTP_HOST <- "localhost:8765"; req$HTTP_ORIGIN <- "http://127.0.0.1:8765"; status(req, 403, early = TRUE)
+req <- post(); req$HTTP_HOST <- "localhost:8765"; req$HTTP_ORIGIN <- "http://127.0.0.1:8765"; status(req, 403, early = TRUE)
 req <- make_req(); req$HTTP_ORIGIN <- ""; req$HTTP_SEC_FETCH_SITE <- "none"; status(req, 200)
 for (site in c("cross-site", "same-site", "unknown")) { req <- make_req(); req$HTTP_SEC_FETCH_SITE <- site; status(req, 403, early = TRUE) }
 req <- post(); req$HTTP_X_TALENTGAGE_REQUEST <- ""; status(req, 403, early = TRUE)

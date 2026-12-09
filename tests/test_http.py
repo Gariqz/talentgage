@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix="talentgage-http-") as temp:
     (fixture / "frontend" / "dist" / "index.html").write_text("<!doctype html><title>fixture</title>")
     public_data = fixture / "frontend" / "dist" / "data"
     public_data.mkdir()
-    for name in ("worker-map.json", "worker-map-employed.json"):
+    for name in ("worker-map.json", "worker-map-employed.json", "portal-catalog.json"):
         (public_data / name).write_text('{"test":true}')
     (public_data / "private.json").write_text('{"test":false}')
     with socket.socket() as sock:
@@ -50,9 +50,13 @@ while(TRUE) httpuv::service(100)
         assert status == 200 and b"fixture" in body
         cookie = headers["Set-Cookie"].split(";", 1)[0]
         assert "HttpOnly" in headers["Set-Cookie"] and "SameSite=Strict" in headers["Set-Cookie"]
-        for name in ("worker-map.json", "worker-map-employed.json"):
+        for name in ("worker-map.json", "worker-map-employed.json", "portal-catalog.json"):
             status, asset_headers, asset = request("GET", f"/data/{name}")
             assert status == 200 and asset_headers["Content-Type"].startswith("application/json") and json.loads(asset)["test"]
+            assert asset_headers.get("Cache-Control") == "no-store"
+        status, status_headers, status_body = request("GET", "/account/status")
+        assert status == 200 and status_headers.get("Cache-Control") == "no-store"
+        assert json.loads(status_body) == {"accountsEnabled": False, "cvEnabled": False}
         assert request("GET", "/data/private.json")[0] == 404
         assert request("GET", "/api/meta")[0] == 401
         assert request("GET", "/api/health", headers={"Cookie": cookie})[0] == 200
@@ -66,8 +70,15 @@ while(TRUE) httpuv::service(100)
         assert isinstance(out["steps"][1]["table"]["rows"][0]["value"], str)
         assert base64.b64decode(out["chart"]["src"].split(",", 1)[1]).startswith(b"\x89PNG\r\n\x1a\n")
         assert "Access-Control-Allow-Origin" not in headers
+        lh_origin = f"http://localhost:{port}"
+        status, _, lh_body = request("GET", "/", headers={"Host": f"localhost:{port}", "Origin": lh_origin})
+        assert status == 200 and b"fixture" in lh_body
+        status, _, lh_api = request("POST", "/api/analysis", json.dumps(PAYLOAD),
+                                    dict(auth, Host=f"localhost:{port}", Origin=lh_origin))
+        assert status == 200 and json.loads(lh_api)["request_id"] == "http-1"
         cases = [
             ("POST", "/api/analysis", json.dumps(PAYLOAD), dict(auth, Origin="http://evil.test"), 403),
+            ("POST", "/api/analysis", json.dumps(PAYLOAD), dict(auth, Host=f"localhost:{port}", Origin=origin), 403),
             ("POST", "/api/analysis", "{}", auth, 400),
             ("POST", "/api/analysis", "x" * 4097, auth, 413),
             ("GET", "/api/unknown", None, {"Cookie": cookie}, 404),
