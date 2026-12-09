@@ -22,7 +22,7 @@ metric_card <- function(label, output) tags$div(class = "card", tags$div(class =
   tags$div(class = "metric", textOutput(output)))
 
 ui <- tags$html(lang = "id",
-  tags$head(tags$title("TalentGage — Ukur, lalu pahami"),
+  tags$head(tags$title("TalentGage | Ukur, lalu pahami"),
     tags$meta(name = "viewport", content = "width=device-width, initial-scale=1"),
     tags$link(rel = "stylesheet", href = "css/talentgage.css"),
     tags$script(src = "js/nav.js", defer = NA)),
@@ -30,7 +30,7 @@ ui <- tags$html(lang = "id",
     tags$div(class = "app-shell",
       tags$aside(class = "sidebar",
         tags$div(class = "brand", tags$img(src = "brand/talentgage-symbol.svg", alt = ""), "TalentGage"),
-        tags$div(tags$div(class = "eyebrow", "Open Measure"), tags$p(class = "muted text-sm mt-2", "Trace the data.\nUnderstand the measure.")),
+        tags$div(tags$div(class = "eyebrow", "Statistik Deskriptif"), tags$p(class = "muted text-sm mt-2", "Telusuri data dan setiap langkah hitungan.")),
         tags$nav(`aria-label` = "Bagian halaman",
           tags$a(href = "#overview", "01  Ringkasan wilayah"),
           tags$a(href = "#worked", "02  Telusuri hitungan"),
@@ -38,9 +38,9 @@ ui <- tags$html(lang = "id",
         tags$footer(class = "mt-auto", "Prototipe 0.1 · Offline", tags$p(class = "muted mt-2", "27 wilayah, bukan 27 individu."))),
       tags$main(id = "main", class = "p-5 md:p-10 min-w-0",
         tags$header(class = "mb-6", tags$p(class = "eyebrow text-teal", "Catatan ketenagakerjaan · Jawa Barat · 2025"),
-          tags$h1("Ukur wilayah.", tags$br(), "Pahami hitungannya."),
+          tags$h1("Ukur wilayah dan pahami hitungannya"),
           tags$p(class = "muted max-w-3xl", "Baca angka administratif, lihat sebarannya, lalu telusuri setiap langkah perhitungan. Tidak ada skor mutu atau penilaian bakat individu.")),
-        tags$div(class = "audit-note mb-6", tags$strong("Audit bersyarat — selisih sumber belum terselesaikan."),
+        tags$div(class = "audit-note mb-6", tags$strong("Audit bersyarat: selisih data sumber"),
           tags$div("Pencari kerja: jumlah 27 wilayah 335.871; total provinsi tercetak 333.925. Selisih +1.946. Penyebab belum diketahui; angka sumber dipertahankan.")),
         tags$section(id = "overview", `aria-labelledby` = "overview-title",
           tags$div(class = "section-index", "01 / RINGKASAN WILAYAH"), tags$h2(id = "overview-title", "Satu indikator, satu cakupan"),
@@ -79,7 +79,7 @@ ui <- tags$html(lang = "id",
             tags$li("Simpangan baku n−1 bukan bukti sampel acak. Kuartil memakai quantile type 7.")),
           tags$details(tags$summary("Checksum sumber PDF (SHA-256)"), tags$p(class = "break-all text-sm", "8402fdd884206a8c0c74c82ff973439b49103e127ea32393abf28b1c9df9a60d")),
           tags$p(class = "muted text-sm", "Berkas asli, 252 sel ekstraksi, audit, dan metode tersedia dalam folder data/ serta docs/VALIDATION_REPORT.md proyek. Hak redistribusi belum diverifikasi.")),
-        tags$footer(class = "muted", "Komputasi base R & stats · CSS Tailwind lokal · Tanpa CDN, telemetry, atau perhitungan statistik JavaScript.")))))
+        tags$footer(class = "muted", "Statistik dihitung di R (mode lokal offline).")))))
 
 server <- function(input, output, session) {
   selected <- reactive({
@@ -114,7 +114,7 @@ server <- function(input, output, session) {
   observeEvent(input$next_step, { all_steps(FALSE); step(min(5L, step() + 1L)) })
   observeEvent(input$show_all, all_steps(TRUE))
   observeEvent(input$replay, { all_steps(FALSE); step(1L) })
-  output$step_status <- renderText(if (all_steps()) "Semua 5 langkah ditampilkan. Tidak ada perpindahan otomatis." else paste("Langkah", step(), "dari 5 · kendali di tangan Anda"))
+  output$step_status <- renderText(if (all_steps()) "Semua 5 langkah ditampilkan. Tidak ada perpindahan otomatis." else paste("Langkah", step(), "dari 5"))
   output$steps <- renderUI({
     stages <- trace(); indices <- if (all_steps()) 1:5 else step()
     tagList(lapply(indices, function(i) {
