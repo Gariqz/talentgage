@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import { useState, type CSSProperties } from 'react';
 
 export type PaymentMethodId =
   | 'qris'
@@ -19,313 +19,282 @@ export type BankLogoProps = {
   className?: string;
 };
 
-function badgeSvgProps(
-  size: number,
-  viewBoxWidth: number,
-  viewBoxHeight: number,
-  className?: string,
-): SVGProps<SVGSVGElement> {
-  return {
-    width: Math.round((size * viewBoxWidth) / viewBoxHeight),
+type PaymentBadgeConfig = {
+  src: string;
+  alt: string;
+  fallbackText: string;
+  accentColor: string;
+  widthMultiplier?: number;
+  innerPaddingY?: number;
+};
+
+function PaymentImageBadge({
+  size = 24,
+  className,
+  src,
+  alt,
+  fallbackText,
+  accentColor,
+  widthMultiplier = 2.4,
+  innerPaddingY = 4,
+}: BankLogoProps & PaymentBadgeConfig) {
+  const [failed, setFailed] = useState(false);
+
+  const badgeStyle: CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
     height: size,
-    viewBox: `0 0 ${viewBoxWidth} ${viewBoxHeight}`,
-    fill: 'none',
-    className,
-    'aria-hidden': true,
-    focusable: false,
+    minWidth: Math.round(size * widthMultiplier),
+    padding: `${innerPaddingY}px 8px`,
+    borderRadius: 7,
+    backgroundColor: '#ffffff',
+    border: '1px solid #d7e2e4',
+    boxSizing: 'border-box',
+    flexShrink: 0,
+    lineHeight: 1,
   };
+
+  const imgHeight = Math.max(11, size - innerPaddingY * 2);
+
+  return (
+    <span className={className} style={badgeStyle} aria-hidden="true">
+      {failed ? (
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            color: accentColor,
+            fontFamily: 'system-ui, -apple-system, sans-serif',
+            fontSize: Math.max(10, Math.round(size * 0.44)),
+            fontWeight: 800,
+            letterSpacing: '0.02em',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <svg
+            width={Math.max(10, Math.round(size * 0.45))}
+            height={Math.max(10, Math.round(size * 0.45))}
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect x="1.5" y="3" width="13" height="10" rx="2" stroke={accentColor} strokeWidth="1.6" />
+            <path d="M1.5 6.5h13" stroke={accentColor} strokeWidth="1.6" />
+          </svg>
+          {fallbackText}
+        </span>
+      ) : (
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+          style={{
+            height: imgHeight,
+            width: 'auto',
+            maxWidth: Math.round(size * 2.8),
+            objectFit: 'contain',
+            display: 'block',
+          }}
+        />
+      )}
+    </span>
+  );
 }
 
 export function BcaLogo({ size = 24, className }: BankLogoProps) {
   return (
-    <svg {...badgeSvgProps(size, 76, 28, className)}>
-      <rect x="0.5" y="0.5" width="75" height="27" rx="6" fill="#005BAA" stroke="#00498A" />
-      <g transform="translate(8, 6)">
-        <path
-          d="M8.5 1.2a6.8 6.8 0 0 0-6.6 5.3h3.2a3.7 3.7 0 0 1 3.4-2.4c1.4 0 2.6.8 3.2 1.9l2.6-1.4A6.8 6.8 0 0 0 8.5 1.2Z"
-          fill="#FFFFFF"
-        />
-        <path
-          d="M1.9 9.5a6.8 6.8 0 0 0 6.6 5.3 6.8 6.8 0 0 0 5.8-3.4l-2.6-1.4a3.7 3.7 0 0 1-3.2 1.9 3.7 3.7 0 0 1-3.4-2.4H1.9Z"
-          fill="#7CC4FF"
-        />
-        <circle cx="8.5" cy="8" r="2.1" fill="#FFFFFF" />
-      </g>
-      <text
-        x="28"
-        y="19"
-        fill="#FFFFFF"
-        fontFamily="system-ui, -apple-system, sans-serif"
-        fontSize="13.5"
-        fontWeight="800"
-        letterSpacing="0.04em"
-      >
-        BCA
-      </text>
-    </svg>
+    <PaymentImageBadge
+      size={size}
+      className={className}
+      src="/icons/payments/bca.svg"
+      alt="BCA"
+      fallbackText="BCA"
+      accentColor="#0060AF"
+    />
   );
 }
 
 export function MandiriLogo({ size = 24, className }: BankLogoProps) {
   return (
-    <svg {...badgeSvgProps(size, 84, 28, className)}>
-      <rect x="0.5" y="0.5" width="83" height="27" rx="6" fill="#003D79" stroke="#002D59" />
-      <path
-        d="M8 7.6c12.5-3.2 28.5-3.4 45.2-1.2 7.5 1 14.3 2.5 21.8 4.4-8.2-1.1-15.4-1.8-23-2.1-15.8-.7-31-.1-44 2.1Z"
-        fill="#F6A800"
-      />
-      <text
-        x="11"
-        y="20.5"
-        fill="#FFFFFF"
-        fontFamily="system-ui, -apple-system, sans-serif"
-        fontSize="12.5"
-        fontWeight="700"
-        letterSpacing="0.02em"
-      >
-        mandiri
-      </text>
-    </svg>
+    <PaymentImageBadge
+      size={size}
+      className={className}
+      src="/icons/payments/mandiri.svg"
+      alt="Mandiri"
+      fallbackText="mandiri"
+      accentColor="#003A70"
+      widthMultiplier={2.6}
+    />
   );
 }
 
 export function BniLogo({ size = 24, className }: BankLogoProps) {
   return (
-    <svg {...badgeSvgProps(size, 76, 28, className)}>
-      <rect x="0.5" y="0.5" width="75" height="27" rx="6" fill="#FFFFFF" stroke="#D7E2E4" />
-      <rect x="1" y="1" width="22" height="26" rx="5" fill="#F15A22" />
-      <path
-        d="M5.5 18.5c2.2-4.6 5.2-7.5 11.2-9.5-3.2 2.4-5.4 5.3-6.6 9.5H5.5Z"
-        fill="#FFFFFF"
-        opacity="0.92"
-      />
-      <text
-        x="29"
-        y="19"
-        fill="#005E6A"
-        fontFamily="system-ui, -apple-system, sans-serif"
-        fontSize="13.5"
-        fontWeight="900"
-        letterSpacing="0.05em"
-      >
-        BNI
-      </text>
-    </svg>
+    <PaymentImageBadge
+      size={size}
+      className={className}
+      src="/icons/payments/bni.svg"
+      alt="BNI"
+      fallbackText="BNI"
+      accentColor="#005E6A"
+    />
   );
 }
 
 export function BriLogo({ size = 24, className }: BankLogoProps) {
   return (
-    <svg {...badgeSvgProps(size, 76, 28, className)}>
-      <rect x="0.5" y="0.5" width="75" height="27" rx="6" fill="#00529C" stroke="#003E78" />
-      <g transform="translate(8, 6)">
-        <rect x="0" y="0" width="16" height="16" rx="3.5" fill="#FFFFFF" />
-        <path
-          d="M4 3.5h5.2c1.8 0 2.8.8 2.8 2.1 0 .9-.5 1.6-1.4 1.9 1.1.3 1.8 1.1 1.8 2.2 0 1.5-1.2 2.5-3.2 2.5H4V3.5Zm2.4 3.4h2.1c.7 0 1.1-.3 1.1-.8s-.4-.8-1.1-.8H6.4v1.6Zm0 3.5h2.3c.8 0 1.3-.3 1.3-.9 0-.6-.5-.9-1.3-.9H6.4v1.8Z"
-          fill="#00529C"
-        />
-      </g>
-      <text
-        x="30"
-        y="19"
-        fill="#FFFFFF"
-        fontFamily="system-ui, -apple-system, sans-serif"
-        fontSize="13.5"
-        fontWeight="800"
-        letterSpacing="0.06em"
-      >
-        BRI
-      </text>
-    </svg>
+    <PaymentImageBadge
+      size={size}
+      className={className}
+      src="/icons/payments/bri.svg"
+      alt="BRI"
+      fallbackText="BRI"
+      accentColor="#0857C3"
+      innerPaddingY={3}
+    />
   );
 }
 
 export function PermataLogo({ size = 24, className }: BankLogoProps) {
   return (
-    <svg {...badgeSvgProps(size, 92, 28, className)}>
-      <rect x="0.5" y="0.5" width="91" height="27" rx="6" fill="#FFFFFF" stroke="#DCE5DA" />
-      <g transform="translate(8, 6)">
-        <path d="M8 1 14 7.5 8 14 2 7.5Z" fill="#65B32E" />
-        <path d="M8 4 11.2 7.5 8 11 4.8 7.5Z" fill="#FFFFFF" />
-        <path d="M8 5.6 9.8 7.5 8 9.4 6.2 7.5Z" fill="#1E293B" />
-      </g>
-      <text
-        x="27"
-        y="18.2"
-        fill="#1E293B"
-        fontFamily="system-ui, -apple-system, sans-serif"
-        fontSize="11.5"
-        fontWeight="700"
-        letterSpacing="0.01em"
-      >
-        Permata
-      </text>
-    </svg>
+    <PaymentImageBadge
+      size={size}
+      className={className}
+      src="/icons/payments/permata.svg"
+      alt="PermataBank"
+      fallbackText="Permata"
+      accentColor="#0064FF"
+      widthMultiplier={2.8}
+    />
   );
 }
 
 export function BjbLogo({ size = 24, className }: BankLogoProps) {
   return (
-    <svg {...badgeSvgProps(size, 76, 28, className)}>
-      <rect x="0.5" y="0.5" width="75" height="27" rx="6" fill="#00589C" stroke="#00447A" />
-      <path d="M7 18.5c3.2-5 7.4-8.2 13.5-9.8-3.8 2.6-6.2 5.4-7.4 9.8H7Z" fill="#F4B400" />
-      <path d="M12.5 18.5c2.1-3.1 5-5.3 9-6.6-2.4 1.8-4.1 3.7-5 6.6h-4Z" fill="#46B3E6" />
-      <text
-        x="27"
-        y="19"
-        fill="#FFFFFF"
-        fontFamily="system-ui, -apple-system, sans-serif"
-        fontSize="14"
-        fontWeight="800"
-        letterSpacing="0.03em"
-      >
-        bjb
-      </text>
-    </svg>
+    <PaymentImageBadge
+      size={size}
+      className={className}
+      src="/icons/payments/bjb.svg"
+      alt="bank bjb"
+      fallbackText="bjb"
+      accentColor="#1B517E"
+      innerPaddingY={3}
+    />
   );
 }
 
 export function QrisLogo({ size = 24, className }: BankLogoProps) {
   return (
-    <svg {...badgeSvgProps(size, 76, 28, className)}>
-      <rect x="0.5" y="0.5" width="75" height="27" rx="6" fill="#FFFFFF" stroke="#D1D5DB" />
-      <g transform="translate(8, 6.5)">
-        <path d="M0 4V1.5A1.5 1.5 0 0 1 1.5 0H4" stroke="#DC2626" strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M11 0h2.5A1.5 1.5 0 0 1 15 1.5V4" stroke="#111827" strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M15 11v2.5a1.5 1.5 0 0 1-1.5 1.5H11" stroke="#DC2626" strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M4 15H1.5A1.5 1.5 0 0 1 0 13.5V11" stroke="#111827" strokeWidth="1.8" strokeLinecap="round" />
-        <rect x="3.5" y="3.5" width="3.2" height="3.2" rx="0.5" fill="#111827" />
-        <rect x="8.3" y="3.5" width="3.2" height="3.2" rx="0.5" fill="#DC2626" />
-        <rect x="3.5" y="8.3" width="3.2" height="3.2" rx="0.5" fill="#111827" />
-        <rect x="8.6" y="8.6" width="2.6" height="2.6" rx="0.4" fill="#111827" />
-      </g>
-      <text
-        x="28"
-        y="19"
-        fill="#111827"
-        fontFamily="system-ui, -apple-system, sans-serif"
-        fontSize="13.5"
-        fontWeight="900"
-        letterSpacing="0.06em"
-      >
-        QRIS
-      </text>
-    </svg>
+    <PaymentImageBadge
+      size={size}
+      className={className}
+      src="/icons/payments/qris.svg"
+      alt="QRIS"
+      fallbackText="QRIS"
+      accentColor="#111827"
+    />
   );
 }
 
 export function GopayLogo({ size = 24, className }: BankLogoProps) {
   return (
-    <svg {...badgeSvgProps(size, 84, 28, className)}>
-      <rect x="0.5" y="0.5" width="83" height="27" rx="6" fill="#FFFFFF" stroke="#D6EEF5" />
-      <circle cx="15" cy="14" r="7.5" fill="#00AED6" />
-      <circle cx="15" cy="14" r="3.2" fill="#FFFFFF" />
-      <text
-        x="27"
-        y="18.2"
-        fill="#0F172A"
-        fontFamily="system-ui, -apple-system, sans-serif"
-        fontSize="12.5"
-        fontWeight="800"
-        letterSpacing="-0.01em"
-      >
-        gopay
-      </text>
-    </svg>
+    <PaymentImageBadge
+      size={size}
+      className={className}
+      src="/icons/payments/gopay.svg"
+      alt="GoPay"
+      fallbackText="gopay"
+      accentColor="#00AED6"
+      widthMultiplier={2.7}
+      innerPaddingY={5}
+    />
   );
 }
 
 export function OvoLogo({ size = 24, className }: BankLogoProps) {
   return (
-    <svg {...badgeSvgProps(size, 74, 28, className)}>
-      <rect x="0.5" y="0.5" width="73" height="27" rx="6" fill="#4C3494" stroke="#3B257A" />
-      <circle cx="19" cy="14" r="5" stroke="#FFFFFF" strokeWidth="2.5" />
-      <path d="M29.5 9.2 34 19l4.5-9.8" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="49" cy="14" r="5" stroke="#FFFFFF" strokeWidth="2.5" />
-    </svg>
+    <PaymentImageBadge
+      size={size}
+      className={className}
+      src="/icons/payments/ovo.svg"
+      alt="OVO"
+      fallbackText="OVO"
+      accentColor="#5726D7"
+    />
   );
 }
 
 export function DanaLogo({ size = 24, className }: BankLogoProps) {
   return (
-    <svg {...badgeSvgProps(size, 82, 28, className)}>
-      <rect x="0.5" y="0.5" width="81" height="27" rx="6" fill="#118EEA" stroke="#0C78CA" />
-      <path
-        d="M8.5 11.2c2.2-1.8 4.4-1.8 6.8-.2 2.2 1.5 4.2 1.4 6.2-.2v6.6c-2 1.6-4 1.7-6.2.2-2.4-1.6-4.6-1.6-6.8.2v-6.6Z"
-        fill="#FFFFFF"
-      />
-      <text
-        x="27"
-        y="18.5"
-        fill="#FFFFFF"
-        fontFamily="system-ui, -apple-system, sans-serif"
-        fontSize="12.5"
-        fontWeight="800"
-        letterSpacing="0.04em"
-      >
-        DANA
-      </text>
-    </svg>
+    <PaymentImageBadge
+      size={size}
+      className={className}
+      src="/icons/payments/dana.svg"
+      alt="DANA"
+      fallbackText="DANA"
+      accentColor="#008CEB"
+      widthMultiplier={2.6}
+    />
   );
 }
 
 export function ShopeePayLogo({ size = 24, className }: BankLogoProps) {
   return (
-    <svg {...badgeSvgProps(size, 96, 28, className)}>
-      <rect x="0.5" y="0.5" width="95" height="27" rx="6" fill="#EE4D2D" stroke="#D13C1F" />
-      <g transform="translate(8, 6.5)">
-        <rect x="1" y="3.5" width="13" height="11" rx="2.2" fill="#FFFFFF" />
-        <path d="M4.5 3.5V2.6a3 3 0 0 1 6 0v.9" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" />
-        <path
-          d="M9.6 7.2c-.6-.4-1.3-.6-2.1-.6-1.1 0-1.8.5-1.8 1.2 0 .8.8 1.1 2 1.4 1.3.3 2.1.7 2.1 1.7 0 1-.9 1.7-2.2 1.7-.9 0-1.8-.3-2.4-.8"
-          stroke="#EE4D2D"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-      </g>
-      <text
-        x="27"
-        y="18.2"
-        fill="#FFFFFF"
-        fontFamily="system-ui, -apple-system, sans-serif"
-        fontSize="11.2"
-        fontWeight="800"
-        letterSpacing="-0.01em"
-      >
-        ShopeePay
-      </text>
-    </svg>
+    <PaymentImageBadge
+      size={size}
+      className={className}
+      src="/icons/payments/shopeepay.svg"
+      alt="ShopeePay"
+      fallbackText="ShopeePay"
+      accentColor="#E8451E"
+      widthMultiplier={2.7}
+      innerPaddingY={3}
+    />
   );
 }
 
+export const ShopeepayLogo = ShopeePayLogo;
+
 export function CardBrandLogos({ size = 24, className }: BankLogoProps) {
   return (
-    <svg {...badgeSvgProps(size, 96, 28, className)}>
-      <rect x="0.5" y="0.5" width="95" height="27" rx="6" fill="#FFFFFF" stroke="#D5DCE4" />
-      <rect x="4" y="4" width="42" height="20" rx="4" fill="#F8FAFC" stroke="#E2E8F0" />
-      <text
-        x="9.5"
-        y="18"
-        fill="#1A1F71"
-        fontFamily="system-ui, -apple-system, sans-serif"
-        fontSize="11.5"
-        fontWeight="900"
-        fontStyle="italic"
-        letterSpacing="0.03em"
-      >
-        VISA
-      </text>
-      <path d="M8.5 8.5h6l-2.2 2.4H8.5Z" fill="#F7B600" />
-      <rect x="50" y="4" width="42" height="20" rx="4" fill="#1E293B" />
-      <circle cx="65.5" cy="14" r="6" fill="#EB001B" />
-      <circle cx="76.5" cy="14" r="6" fill="#F79E1B" />
-      <path
-        d="M71 9.4a6 6 0 0 1 0 9.2 6 6 0 0 1 0-9.2Z"
-        fill="#FF5F00"
+    <span
+      className={className}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 6,
+        flexShrink: 0,
+      }}
+      aria-hidden="true"
+    >
+      <PaymentImageBadge
+        size={size}
+        src="/icons/payments/visa.svg"
+        alt="Visa"
+        fallbackText="VISA"
+        accentColor="#1434CB"
+        widthMultiplier={1.9}
+        innerPaddingY={5}
       />
-    </svg>
+      <PaymentImageBadge
+        size={size}
+        src="/icons/payments/mastercard.svg"
+        alt="Mastercard"
+        fallbackText="MC"
+        accentColor="#EB001B"
+        widthMultiplier={1.7}
+        innerPaddingY={4}
+      />
+    </span>
   );
 }
+
+export const CardLogos = CardBrandLogos;
 
 export function GagiAiLogo({ size = 28, className }: BankLogoProps) {
   return (
@@ -410,21 +379,38 @@ export function PaymentMethodLogo({
       return <CardBrandLogos size={size} className={className} />;
     default:
       return (
-        <svg {...badgeSvgProps(size, 64, 28, className)}>
-          <rect x="0.5" y="0.5" width="63" height="27" rx="6" fill="#F1F5F9" stroke="#CBD5E1" />
-          <rect x="10" y="8" width="18" height="12" rx="2.2" stroke="#334155" strokeWidth="1.6" />
-          <path d="M10 12h18" stroke="#334155" strokeWidth="1.6" />
-          <text
-            x="33"
-            y="18"
-            fill="#334155"
-            fontFamily="system-ui, -apple-system, sans-serif"
-            fontSize="10.5"
-            fontWeight="700"
+        <span
+          className={className}
+          aria-hidden="true"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            height: size,
+            padding: '3px 8px',
+            borderRadius: 7,
+            backgroundColor: '#F1F5F9',
+            border: '1px solid #CBD5E1',
+            color: '#334155',
+            fontFamily: 'system-ui, -apple-system, sans-serif',
+            fontSize: Math.max(10, Math.round(size * 0.44)),
+            fontWeight: 700,
+            boxSizing: 'border-box',
+          }}
+        >
+          <svg
+            width={Math.max(12, Math.round(size * 0.6))}
+            height={Math.max(10, Math.round(size * 0.48))}
+            viewBox="0 0 18 14"
+            fill="none"
+            aria-hidden="true"
+            focusable="false"
           >
-            BAYAR
-          </text>
-        </svg>
+            <rect x="1" y="1" width="16" height="12" rx="2.2" stroke="#334155" strokeWidth="1.6" />
+            <path d="M1 5h16" stroke="#334155" strokeWidth="1.6" />
+          </svg>
+          BAYAR
+        </span>
       );
   }
 }
