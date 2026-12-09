@@ -38,12 +38,35 @@ type PreviewProps = {
   onSearch?: (regionId: string, name: string) => void;
 };
 
+const INDICATOR_OPTION_LABELS: Record<Indicator, string> = {
+  tpt: 'Tingkat Pengangguran (TPT)',
+  employed: 'Penduduk bekerja',
+};
+
 const panControls = [
   { label: 'Geser peta ke kiri', icon: 'M14 4 6 12l8 8', x: -1, y: 0 },
   { label: 'Geser peta ke atas', icon: 'm4 14 8-8 8 8', x: 0, y: -1 },
   { label: 'Geser peta ke bawah', icon: 'm4 10 8 8 8-8', x: 0, y: 1 },
   { label: 'Geser peta ke kanan', icon: 'm10 4 8 8-8 8', x: 1, y: 0 },
 ];
+
+function cleanGeographyLabel(raw: string | null): string | null {
+  if (!raw) return null;
+  if (/IDN\s+ADM2|WFP|OCHA\s+ROAP|CC\s+BY|geoBoundaries/i.test(raw)) {
+    return 'Peta batas wilayah Indonesia (geoBoundaries)';
+  }
+  return raw;
+}
+
+function cleanSnapshotNote(raw: string | null): string | null {
+  if (!raw) return null;
+  return raw
+    .replace(/\s*\(Sakernas\)/gi, '')
+    .replace(/Estimasi\s+Sakernas\s+/gi, 'Estimasi survei tenaga kerja BPS ')
+    .replace(/\bSakernas\b/gi, 'survei tenaga kerja BPS')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
 
 function Source({ label, href, fallback }: { label: string | null; href: string | null; fallback: string }) {
   return href ? <a href={href}>{label || fallback}</a> : label || 'Belum tercantum';
@@ -114,6 +137,7 @@ function RegionViews({
   const compared = pinned && compareId && compareId !== pinned.id
     ? regions.find(region => region.id === compareId)
     : undefined;
+  const focusedRegion = focused ? regions.find(region => region.id === focused) : undefined;
   const preview = regions.find(region => region.id === (hovered || focused));
   const shown = preview ?? pinned;
   const axisEnd = Math.max(0, ...regions.map(region => region.value ?? 0));
@@ -124,6 +148,8 @@ function RegionViews({
   const labelPool = !mode && regionType ? scoped : ordered;
   const labels = geometry ? mapLabels(labelPool, geometry.anchors, frame, scale, camera.zoom, pinned, preview) : [];
   const diffLabel = pinned && compared ? formatComparisonDiff(indicatorKey, pinned, compared) : null;
+  const cleanedNote = cleanSnapshotNote(snapshot.note);
+  const cleanedGeography = cleanGeographyLabel(snapshot.geographyLabel);
 
   const focusRegion = (targetId: string) => {
     const anchor = geometry?.anchors[targetId];
@@ -189,16 +215,18 @@ function RegionViews({
       aria-label={mode ? undefined : 'Cari wilayah peta'}
     >
       {!mode && <>
-        <label className="tg-field">Indikator peta
+        <label className="tg-field">Data yang ditampilkan
           <select value={indicatorKey} onChange={event => {
             const next = event.target.value;
             if ((next === 'tpt' || next === 'employed') && next !== indicatorKey) onIndicatorChange(next);
           }}>
             {Object.entries(indicators).map(([value, { label, period }]) =>
-              <option key={value} value={value}>{label} ({period})</option>)}
+              <option key={value} value={value}>
+                {INDICATOR_OPTION_LABELS[value as Indicator] ?? label} ({period})
+              </option>)}
           </select>
         </label>
-        <label className="tg-field">Cakupan
+        <label className="tg-field">Jenis wilayah
           <select value={regionType} onChange={event => {
             const next = event.target.value;
             if (next === '' || next === 'Kabupaten' || next === 'Kota') onRegionTypeChange(next);
@@ -212,7 +240,7 @@ function RegionViews({
           <input
             type="search"
             value={query}
-            placeholder="Misalnya Bandung"
+            placeholder="Ketik nama kota atau kabupaten"
             maxLength={100}
             onChange={event => setQuery(event.target.value)}
           />
@@ -220,9 +248,9 @@ function RegionViews({
       </>}
       <label className="tg-field">Pilih wilayah
         <select ref={regionPicker} value={selected} onChange={event => pick(event.target.value)}>
-          <option value="">{filtered.length ? 'Belum ada pilihan' : 'Wilayah tidak ditemukan'}</option>
+          <option value="">{filtered.length ? 'Pilih kabupaten/kota' : 'Wilayah tidak ditemukan'}</option>
           {pinned && !filtered.some(region => region.id === pinned.id) &&
-            <option value={pinned.id}>{pinned.name} (pilihan saat ini)</option>}
+            <option value={pinned.id}>{pinned.name} (dipilih)</option>}
           {filtered.map(region => <option key={region.id} value={region.id}>{region.name}</option>)}
         </select>
       </label>
@@ -307,7 +335,12 @@ function RegionViews({
           })}
           {pinned && <path className="tg-worker-map-outline is-pinned" d={pinned.path} fill="none" vectorEffect="non-scaling-stroke" aria-hidden="true" />}
           {compared && !mode && <path className="tg-worker-map-outline is-compared" d={compared.path} fill="none" vectorEffect="non-scaling-stroke" aria-hidden="true" />}
-          {preview && preview.id !== selected && <path className="tg-worker-map-outline is-preview" d={preview.path} fill="none" vectorEffect="non-scaling-stroke" aria-hidden="true" />}
+          {preview && preview.id !== selected && preview.id !== focused && (
+            <path className="tg-worker-map-outline is-preview" d={preview.path} fill="none" vectorEffect="non-scaling-stroke" aria-hidden="true" />
+          )}
+          {focusedRegion && (
+            <path className="tg-worker-map-outline is-focused" d={focusedRegion.path} fill="none" vectorEffect="non-scaling-stroke" aria-hidden="true" />
+          )}
           <g className="tg-worker-map-labels" aria-hidden="true">
             {labels.map(({ id: labelId, name, anchor, box, active }) => <g key={labelId} className={active ? 'is-active' : undefined}>
               {active && <rect x={box.x} y={box.y} width={box.width} height={box.height} rx={4 / scale} />}
@@ -335,13 +368,13 @@ function RegionViews({
 
       <div className="tg-worker-reading">
         <div>
-          <p className="tg-worker-reading-label">{preview && preview.id !== selected ? 'Pratinjau wilayah' : pinned ? 'Wilayah terpilih' : 'Bacaan peta'}</p>
+          <p className="tg-worker-reading-label">{preview && preview.id !== selected ? 'Sorotan wilayah' : pinned ? 'Wilayah terpilih' : 'Info wilayah'}</p>
           <ReadingHeading>{shown?.name ?? 'Pilih wilayah pada peta'}</ReadingHeading>
           <p className={shown?.value != null ? 'tg-worker-value' : 'tg-worker-no-value'}>{shown ? regionValue(shown) : 'Gunakan peta atau daftar kabupaten dan kota.'}</p>
           {shown?.value != null && unit && <p className="tg-worker-reading-label">{unit}</p>}
         </div>
         {pinned && <div className="tg-worker-pinned">
-          {preview && preview.id !== pinned.id && <p>Pilihan tetap: <strong>{pinned.name}</strong> · {regionValue(pinned)}</p>}
+          {preview && preview.id !== pinned.id && <p>Wilayah dipilih: <strong>{pinned.name}</strong> · {regionValue(pinned)}</p>}
           {!mode && <label className="tg-field tg-worker-compare-field">Bandingkan dengan
             <select value={compared?.id ?? ''} onChange={event => onCompareChange(event.target.value)}>
               <option value="">Pilih wilayah pembanding</option>
@@ -367,7 +400,7 @@ function RegionViews({
     {!mode && pinned && compared && (
       <section className="tg-worker-compare" aria-label="Perbandingan dua wilayah">
         <div className="tg-worker-compare-head">
-          <h3>Bandingkan 2 wilayah ({snapshot.period})</h3>
+          <h3>Perbandingan wilayah ({snapshot.period})</h3>
           <button type="button" className="tg-reset" onClick={() => onCompareChange('')}>Tutup perbandingan</button>
         </div>
         <div className="tg-worker-compare-grid">
@@ -422,9 +455,17 @@ function RegionViews({
                     </th>
                     <td>
                       <span>{regionValue(region)}</span>
-                      {region.value !== null && axisEnd > 0 && <svg className="tg-worker-bar" width="100%" height="8" aria-hidden="true">
-                        <rect width={`${region.value / axisEnd * 100}%`} height="8" rx="2" fill={region.color} />
-                      </svg>}
+                      {region.value !== null && axisEnd > 0 && (
+                        <svg className="tg-worker-bar" width="100%" height="8" aria-hidden="true">
+                          <rect
+                            width="100%"
+                            height="8"
+                            rx="2"
+                            fill={region.color}
+                            style={{ transform: `scaleX(${Math.max(0, Math.min(1, region.value / axisEnd))})` }}
+                          />
+                        </svg>
+                      )}
                     </td>
                     {pinned && (
                       <td className="tg-worker-row-action">
@@ -451,13 +492,13 @@ function RegionViews({
 
     {!mode && (
       <details className="tg-worker-source-details">
-        <summary>Sumber data &amp; metodologi ({snapshot.period})</summary>
+        <summary>Sumber &amp; catatan data ({snapshot.period})</summary>
         <div className="tg-worker-source-body">
           <p className="tg-worker-attribution">
             <span><strong>Sumber data:</strong> <Source label={snapshot.sourceLabel} href={snapshot.sourceUrl} fallback="Buka sumber data" /></span>
-            <span><strong>Batas wilayah:</strong> <Source label={snapshot.geographyLabel} href={snapshot.geographyUrl} fallback="Buka sumber batas wilayah" /></span>
+            <span><strong>Batas wilayah:</strong> <Source label={cleanedGeography} href={snapshot.geographyUrl} fallback="Buka sumber batas wilayah" /></span>
           </p>
-          {snapshot.note && <p className="tg-worker-note">{snapshot.note}</p>}
+          {cleanedNote && <p className="tg-worker-note">{cleanedNote}</p>}
         </div>
       </details>
     )}
@@ -573,7 +614,7 @@ function WorkerMap({
   return (
     <section className={`tg-worker-explorer${mode ? ` tg-worker-preview tg-worker-preview--${mode}` : ''}`} aria-labelledby={titleId}>
       <Heading id={titleId} tabIndex={-1} ref={heading}>
-        {mode ? 'Peta TPT Jawa Barat' : snapshot?.title ?? activeIndicator.title}
+        {mode ? 'Peta Pengangguran Terbuka (TPT) Jawa Barat' : snapshot?.title ?? activeIndicator.title}
       </Heading>
       {!mode && (
         <p className="tg-worker-period">
@@ -583,7 +624,7 @@ function WorkerMap({
 
       {!snapshot && !mode && (
         <div className="tg-worker-tools">
-          <label className="tg-field">Indikator peta
+          <label className="tg-field">Data yang ditampilkan
             <select value={request.indicator} onChange={event => {
               const next = event.target.value;
               if ((next === 'tpt' || next === 'employed') && next !== request.indicator) {
@@ -591,7 +632,9 @@ function WorkerMap({
               }
             }}>
               {Object.entries(indicators).map(([value, { label, period }]) =>
-                <option key={value} value={value}>{label} ({period})</option>)}
+                <option key={value} value={value}>
+                  {INDICATOR_OPTION_LABELS[value as Indicator] ?? label} ({period})
+                </option>)}
             </select>
           </label>
         </div>
@@ -611,7 +654,7 @@ function WorkerMap({
 
       {snapshot && <>
         {state?.status === 'ready' && state.cached && (
-          <p className="tg-worker-cached">Menampilkan salinan tersimpan karena berkas lokal tidak dapat diakses.</p>
+          <p className="tg-worker-cached">Menampilkan data peta terakhir yang tersimpan karena koneksi sedang bermasalah.</p>
         )}
         <RegionViews
           snapshot={snapshot}

@@ -4,11 +4,13 @@ import Account from './Account';
 import Portal from './Portal';
 import { ACCOUNT_TITLES, buildJobsUrl, readHashRoute, type HashRoute } from './data/constants';
 import {
-  fetchAccountSession,
-  fetchAccountStatus,
-  postAccountAction,
+  exchangeOpenRouterCode,
+  fetchSession,
+  logoutAccount,
+  toggleSavedJob,
   type Session,
 } from './account/session';
+import { scrollInstant, useLenisScroll } from './motion/useMotion';
 import './public.css';
 
 const sections = [
@@ -17,16 +19,25 @@ const sections = [
   ['data-tenaga-kerja', 'Data tenaga kerja'],
 ] as const;
 
+type ToastState = {
+  message: string;
+  tone: 'success' | 'error';
+};
+
 export default function PublicApp() {
   const [route, setRoute] = useState<HashRoute>(() => readHashRoute(location.hash));
-  const [accountsEnabled, setAccountsEnabled] = useState<boolean | null>(null);
   const [session, setSession] = useState<Session>();
   const [sessionError, setSessionError] = useState('');
   const [sessionVersion, setSessionVersion] = useState(0);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
 
   const prior = useRef<HashRoute>(route);
   const saved = useRef<{ path: string; href: string; y: number } | null>(null);
+  const mountedRef = useRef(true);
+  const handledOAuthCode = useRef<string | null>(null);
+
+  useLenisScroll(route.kind === 'landing' || route.kind === 'portal');
 
   function navigate(url: string) {
     location.hash = url.replace(/^#/, '');
@@ -37,34 +48,71 @@ export default function PublicApp() {
   }
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetchAccountStatus(controller.signal)
-      .then(status => {
-        if (!controller.signal.aborted) setAccountsEnabled(status.accountsEnabled);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setAccountsEnabled(false);
-      });
-    return () => controller.abort();
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   useEffect(() => {
-    if (accountsEnabled !== true) return;
     const controller = new AbortController();
     setSessionError('');
-    fetchAccountSession(controller.signal)
+    fetchSession(controller.signal)
       .then(next => {
         if (!controller.signal.aborted) setSession(next);
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
           setSessionError(
-            error instanceof Error ? error.message : 'Sesi akun tidak dapat dimuat. Coba lagi.',
+            error instanceof Error && error.message
+              ? error.message
+              : 'Status masuk belum bisa dimuat. Coba muat ulang halaman.',
           );
         }
       });
     return () => controller.abort();
-  }, [accountsEnabled, sessionVersion]);
+  }, [sessionVersion]);
+
+  useEffect(() => {
+    if (!session?.csrf) return;
+    const code = new URLSearchParams(window.location.search).get('code');
+    if (!code || handledOAuthCode.current === code) return;
+    handledOAuthCode.current = code;
+
+    void exchangeOpenRouterCode(code, session.csrf)
+      .then(async () => {
+        window.history.replaceState({}, '', `${window.location.pathname}#/dashboard`);
+        const refreshed = await fetchSession();
+        if (!mountedRef.current) return;
+        setSession(refreshed);
+        setToast({
+          message: 'OpenRouter berhasil terhubung ke akunmu.',
+          tone: 'success',
+        });
+        navigate('/dashboard');
+      })
+      .catch((error: unknown) => {
+        window.history.replaceState(
+          {},
+          '',
+          `${window.location.pathname}${window.location.hash || '#/dashboard'}`,
+        );
+        if (!mountedRef.current) return;
+        setToast({
+          message:
+            error instanceof Error && error.message
+              ? error.message
+              : 'Otorisasi OpenRouter belum dapat diselesaikan.',
+          tone: 'error',
+        });
+      });
+  }, [session?.csrf]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   useEffect(() => {
     const onHash = () => {
@@ -119,7 +167,7 @@ export default function PublicApp() {
       );
       if (link) link.focus({ preventScroll: true });
       else focusPage();
-      window.scrollTo({ top: y, behavior: 'instant' });
+      scrollInstant(y);
       return;
     }
 
@@ -135,13 +183,13 @@ export default function PublicApp() {
 
     if (viewChanged) {
       focusPage();
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      scrollInstant(0);
     }
   }, [route]);
 
   async function handleToggleSaved(jobId: string) {
     if (!session?.user?.verified) return;
-    const next = await postAccountAction('saved', { jobId }, session.csrf);
+    const next = await toggleSavedJob(jobId, session.csrf);
     setSession(next);
   }
 
@@ -149,7 +197,7 @@ export default function PublicApp() {
     if (!session || loggingOut) return;
     setLoggingOut(true);
     try {
-      const next = await postAccountAction('logout', {}, session.csrf);
+      const next = await logoutAccount(session.csrf);
       setSession(next);
       if (route.kind === 'account') navigate('/masuk');
     } catch {
@@ -160,8 +208,10 @@ export default function PublicApp() {
   }
 
   const activeSection = route.kind === 'portal' ? route.view : undefined;
+  const isSignedIn = Boolean(session?.user);
   const isVerified = Boolean(session?.user?.verified);
-  const savedCount = session?.user?.savedJobs.length ?? 0;
+  const savedJobs = session?.user?.savedJobs ?? [];
+  const savedCount = savedJobs.length;
 
   let backTo: string | undefined;
   if (route.kind === 'portal' && route.detailId) {
@@ -176,11 +226,14 @@ export default function PublicApp() {
         pendidikan: route.education,
         pengalaman: route.experience,
         perusahaan: route.company,
+        workMode: route.workMode,
+        employmentType: route.employmentType,
         gajiMin: route.min,
         gajiMax: route.max,
         tanpaGaji: route.includeUnknown,
         urut: route.sort,
         tersimpan: route.savedOnly,
+        page: route.page,
       });
     }
   }
@@ -222,63 +275,74 @@ export default function PublicApp() {
               </a>
             ))}
           </nav>
-          {accountsEnabled === true && (
-            <nav className="public-account-nav" aria-label="Akun">
-              {isVerified ? (
-                <>
-                  <a
-                    href="#/dashboard"
-                    aria-current={
-                      route.kind === 'account' && route.accountView === 'dashboard'
-                        ? 'page'
-                        : undefined
-                    }
-                  >
-                    Dashboard{savedCount > 0 ? ` (${savedCount})` : ''}
-                  </a>
-                  <button
-                    type="button"
-                    className="public-logout"
-                    disabled={loggingOut}
-                    onClick={handleLogout}
-                  >
-                    Keluar
-                  </button>
-                </>
-              ) : (
-                <>
-                  <a
-                    href="#/masuk"
-                    aria-current={
-                      route.kind === 'account' && route.accountView === 'masuk'
-                        ? 'page'
-                        : undefined
-                    }
-                  >
-                    Masuk
-                  </a>
-                  <a
-                    href="#/daftar"
-                    aria-current={
-                      route.kind === 'account' && route.accountView === 'daftar'
-                        ? 'page'
-                        : undefined
-                    }
-                  >
-                    Daftar
-                  </a>
-                </>
-              )}
-            </nav>
-          )}
+          <nav className="public-account-nav" aria-label="Akun">
+            {isSignedIn ? (
+              <>
+                <a
+                  href="#/dashboard"
+                  aria-current={
+                    route.kind === 'account' && route.accountView === 'dashboard'
+                      ? 'page'
+                      : undefined
+                  }
+                >
+                  Dasbor{savedCount > 0 ? ` (${savedCount})` : ''}
+                </a>
+                <button
+                  type="button"
+                  className="public-logout"
+                  disabled={loggingOut}
+                  onClick={handleLogout}
+                >
+                  Keluar
+                </button>
+              </>
+            ) : (
+              <>
+                <a
+                  href="#/masuk"
+                  aria-current={
+                    route.kind === 'account' && route.accountView === 'masuk'
+                      ? 'page'
+                      : undefined
+                  }
+                >
+                  Masuk
+                </a>
+                <a
+                  href="#/daftar"
+                  aria-current={
+                    route.kind === 'account' && route.accountView === 'daftar'
+                      ? 'page'
+                      : undefined
+                  }
+                >
+                  Daftar
+                </a>
+              </>
+            )}
+          </nav>
         </div>
       </header>
+
+      {toast && (
+        <div
+          className={`public-toast${toast.tone === 'error' ? ' is-error' : ''}`}
+          data-tone={toast.tone}
+          role="status"
+        >
+          <span>{toast.message}</span>
+          <button type="button" onClick={() => setToast(null)}>
+            Tutup
+          </button>
+        </div>
+      )}
 
       {route.kind === 'account' ? (
         <Account
           view={route.accountView}
           navigate={navigate}
-          accountsEnabled={accountsEnabled}
+          accountsEnabled={true}
           session={session}
           sessionError={sessionError || undefined}
           onRetrySession={() => {
@@ -296,11 +360,14 @@ export default function PublicApp() {
           education={route.education}
           experience={route.experience}
           company={route.company}
+          workMode={route.workMode}
+          employmentType={route.employmentType}
           min={route.min}
           max={route.max}
           includeUnknown={route.includeUnknown}
           sort={route.sort}
           savedOnly={route.savedOnly}
+          page={route.page}
           regionId={route.regionId}
           indicator={route.indicator}
           regionType={route.regionType}
@@ -308,22 +375,29 @@ export default function PublicApp() {
           detailId={route.detailId}
           backTo={backTo}
           navigate={navigate}
-          accountsEnabled={accountsEnabled}
-          session={session}
+          accountsEnabled={true}
+          loggedIn={isVerified}
+          savedJobs={savedJobs}
+          csrf={session?.csrf}
           onToggleSaved={handleToggleSaved}
         />
       ) : route.kind === 'not-found' ? (
         <main id="main-content" className="tg-not-found" lang="id">
           <h1 tabIndex={-1}>Halaman tidak ditemukan</h1>
-          <p>Alamat yang Anda buka tidak tersedia di TalentGage.</p>
+          <p>Halaman ini tidak tersedia atau sudah dipindahkan.</p>
           <div className="tg-not-found-links">
+            <a href="#/lowongan">Cari lowongan</a>
             <a href="#/">Ke beranda</a>
-            <a href="#/lowongan">Buka katalog lowongan</a>
             <a href="#/data-tenaga-kerja">Lihat data tenaga kerja</a>
           </div>
         </main>
       ) : (
-        <Landing navigate={navigate} />
+        <Landing
+          navigate={navigate}
+          csrf={session?.csrf}
+          savedJobs={savedJobs}
+          onToggleSaved={isVerified ? handleToggleSaved : undefined}
+        />
       )}
 
       <footer className="public-footer">
