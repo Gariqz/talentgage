@@ -1,88 +1,59 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { EDUCATION_OPTIONS, EXPERIENCE_OPTIONS } from './data/constants';
+import { extractCvWithAi, fetchSession } from './account/session';
 import './cv-import.css';
 
 export type CvFields = {
   skills?: string[];
   experience?: string;
+  experienceYears?: number | null;
   education?: string;
+  educationStatus?: string;
+  institution?: string;
+  major?: string;
+  semesterOrGradYear?: string;
+  gpa?: string;
+  certifications?: string[];
+  bio?: string;
+  roles?: string[];
 };
 
 type CvImportProps = {
   onApply: (fields: CvFields) => void;
-  cvEnabled?: boolean;
   csrf?: string;
 };
 
-const encoder = new TextEncoder();
-const bytes = (text: string) => encoder.encode(text).length;
-const maxTextBytes = 3200;
-const maxBodyBytes = 4096;
+type ExtractedPreview = {
+  skills: string[];
+  experience: string;
+  experienceYears: number | null;
+  education: string;
+  educationStatus: string;
+  institution: string;
+  major: string;
+  semesterOrGradYear: string;
+  gpa: string;
+  certifications: string[];
+  bio: string;
+  roles: string[];
+  summary: string;
+};
 
-const profileField = (value: unknown): value is string =>
-  typeof value === 'string' &&
-  value.length <= 128 &&
-  Array.from(value).length <= 64 &&
-  !/[<>\p{Cc}]/u.test(value);
+const MAX_CV_CHARS = 10_000;
 
-const isExperience = (value: unknown): value is string =>
-  typeof value === 'string' &&
-  (value === '' || (EXPERIENCE_OPTIONS as readonly string[]).includes(value));
-
-const isEducation = (value: unknown): value is string =>
-  typeof value === 'string' &&
-  (value === '' || (EDUCATION_OPTIONS as readonly string[]).includes(value));
-
-function readSuggestions(value: unknown): Required<CvFields> | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  const { skills, experience, education } = value as Record<string, unknown>;
-  if (
-    Object.keys(value).length !== 3 ||
-    !Array.isArray(skills) ||
-    skills.length > 20 ||
-    !skills.every(skill => profileField(skill) && skill.trim()) ||
-    !isExperience(experience) ||
-    !isEducation(education) ||
-    (!skills.length && !experience.trim() && !education.trim())
-  ) {
-    return null;
-  }
-  return { skills, experience, education };
-}
-
-function requestError(status: number) {
-  switch (status) {
-    case 400:
-    case 413:
-      return 'Kutipan tidak valid atau terlalu panjang. Ringkas teks lalu coba lagi.';
-    case 401:
-      return 'Sesi berakhir. Masuk kembali untuk menggunakan impor CV.';
-    case 403:
-      return 'Impor CV memerlukan akun terverifikasi dan sesi aktif. Periksa akun atau isi profil secara manual.';
-    case 422:
-      return 'Tidak ada saran yang dapat dipakai. Coba kutipan lain atau isi profil secara manual.';
-    case 429:
-      return 'Terlalu banyak percobaan. Coba lagi nanti atau isi profil secara manual.';
-    case 503:
-      return 'Impor CV belum diaktifkan. Isi profil secara manual.';
-    default:
-      return 'Saran CV tidak dapat diambil. Coba lagi nanti atau isi profil secara manual.';
-  }
-}
-
-export default function CvImport({ onApply, cvEnabled, csrf }: CvImportProps) {
+export default function CvImport({ onApply, csrf }: CvImportProps) {
   const id = useId();
   const excerpt = useRef<HTMLTextAreaElement>(null);
   const review = useRef<HTMLHeadingElement>(null);
   const current = useRef<AbortController | null>(null);
+
   const [text, setText] = useState('');
-  const [suggestions, setSuggestions] = useState<Required<CvFields> | null>(null);
+  const [preview, setPreview] = useState<ExtractedPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const textBytes = bytes(text);
-  const body = JSON.stringify({ text });
-  const tooLong = textBytes > maxTextBytes || bytes(body) > maxBodyBytes;
+
+  const charCount = [...text].length;
+  const tooLong = charCount > MAX_CV_CHARS;
 
   useEffect(() => () => {
     const pending = current.current;
@@ -91,77 +62,75 @@ export default function CvImport({ onApply, cvEnabled, csrf }: CvImportProps) {
   }, []);
 
   useEffect(() => {
-    if (suggestions) review.current?.focus();
-  }, [suggestions]);
-
-  if (cvEnabled === false) {
-    return (
-      <div className="tg-cv is-disabled">
-        <strong>Impor dari CV belum aktif</strong>
-        <p>
-          Fitur ekstrak teks CV membutuhkan konfigurasi OpenAI di server. Silakan isi keterampilan, pengalaman, dan pendidikan langsung pada formulir di bawah.
-        </p>
-      </div>
-    );
-  }
+    if (preview) review.current?.focus();
+  }, [preview]);
 
   async function requestSuggestions() {
     if (!text.trim() || tooLong || current.current) return;
+
     const controller = new AbortController();
     current.current = controller;
-    const deadline = window.setTimeout(() => controller.abort(), 15000);
-    const options = {
-      mode: 'same-origin',
-      credentials: 'same-origin',
-      cache: 'no-store',
-      redirect: 'error',
-      signal: controller.signal,
-    } as const;
+    const deadline = window.setTimeout(() => controller.abort(), 20_000);
+
     setBusy(true);
     setNotice('');
     setError('');
-    setSuggestions(null);
+    setPreview(null);
+
     try {
-      let activeCsrf: string;
-      if (csrf && /^[\x21-\x7e]{1,512}$/.test(csrf)) {
-        activeCsrf = csrf;
-      } else {
-        const session = await fetch('/account/session', options);
+      let activeCsrf = csrf?.trim() ?? '';
+      if (!activeCsrf) {
+        const session = await fetchSession(controller.signal);
         if (current.current !== controller || controller.signal.aborted) return;
-        if (!session.ok) {
-          setError(requestError(session.status));
-          return;
-        }
-        const data = await session.json();
-        if (current.current !== controller || controller.signal.aborted) return;
-        if (!data?.user || typeof data.csrf !== 'string' || !/^[\x21-\x7e]{1,512}$/.test(data.csrf)) {
-          setError(requestError(401));
-          return;
-        }
-        if (data.user.verified !== true) {
-          setError(requestError(403));
-          return;
-        }
-        activeCsrf = data.csrf;
+        activeCsrf = session.csrf;
       }
 
-      const response = await fetch('/account/cv', {
-        ...options,
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-TalentGage-Request': '1',
-          'X-TalentGage-CSRF': activeCsrf,
-        },
-        body,
-      });
-      const result = response.ok && readSuggestions(await response.json());
-      if (current.current === controller) {
-        if (result && !controller.signal.aborted) setSuggestions(result);
-        else setError(requestError(response.ok ? 502 : response.status));
+      const result = await extractCvWithAi(text.trim(), activeCsrf, controller.signal);
+      if (current.current !== controller || controller.signal.aborted) return;
+
+      const skills = result.profile.skills.length
+        ? result.profile.skills
+        : result.extractedSkills;
+
+      const hasAnyData =
+        skills.length > 0 ||
+        Boolean(result.profile.experience) ||
+        Boolean(result.profile.education) ||
+        Boolean(result.profile.educationStatus) ||
+        Boolean(result.profile.institution) ||
+        Boolean(result.profile.major) ||
+        result.profile.certifications.length > 0 ||
+        Boolean(result.profile.bio) ||
+        result.profile.roles.length > 0;
+
+      if (!hasAnyData) {
+        setError('Belum ditemukan data profil dari teks CV tersebut. Coba tempelkan bagian keahlian, pendidikan, atau pengalaman kerja.');
+        return;
       }
-    } catch {
-      if (current.current === controller) setError(requestError(502));
+
+      setPreview({
+        skills,
+        experience: result.profile.experience,
+        experienceYears: result.profile.experienceYears,
+        education: result.profile.education,
+        educationStatus: result.profile.educationStatus,
+        institution: result.profile.institution,
+        major: result.profile.major,
+        semesterOrGradYear: result.profile.semesterOrGradYear,
+        gpa: result.profile.gpa,
+        certifications: result.profile.certifications,
+        bio: result.profile.bio,
+        roles: result.profile.roles,
+        summary: result.summary,
+      });
+    } catch (err) {
+      if (current.current === controller && !controller.signal.aborted) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Data CV belum dapat dibaca saat ini. Coba lagi atau isi formulir di bawah secara manual.',
+        );
+      }
     } finally {
       window.clearTimeout(deadline);
       if (current.current === controller) {
@@ -177,21 +146,29 @@ export default function CvImport({ onApply, cvEnabled, csrf }: CvImportProps) {
     pending?.abort();
     setBusy(false);
     setText('');
-    setSuggestions(null);
+    setPreview(null);
     setError('');
     setNotice(message);
     excerpt.current?.focus();
   }
 
   function apply() {
-    if (!suggestions) return;
-    const { skills, experience, education } = suggestions;
+    if (!preview) return;
     onApply({
-      ...(skills.length && { skills }),
-      ...(experience && { experience }),
-      ...(education && { education }),
+      ...(preview.skills.length ? { skills: preview.skills } : {}),
+      ...(preview.experience ? { experience: preview.experience } : {}),
+      ...(preview.experienceYears !== null ? { experienceYears: preview.experienceYears } : {}),
+      ...(preview.education ? { education: preview.education } : {}),
+      ...(preview.educationStatus ? { educationStatus: preview.educationStatus } : {}),
+      ...(preview.institution ? { institution: preview.institution } : {}),
+      ...(preview.major ? { major: preview.major } : {}),
+      ...(preview.semesterOrGradYear ? { semesterOrGradYear: preview.semesterOrGradYear } : {}),
+      ...(preview.gpa ? { gpa: preview.gpa } : {}),
+      ...(preview.certifications.length ? { certifications: preview.certifications } : {}),
+      ...(preview.bio ? { bio: preview.bio } : {}),
+      ...(preview.roles.length ? { roles: preview.roles } : {}),
     });
-    clear('Saran ditambahkan ke formulir. Periksa sebelum menyimpan.');
+    clear('Data dari CV dimasukkan ke formulir. Periksa kembali sebelum menyimpan.');
   }
 
   return (
@@ -201,12 +178,12 @@ export default function CvImport({ onApply, cvEnabled, csrf }: CvImportProps) {
         if (!event.currentTarget.open) clear();
       }}
     >
-      <summary>Impor dari CV (opsional)</summary>
+      <summary>Isi otomatis dari CV (opsional)</summary>
       <div className="tg-cv-content">
         <p id={`${id}-privacy`}>
-          Tempel kutipan keterampilan, pengalaman, atau pendidikan dari CV (hapus nama &amp; kontak). Diproses via OpenAI tanpa disimpan.
+          Tempel bagian keahlian, pengalaman kerja, pendidikan, atau jurusan dari CV-mu (tanpa nama atau kontak pribadi).
         </p>
-        <label htmlFor={`${id}-excerpt`}>Kutipan CV</label>
+        <label htmlFor={`${id}-excerpt`}>Teks CV</label>
         <textarea
           ref={excerpt}
           id={`${id}-excerpt`}
@@ -219,7 +196,7 @@ export default function CvImport({ onApply, cvEnabled, csrf }: CvImportProps) {
           aria-invalid={tooLong || undefined}
           onChange={event => {
             setText(event.target.value);
-            setSuggestions(null);
+            setPreview(null);
             setError('');
             setNotice('');
           }}
@@ -227,51 +204,77 @@ export default function CvImport({ onApply, cvEnabled, csrf }: CvImportProps) {
         <p id={`${id}-limit`} className="tg-cv-limit" data-over={tooLong || undefined}>
           {tooLong
             ? 'Teks terlalu panjang. Ringkas sebelum mengirim.'
-            : `${text.length.toLocaleString('id-ID')} / 3.200 karakter`}
+            : `${charCount.toLocaleString('id-ID')} / ${MAX_CV_CHARS.toLocaleString('id-ID')} karakter`}
         </p>
         <div className="tg-cv-actions">
           <button
             type="button"
-            disabled={busy || tooLong || !text.trim() || !!suggestions}
-            onClick={requestSuggestions}
+            disabled={busy || tooLong || !text.trim() || !!preview}
+            onClick={() => void requestSuggestions()}
           >
-            Kirim kutipan dan buat saran
+            Ambil data dari CV
           </button>
           <button
             type="button"
             disabled={!text && !busy}
-            onClick={() => clear('Kutipan dan saran dibuang.')}
+            onClick={() => clear('Teks dan hasil ekstraksi CV dibuang.')}
           >
-            Buang kutipan
+            Bersihkan
           </button>
         </div>
-        <p role="status">{busy ? 'Mengambil saran CV…' : notice}</p>
+        <p role="status">{busy ? 'Membaca dan mengekstrak data CV…' : notice}</p>
         {error && <p role="alert">{error}</p>}
-        {suggestions && (
+        {preview && (
           <div className="tg-cv-review">
-            <h3 ref={review} tabIndex={-1}>Periksa saran CV</h3>
-            <p>Periksa hasil ekstrak lalu klik Gunakan saran di profil.</p>
+            <h3 ref={review} tabIndex={-1}>Hasil ekstraksi CV</h3>
+            <p>{preview.summary || 'Periksa hasil ekstraksi lalu klik Masukkan ke profil.'}</p>
             <dl>
-              {suggestions.skills.length > 0 && (
+              {preview.education && (
                 <>
-                  <dt>Keterampilan</dt>
-                  <dd>{suggestions.skills.join(', ')}</dd>
+                  <dt>Jenjang pendidikan</dt>
+                  <dd>{preview.education}</dd>
                 </>
               )}
-              {suggestions.experience && (
+              {preview.educationStatus && (
                 <>
-                  <dt>Pengalaman</dt>
-                  <dd>{suggestions.experience}</dd>
+                  <dt>Status pendidikan</dt>
+                  <dd>{preview.educationStatus}</dd>
                 </>
               )}
-              {suggestions.education && (
+              {preview.institution && (
                 <>
-                  <dt>Pendidikan</dt>
-                  <dd>{suggestions.education}</dd>
+                  <dt>Kampus / Sekolah</dt>
+                  <dd>{preview.institution}</dd>
+                </>
+              )}
+              {preview.major && (
+                <>
+                  <dt>Jurusan / Program Studi</dt>
+                  <dd>{preview.major}</dd>
+                </>
+              )}
+              {preview.experience && (
+                <>
+                  <dt>Pengalaman kerja</dt>
+                  <dd>{preview.experience}</dd>
+                </>
+              )}
+              {preview.skills.length > 0 && (
+                <>
+                  <dt>Keahlian</dt>
+                  <dd>{preview.skills.join(', ')}</dd>
+                </>
+              )}
+              {preview.certifications.length > 0 && (
+                <>
+                  <dt>Sertifikasi</dt>
+                  <dd>{preview.certifications.join(', ')}</dd>
                 </>
               )}
             </dl>
-            <button type="button" onClick={apply}>Gunakan saran di profil</button>
+            <button type="button" onClick={apply}>
+              Masukkan ke profil
+            </button>
           </div>
         )}
       </div>

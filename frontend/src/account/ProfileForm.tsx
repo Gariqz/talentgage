@@ -2,36 +2,92 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import CvImport from '../CvImport';
 import {
   EDUCATION_OPTIONS,
+  EDUCATION_STATUS_OPTIONS,
+  EMPLOYMENT_TYPE_OPTIONS,
   EXPERIENCE_OPTIONS,
   REGIONS,
   REGION_NAMES,
   ROLE_GUIDE,
+  WORK_MODE_OPTIONS,
   buildJobsUrl,
   normalizeText,
   recommendRoles,
   rupiah,
 } from '../data/constants';
-import { AccountLink, type Write } from './AuthForm';
-import { emptyProfile, uniqueLines, validLine, type Profile } from './session';
+import { AccountLink } from './AuthForm';
+import {
+  emptyProfile,
+  saveProfile,
+  uniqueLines,
+  validLine,
+  type FullProfile,
+  type Session,
+} from './session';
 
 const SALARY_MAX = 1_000_000_000;
-const STAGES = ['Minat kerja', 'Keterampilan', 'Tinjau dan simpan'] as const;
+const MAX_ROLES = 10;
+const MAX_REGIONS = 5;
+const MAX_SKILLS = 20;
+const MAX_CERTIFICATIONS = 15;
+const STAGES = [
+  'Pendidikan & Minat',
+  'Keahlian, Pengalaman & Portofolio',
+  'Tinjau & Simpan',
+] as const;
 
-export function Recommendations({ profile, preview }: { profile: Profile; preview?: boolean }) {
+const HIGHER_OR_VOCATIONAL_EDU = new Set([
+  'SMA/SMK',
+  'D1/D2',
+  'D3',
+  'D4/S1',
+  'S2',
+  'S3',
+]);
+
+function mapImportedEducationStatus(raw: string): string {
+  const norm = normalizeText(raw);
+  if (!norm) return '';
+  const direct = EDUCATION_STATUS_OPTIONS.find(opt => normalizeText(opt) === norm);
+  if (direct) return direct;
+  if (norm.includes('kuliah') || norm.includes('mahasiswa')) return 'Sedang kuliah';
+  if (norm.includes('sekolah') || norm.includes('siswa') || norm.includes('pelajar')) {
+    return 'Sedang sekolah';
+  }
+  if (norm.includes('lulus') || norm.includes('alumni') || norm.includes('tamat')) {
+    return 'Lulus';
+  }
+  return '';
+}
+
+export function Recommendations({
+  profile,
+  preview,
+}: {
+  profile: FullProfile;
+  preview?: boolean;
+}) {
   const results = recommendRoles(profile);
-  const firstRegionName = profile.regions.length ? REGION_NAMES.get(profile.regions[0]) : undefined;
+  const firstRegionName = profile.regions.length
+    ? REGION_NAMES.get(profile.regions[0])
+    : undefined;
   const description = results.length
-    ? `${results.length} saran peran: ${results.map(role => role.name).join(', ')}.`
-    : 'Belum ada saran peran.';
+    ? `${results.length} rekomendasi peran: ${results.map(role => role.name).join(', ')}.`
+    : 'Belum ada rekomendasi peran.';
 
   return (
     <section
       className={preview ? 'tg-account-preview' : 'tg-account-recommendations'}
       aria-labelledby="tg-account-rec-heading"
     >
-      <h2 id="tg-account-rec-heading">{preview ? 'Pratinjau saran peran' : 'Saran peran untuk Anda'}</h2>
-      <p>Berdasarkan minat peran dan keterampilan Anda.</p>
-      {preview && <p className="tg-account-sr" role="status">{description}</p>}
+      <h2 id="tg-account-rec-heading">
+        {preview ? 'Pratinjau rekomendasi peran' : 'Rekomendasi peran untukmu'}
+      </h2>
+      <p>Disusun dari minat pekerjaan, jurusan, dan keahlian yang kamu pilih.</p>
+      {preview && (
+        <p className="tg-account-sr" role="status">
+          {description}
+        </p>
+      )}
       {results.length ? (
         <ul className="tg-account-role-list">
           {results.map(role => (
@@ -40,9 +96,11 @@ export function Recommendations({ profile, preview }: { profile: Profile; previe
               <p>{role.task}</p>
               {(role.chosen || role.matches.length > 0) && (
                 <p className="tg-account-reason">
-                  {role.chosen && 'Sesuai minat Anda.'}
+                  {role.chosen && 'Sesuai minat pekerjaanmu.'}
                   {role.chosen && role.matches.length > 0 && ' '}
-                  {role.matches.length > 0 && <>Keterampilan terkait: {role.matches.join(', ')}.</>}
+                  {role.matches.length > 0 && (
+                    <>Keahlian terkait: {role.matches.join(', ')}.</>
+                  )}
                 </p>
               )}
               {!preview && (
@@ -59,23 +117,60 @@ export function Recommendations({ profile, preview }: { profile: Profile; previe
       ) : (
         <p className="tg-account-empty">
           {preview
-            ? 'Pilih peran atau tambahkan keterampilan untuk melihat saran di sini.'
-            : 'Belum ada saran. Edit profil untuk memilih peran atau menambah keterampilan.'}
+            ? 'Pilih bidang pekerjaan atau tambahkan keahlian untuk melihat rekomendasi peran di sini.'
+            : 'Belum ada rekomendasi peran. Edit profil untuk memilih bidang pekerjaan atau menambah keahlian.'}
         </p>
       )}
     </section>
   );
 }
 
-export function ProfileSummary({ profile }: { profile: Profile }) {
-  const items = [
-    ['Minat peran', profile.roles.join(', ')],
-    ['Wilayah', profile.regions.map(id => REGION_NAMES.get(id) ?? id).join(', ')],
-    ['Keterampilan', profile.skills.join(', ')],
-    ['Pengalaman', profile.experience],
-    ['Pendidikan', profile.education],
-    ['Target gaji per bulan', profile.salary === null ? '' : rupiah.format(profile.salary)],
+export function ProfileSummary({ profile }: { profile: FullProfile }) {
+  const eduParts = [profile.education, profile.educationStatus].filter(Boolean).join(' · ');
+  const isStudying =
+    profile.educationStatus === 'Sedang kuliah' ||
+    profile.educationStatus === 'Sedang sekolah';
+  const periodLabel = isStudying ? 'Semester saat ini' : 'Tahun lulus';
+  const expText =
+    profile.experience && profile.experienceYears !== null
+      ? `${profile.experience} (${profile.experienceYears} tahun)`
+      : profile.experience ||
+        (profile.experienceYears !== null ? `${profile.experienceYears} tahun` : '');
+
+  const items: Array<[string, string]> = [
+    ['Pendidikan', eduParts],
+    ...(profile.institution ? [['Kampus / Sekolah', profile.institution] as [string, string]] : []),
+    ...(profile.major ? [['Jurusan / Program Studi', profile.major] as [string, string]] : []),
+    ...(profile.semesterOrGradYear
+      ? [[periodLabel, profile.semesterOrGradYear] as [string, string]]
+      : []),
+    ...(profile.gpa ? [['IPK / Nilai', profile.gpa] as [string, string]] : []),
+    ['Bidang pekerjaan diminati', profile.roles.join(', ')],
+    [
+      'Wilayah tujuan',
+      profile.regions.map(id => REGION_NAMES.get(id) ?? id).join(', '),
+    ],
+    ...(profile.workModes.length
+      ? [['Sistem kerja', profile.workModes.join(', ')] as [string, string]]
+      : []),
+    ...(profile.employmentTypes.length
+      ? [['Tipe kerja', profile.employmentTypes.join(', ')] as [string, string]]
+      : []),
+    ['Keahlian', profile.skills.join(', ')],
+    ['Pengalaman kerja', expText],
+    ...(profile.certifications.length
+      ? [['Sertifikasi', profile.certifications.join(', ')] as [string, string]]
+      : []),
+    ...(profile.portfolioUrl
+      ? [['Portofolio / LinkedIn', profile.portfolioUrl] as [string, string]]
+      : []),
+    ...(profile.bio ? [['Ringkasan diri', profile.bio] as [string, string]] : []),
+    [
+      'Target gaji per bulan',
+      profile.salary === null ? '' : rupiah.format(profile.salary),
+    ],
   ];
+
   return (
     <dl className="tg-account-summary">
       {items.map(([label, value]) => (
@@ -109,9 +204,13 @@ function RemovalList({
             type="button"
             aria-label={`Hapus ${name(item)}`}
             onClick={event => {
-              const buttons = [...(event.currentTarget.closest('ul')?.querySelectorAll('button') ?? [])];
+              const buttons = [
+                ...(event.currentTarget.closest('ul')?.querySelectorAll('button') ?? []),
+              ];
               const index = buttons.indexOf(event.currentTarget);
-              const fallback = event.currentTarget.closest('div')?.querySelector<HTMLElement>('input, select');
+              const fallback = event.currentTarget
+                .closest('div')
+                ?.querySelector<HTMLElement>('input, select');
               const focus = buttons[index + 1] ?? buttons[index - 1] ?? fallback;
               remove(item);
               requestAnimationFrame(() => focus?.focus());
@@ -126,36 +225,49 @@ function RemovalList({
 }
 
 type ProfileFormProps = {
-  initial: Profile | null;
-  busy: boolean;
-  cvEnabled: boolean;
+  initial: FullProfile | null;
   csrf: string;
-  write: Write;
   navigate: (path: string) => void;
-  onSaved: () => void;
+  onSaved: (next: Session) => void;
+  onError: (message: string) => void;
 };
 
 export default function ProfileForm({
   initial,
-  busy,
-  cvEnabled,
   csrf,
-  write,
   navigate,
   onSaved,
+  onError,
 }: ProfileFormProps) {
-  const [profile, setProfile] = useState(initial ?? emptyProfile);
+  const [profile, setProfile] = useState<FullProfile>(() => initial ?? emptyProfile);
   const [step, setStep] = useState(0);
+  const [busy, setBusy] = useState(false);
+
+  const [customRole, setCustomRole] = useState('');
   const [skill, setSkill] = useState('');
+  const [certification, setCertification] = useState('');
   const [salary, setSalary] = useState(initial?.salary?.toString() ?? '');
+  const [expYears, setExpYears] = useState(
+    initial?.experienceYears !== null && initial?.experienceYears !== undefined
+      ? initial.experienceYears.toString()
+      : '',
+  );
   const [status, setStatus] = useState('');
+
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const regionInput = useRef<HTMLSelectElement>(null);
+  const customRoleInput = useRef<HTMLInputElement>(null);
   const skillInput = useRef<HTMLInputElement>(null);
+  const certInput = useRef<HTMLInputElement>(null);
+  const pending = useRef<AbortController | null>(null);
 
-  const update = <K extends keyof Profile>(key: K, value: Profile[K]) =>
+  const update = <K extends keyof FullProfile>(key: K, value: FullProfile[K]) =>
     setProfile(prior => ({ ...prior, [key]: value }));
+
+  useEffect(() => () => {
+    pending.current?.abort();
+  }, []);
 
   useEffect(() => {
     if (moved.current) heading.current?.focus();
@@ -164,52 +276,167 @@ export default function ProfileForm({
   function move(to: number) {
     moved.current = true;
     setStatus('');
+    onError('');
     setStep(to);
   }
 
   function changeRegion(id: string) {
-    if (!REGION_NAMES.has(id) || profile.regions.includes(id) || profile.regions.length >= 5) return;
+    if (
+      !REGION_NAMES.has(id) ||
+      profile.regions.includes(id) ||
+      profile.regions.length >= MAX_REGIONS
+    ) {
+      return;
+    }
     update('regions', [...profile.regions, id]);
     setStatus(`${REGION_NAMES.get(id)} ditambahkan.`);
-    if (profile.regions.length < 4) regionInput.current?.focus();
+    if (profile.regions.length < MAX_REGIONS - 1) regionInput.current?.focus();
+  }
+
+  function addCustomRole() {
+    const trimmed = customRole.trim();
+    if (!validLine(trimmed) || [...trimmed].length > 80) {
+      setStatus('Tulis nama bidang pekerjaan, maksimal 80 karakter.');
+      customRoleInput.current?.focus();
+      return;
+    }
+    if (profile.roles.some(value => normalizeText(value) === normalizeText(trimmed))) {
+      setStatus('Bidang pekerjaan tersebut sudah dipilih.');
+      customRoleInput.current?.focus();
+      return;
+    }
+    if (profile.roles.length >= MAX_ROLES) {
+      setStatus(`Maksimal ${MAX_ROLES} bidang pekerjaan yang dapat dipilih.`);
+      return;
+    }
+    update('roles', [...profile.roles, trimmed]);
+    setCustomRole('');
+    setStatus(`${trimmed} ditambahkan ke minat bidang pekerjaan.`);
+    customRoleInput.current?.focus();
   }
 
   function addSkill() {
-    if (!validLine(skill)) {
-      setStatus('Tulis satu keterampilan, maksimal 64 karakter.');
+    if (!validLine(skill) || [...skill.trim()].length > 64) {
+      setStatus('Tulis satu keahlian, maksimal 64 karakter.');
       skillInput.current?.focus();
       return false;
     }
     if (profile.skills.some(value => normalizeText(value) === normalizeText(skill))) {
-      setStatus('Keterampilan itu sudah ada.');
+      setStatus('Keahlian tersebut sudah ditambahkan.');
       skillInput.current?.focus();
       return false;
     }
-    if (profile.skills.length >= 20) {
-      setStatus('Hapus satu keterampilan sebelum menambahkan yang baru.');
+    if (profile.skills.length >= MAX_SKILLS) {
+      setStatus('Hapus satu keahlian sebelum menambahkan yang baru.');
       return false;
     }
     update('skills', [...profile.skills, skill.trim()]);
     setSkill('');
-    setStatus('Keterampilan ditambahkan.');
+    setStatus('Keahlian ditambahkan.');
     skillInput.current?.focus();
     return true;
   }
 
+  function addCertification() {
+    const trimmed = certification.trim();
+    if (!validLine(trimmed)) {
+      setStatus('Tulis nama sertifikasi, maksimal 120 karakter.');
+      certInput.current?.focus();
+      return false;
+    }
+    if (
+      profile.certifications.some(
+        value => normalizeText(value) === normalizeText(trimmed),
+      )
+    ) {
+      setStatus('Sertifikasi tersebut sudah ditambahkan.');
+      certInput.current?.focus();
+      return false;
+    }
+    if (profile.certifications.length >= MAX_CERTIFICATIONS) {
+      setStatus(`Maksimal ${MAX_CERTIFICATIONS} sertifikasi dapat ditambahkan.`);
+      return false;
+    }
+    update('certifications', [...profile.certifications, trimmed]);
+    setCertification('');
+    setStatus('Sertifikasi ditambahkan.');
+    certInput.current?.focus();
+    return true;
+  }
+
+  function toggleListOption(
+    key: 'workModes' | 'employmentTypes',
+    value: string,
+    checked: boolean,
+  ) {
+    const current = profile[key];
+    update(
+      key,
+      checked ? [...current, value] : current.filter(item => item !== value),
+    );
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (step === 0 && customRole.trim()) {
+      setStatus('Klik Tambah bidang untuk menyertakan isian tersebut, atau kosongkan sebelum lanjut.');
+      customRoleInput.current?.focus();
+      return;
+    }
     if (step === 1 && skill.trim()) {
-      setStatus('Klik Tambah keterampilan untuk menyertakan isian itu, atau kosongkan kolom sebelum lanjut.');
+      setStatus('Klik Tambah keahlian untuk menyertakan isian tersebut, atau kosongkan sebelum lanjut.');
       skillInput.current?.focus();
+      return;
+    }
+    if (step === 1 && certification.trim()) {
+      setStatus('Klik Tambah sertifikasi untuk menyertakan isian tersebut, atau kosongkan sebelum lanjut.');
+      certInput.current?.focus();
       return;
     }
     if (step < 2) {
       move(step + 1);
       return;
     }
-    const next = await write('profile', profile);
-    if (next?.user?.verified && next.user.profile) onSaved();
+    if (pending.current) return;
+
+    const controller = new AbortController();
+    pending.current = controller;
+    setBusy(true);
+    onError('');
+
+    try {
+      const next = await saveProfile(profile, csrf, controller.signal);
+      if (!controller.signal.aborted) {
+        onSaved(next);
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        onError(
+          err instanceof Error
+            ? err.message
+            : 'Profil belum dapat disimpan. Periksa kembali isianmu.',
+        );
+      }
+    } finally {
+      pending.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
   }
+
+  const showInstitution =
+    HIGHER_OR_VOCATIONAL_EDU.has(profile.education) ||
+    profile.educationStatus === 'Sedang kuliah' ||
+    profile.educationStatus === 'Sedang sekolah' ||
+    Boolean(profile.institution);
+  const showMajor =
+    HIGHER_OR_VOCATIONAL_EDU.has(profile.education) || Boolean(profile.major);
+  const showPeriod =
+    Boolean(profile.educationStatus) || Boolean(profile.semesterOrGradYear);
+  const isActivelyStudying =
+    profile.educationStatus === 'Sedang kuliah' ||
+    profile.educationStatus === 'Sedang sekolah';
+  const showGpa =
+    HIGHER_OR_VOCATIONAL_EDU.has(profile.education) || Boolean(profile.gpa);
 
   return (
     <>
@@ -231,31 +458,65 @@ export default function ProfileForm({
             {step === 1 && (
               <div className="tg-account-import">
                 <CvImport
-                  cvEnabled={cvEnabled}
                   csrf={csrf}
                   onApply={fields => {
                     const experience = EXPERIENCE_OPTIONS.find(
-                      value => normalizeText(value) === normalizeText(fields.experience ?? ''),
+                      value =>
+                        normalizeText(value) ===
+                        normalizeText(fields.experience ?? ''),
                     );
                     const education = EDUCATION_OPTIONS.find(
-                      value => normalizeText(value) === normalizeText(fields.education ?? ''),
+                      value =>
+                        normalizeText(value) ===
+                        normalizeText(fields.education ?? ''),
                     );
-                    const allSkills = uniqueLines([...profile.skills, ...(fields.skills ?? [])]);
+                    const educationStatus = fields.educationStatus
+                      ? mapImportedEducationStatus(fields.educationStatus)
+                      : '';
+                    const mergedSkills = uniqueLines([
+                      ...profile.skills,
+                      ...(fields.skills ?? []),
+                    ]).slice(0, MAX_SKILLS);
+                    const mergedCerts = uniqueLines([
+                      ...profile.certifications,
+                      ...(fields.certifications ?? []),
+                    ]).slice(0, MAX_CERTIFICATIONS);
+                    const mergedRoles = uniqueLines([
+                      ...profile.roles,
+                      ...(fields.roles ?? []),
+                    ]).slice(0, MAX_ROLES);
+
                     setProfile(prior => ({
                       ...prior,
-                      skills: allSkills.slice(0, 20),
+                      roles: mergedRoles.length ? mergedRoles : prior.roles,
+                      skills: mergedSkills,
                       experience: experience ?? prior.experience,
+                      experienceYears:
+                        fields.experienceYears !== undefined &&
+                        fields.experienceYears !== null
+                          ? fields.experienceYears
+                          : prior.experienceYears,
                       education: education ?? prior.education,
+                      educationStatus:
+                        educationStatus || prior.educationStatus,
+                      institution: fields.institution || prior.institution,
+                      major: fields.major || prior.major,
+                      semesterOrGradYear:
+                        fields.semesterOrGradYear || prior.semesterOrGradYear,
+                      gpa: fields.gpa || prior.gpa,
+                      certifications: mergedCerts,
+                      bio: prior.bio || fields.bio || '',
                     }));
+
+                    if (
+                      fields.experienceYears !== undefined &&
+                      fields.experienceYears !== null
+                    ) {
+                      setExpYears(String(fields.experienceYears));
+                    }
+
                     setStatus(
-                      [
-                        'Tinjau perubahan pada formulir sebelum menyimpan.',
-                        allSkills.length > 20 && 'Sebagian keterampilan tidak ditambahkan karena batas 20.',
-                        fields.experience && !experience && 'Pilih sendiri kategori pengalaman yang sesuai.',
-                        fields.education && !education && 'Pilih sendiri kategori pendidikan yang sesuai.',
-                      ]
-                        .filter(Boolean)
-                        .join(' '),
+                      'Data dari CV telah diterapkan ke profil. Periksa kembali di tahap Pendidikan dan Keahlian sebelum menyimpan.',
                     );
                   }}
                 />
@@ -270,15 +531,121 @@ export default function ProfileForm({
               {step === 0 && (
                 <>
                   <fieldset>
-                    <legend>Peran yang ingin dijelajahi</legend>
-                    <p id="tg-account-role-help">Pilih hingga 5 peran. {profile.roles.length} dipilih.</p>
+                    <legend>Riwayat dan status pendidikan</legend>
+                    <div className="tg-profile-edu-grid">
+                      <label className="tg-account-field">
+                        Jenjang pendidikan
+                        <select
+                          value={profile.education}
+                          onChange={event => update('education', event.target.value)}
+                        >
+                          <option value="">Pilih jenjang</option>
+                          {EDUCATION_OPTIONS.map(value => (
+                            <option key={value} value={value}>
+                              {value}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="tg-account-field">
+                        Status pendidikan
+                        <select
+                          value={profile.educationStatus}
+                          onChange={event =>
+                            update('educationStatus', event.target.value)
+                          }
+                        >
+                          <option value="">Pilih status</option>
+                          {EDUCATION_STATUS_OPTIONS.map(value => (
+                            <option key={value} value={value}>
+                              {value}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      {showInstitution && (
+                        <label className="tg-account-field">
+                          Kampus / Sekolah
+                          <input
+                            type="text"
+                            value={profile.institution}
+                            maxLength={120}
+                            placeholder="Misalnya: Universitas Padjadjaran atau SMKN 1 Bandung"
+                            onChange={event =>
+                              update('institution', event.target.value)
+                            }
+                          />
+                        </label>
+                      )}
+
+                      {showMajor && (
+                        <label className="tg-account-field">
+                          Jurusan / Program Studi
+                          <input
+                            type="text"
+                            value={profile.major}
+                            maxLength={120}
+                            placeholder="Misalnya: Teknik Informatika, Manajemen, Akuntansi"
+                            onChange={event => update('major', event.target.value)}
+                          />
+                        </label>
+                      )}
+
+                      {showPeriod && (
+                        <label className="tg-account-field">
+                          {isActivelyStudying ? 'Semester saat ini' : 'Tahun lulus'}
+                          <input
+                            type="text"
+                            value={profile.semesterOrGradYear}
+                            maxLength={32}
+                            placeholder={
+                              isActivelyStudying ? 'Misalnya: Semester 6' : 'Misalnya: 2025'
+                            }
+                            onChange={event =>
+                              update('semesterOrGradYear', event.target.value)
+                            }
+                          />
+                        </label>
+                      )}
+
+                      {showGpa && (
+                        <label className="tg-account-field">
+                          IPK / Nilai (opsional)
+                          <input
+                            type="text"
+                            value={profile.gpa}
+                            maxLength={16}
+                            placeholder="Misalnya: 3.65 / 4.00"
+                            onChange={event => update('gpa', event.target.value)}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </fieldset>
+
+                  <fieldset>
+                    <legend>Bidang pekerjaan yang diminati</legend>
+                    <p id="tg-account-role-help">
+                      Pilih hingga {MAX_ROLES} bidang atau tambahkan bidang lain.{' '}
+                      {profile.roles.length} dipilih.
+                    </p>
                     <div className="tg-account-choices">
-                      {[...new Set([...ROLE_GUIDE.map(role => role.name), ...profile.roles])].map(role => (
+                      {[
+                        ...new Set([
+                          ...ROLE_GUIDE.map(role => role.name),
+                          ...profile.roles,
+                        ]),
+                      ].map(role => (
                         <label key={role}>
                           <input
                             type="checkbox"
                             checked={profile.roles.includes(role)}
-                            disabled={profile.roles.length >= 5 && !profile.roles.includes(role)}
+                            disabled={
+                              profile.roles.length >= MAX_ROLES &&
+                              !profile.roles.includes(role)
+                            }
                             aria-describedby="tg-account-role-help"
                             onChange={event =>
                               update(
@@ -293,27 +660,61 @@ export default function ProfileForm({
                         </label>
                       ))}
                     </div>
+
+                    <div style={{ marginTop: '.75rem', display: 'grid', gap: '.5rem' }}>
+                      <label className="tg-account-field">
+                        Tambahkan bidang pekerjaan lain (opsional)
+                        <input
+                          ref={customRoleInput}
+                          type="text"
+                          value={customRole}
+                          maxLength={80}
+                          placeholder="Misalnya: Software Engineer, Akuntan, Quality Assurance"
+                          disabled={profile.roles.length >= MAX_ROLES}
+                          onChange={event => setCustomRole(event.target.value)}
+                          onKeyDown={event => {
+                            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                              event.preventDefault();
+                              addCustomRole();
+                            }
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={addCustomRole}
+                        disabled={!customRole.trim() || profile.roles.length >= MAX_ROLES}
+                        style={{ justifySelf: 'start' }}
+                      >
+                        Tambah bidang
+                      </button>
+                    </div>
                   </fieldset>
 
                   <div>
                     <label className="tg-account-field">
-                      Wilayah yang diminati
+                      Wilayah tujuan kerja
                       <select
                         ref={regionInput}
                         value=""
                         onChange={event => changeRegion(event.target.value)}
                         aria-describedby="tg-account-region-help"
-                        disabled={profile.regions.length >= 5}
+                        disabled={profile.regions.length >= MAX_REGIONS}
                       >
-                        <option value="">Pilih kabupaten atau kota</option>
-                        {REGIONS.filter(entry => !profile.regions.includes(entry.id)).map(entry => (
+                        <option value="">Pilih kabupaten atau kota (1 klik tambah)</option>
+                        {REGIONS.filter(
+                          entry => !profile.regions.includes(entry.id),
+                        ).map(entry => (
                           <option key={entry.id} value={entry.id}>
                             {entry.name}
                           </option>
                         ))}
                       </select>
                     </label>
-                    <p id="tg-account-region-help">Pilih hingga 5 wilayah. {profile.regions.length} dipilih.</p>
+                    <p id="tg-account-region-help">
+                      Pilih hingga {MAX_REGIONS} wilayah di Jawa Barat.{' '}
+                      {profile.regions.length} dipilih.
+                    </p>
                     <RemovalList
                       label="Wilayah pilihan"
                       items={profile.regions}
@@ -327,6 +728,46 @@ export default function ProfileForm({
                       }}
                     />
                   </div>
+
+                  <fieldset>
+                    <legend>Sistem kerja yang diinginkan</legend>
+                    <div className="tg-account-choices">
+                      {WORK_MODE_OPTIONS.map(mode => (
+                        <label key={mode}>
+                          <input
+                            type="checkbox"
+                            checked={profile.workModes.includes(mode)}
+                            onChange={event =>
+                              toggleListOption('workModes', mode, event.target.checked)
+                            }
+                          />
+                          {mode}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  <fieldset>
+                    <legend>Tipe pekerjaan yang dicari</legend>
+                    <div className="tg-account-choices">
+                      {EMPLOYMENT_TYPE_OPTIONS.map(empType => (
+                        <label key={empType}>
+                          <input
+                            type="checkbox"
+                            checked={profile.employmentTypes.includes(empType)}
+                            onChange={event =>
+                              toggleListOption(
+                                'employmentTypes',
+                                empType,
+                                event.target.checked,
+                              )
+                            }
+                          />
+                          {empType}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                 </>
               )}
 
@@ -334,16 +775,16 @@ export default function ProfileForm({
                 <>
                   <div>
                     <label className="tg-account-field">
-                      Keterampilan
+                      Keahlian
                       <input
                         ref={skillInput}
                         value={skill}
                         onChange={event => setSkill(event.target.value)}
-                        placeholder="Misalnya Excel atau pengemasan"
+                        placeholder="Misalnya: Excel, SQL, Figma, atau Komunikasi"
                         autoComplete="off"
                         maxLength={64}
                         aria-describedby="tg-account-skill-help"
-                        disabled={profile.skills.length >= 20}
+                        disabled={profile.skills.length >= MAX_SKILLS}
                         onKeyDown={event => {
                           if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                             event.preventDefault();
@@ -353,17 +794,18 @@ export default function ProfileForm({
                       />
                     </label>
                     <p id="tg-account-skill-help">
-                      Tambahkan satu per satu, maksimal 20. {profile.skills.length} ditambahkan.
+                      Tambahkan satu per satu, maksimal {MAX_SKILLS}.{' '}
+                      {profile.skills.length} ditambahkan.
                     </p>
                     <button
                       type="button"
                       onClick={addSkill}
-                      disabled={!skill.trim() || profile.skills.length >= 20}
+                      disabled={!skill.trim() || profile.skills.length >= MAX_SKILLS}
                     >
-                      Tambah keterampilan
+                      Tambah keahlian
                     </button>
                     <RemovalList
-                      label="Keterampilan yang ditambahkan"
+                      label="Keahlian yang ditambahkan"
                       items={profile.skills}
                       name={value => value}
                       remove={value => {
@@ -371,7 +813,7 @@ export default function ProfileForm({
                           'skills',
                           profile.skills.filter(item => item !== value),
                         );
-                        setStatus('Keterampilan dihapus.');
+                        setStatus('Keahlian dihapus.');
                       }}
                     />
                   </div>
@@ -385,24 +827,118 @@ export default function ProfileForm({
                       >
                         <option value="">Belum diisi</option>
                         {EXPERIENCE_OPTIONS.map(value => (
-                          <option key={value}>{value}</option>
+                          <option key={value} value={value}>
+                            {value}
+                          </option>
                         ))}
                       </select>
                     </label>
 
                     <label className="tg-account-field">
-                      Pendidikan terakhir
-                      <select
-                        value={profile.education}
-                        onChange={event => update('education', event.target.value)}
-                      >
-                        <option value="">Belum diisi</option>
-                        {EDUCATION_OPTIONS.map(value => (
-                          <option key={value}>{value}</option>
-                        ))}
-                      </select>
+                      Perkiraan lama pengalaman (tahun)
+                      <input
+                        type="number"
+                        min={0}
+                        max={60}
+                        step={1}
+                        inputMode="numeric"
+                        placeholder="Misalnya: 2"
+                        value={expYears}
+                        onChange={event => {
+                          setExpYears(event.target.value);
+                          update(
+                            'experienceYears',
+                            event.target.value === ''
+                              ? null
+                              : Number.isFinite(event.target.valueAsNumber)
+                                ? Math.max(0, Math.min(60, Math.round(event.target.valueAsNumber)))
+                                : null,
+                          );
+                        }}
+                      />
                     </label>
                   </div>
+
+                  <div>
+                    <label className="tg-account-field">
+                      Sertifikasi atau pelatihan (opsional)
+                      <input
+                        ref={certInput}
+                        value={certification}
+                        onChange={event => setCertification(event.target.value)}
+                        placeholder="Misalnya: BNSP Administrasi Perkantoran atau Google Data Analytics"
+                        autoComplete="off"
+                        maxLength={120}
+                        aria-describedby="tg-account-cert-help"
+                        disabled={profile.certifications.length >= MAX_CERTIFICATIONS}
+                        onKeyDown={event => {
+                          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                            event.preventDefault();
+                            addCertification();
+                          }
+                        }}
+                      />
+                    </label>
+                    <p id="tg-account-cert-help">
+                      Maksimal {MAX_CERTIFICATIONS} sertifikasi.{' '}
+                      {profile.certifications.length} ditambahkan.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={addCertification}
+                      disabled={
+                        !certification.trim() ||
+                        profile.certifications.length >= MAX_CERTIFICATIONS
+                      }
+                    >
+                      Tambah sertifikasi
+                    </button>
+                    <RemovalList
+                      label="Sertifikasi yang ditambahkan"
+                      items={profile.certifications}
+                      name={value => value}
+                      remove={value => {
+                        update(
+                          'certifications',
+                          profile.certifications.filter(item => item !== value),
+                        );
+                        setStatus('Sertifikasi dihapus.');
+                      }}
+                    />
+                  </div>
+
+                  <label className="tg-account-field">
+                    Tautan Portofolio / LinkedIn (opsional)
+                    <input
+                      type="url"
+                      value={profile.portfolioUrl}
+                      maxLength={250}
+                      placeholder="https://linkedin.com/in/namamu"
+                      onChange={event => update('portfolioUrl', event.target.value)}
+                    />
+                  </label>
+
+                  <label className="tg-account-field">
+                    Ringkasan singkat diri (opsional)
+                    <textarea
+                      rows={4}
+                      value={profile.bio}
+                      maxLength={1200}
+                      placeholder="Ceritakan singkat latar belakang, pengalaman proyek, atau target kariermu."
+                      style={{
+                        width: '100%',
+                        padding: '.55rem .65rem',
+                        border: '1px solid var(--account-control)',
+                        borderRadius: '7px',
+                        background: '#fff',
+                        color: 'var(--ink)',
+                        font: 'inherit',
+                        fontWeight: 400,
+                        resize: 'vertical',
+                      }}
+                      onChange={event => update('bio', event.target.value)}
+                    />
+                  </label>
 
                   <label className="tg-account-field">
                     Target gaji per bulan (rupiah)
@@ -412,6 +948,7 @@ export default function ProfileForm({
                       max={SALARY_MAX}
                       step={1}
                       inputMode="numeric"
+                      placeholder="Misalnya: 5000000"
                       value={salary}
                       onChange={event => {
                         setSalary(event.target.value);
@@ -431,7 +968,7 @@ export default function ProfileForm({
 
               {step === 2 && (
                 <>
-                  <p>Periksa ringkasan profil sebelum menyimpan.</p>
+                  <p>Periksa ringkasan profilmu sebelum menyimpan.</p>
                   <ProfileSummary profile={profile} />
                 </>
               )}

@@ -1,39 +1,21 @@
-import type { FormEvent, ReactNode } from 'react';
-import { validPassword, type AccountAction, type Session } from './session';
-
-export type AccountMutationAction = Exclude<AccountAction, 'session' | 'status' | 'saved' | 'cv'>;
-export type Write = (action: AccountMutationAction, body: object) => Promise<Session | undefined>;
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  loginAccount,
+  registerAccount,
+  validPassword,
+  type Session,
+} from './session';
 
 export const AUTH_CONFIG = {
   masuk: {
     title: 'Masuk ke TalentGage',
-    detail: 'Buka profil, lowongan tersimpan, dan saran peran Anda.',
-    action: 'login',
+    detail: 'Akses profil, lowongan tersimpan, dan rekomendasi kariermu.',
     submit: 'Masuk',
   },
   daftar: {
-    title: 'Buat akun',
-    detail: 'Gunakan email dan kata sandi untuk membuat akun.',
-    action: 'register',
+    title: 'Buat akun baru',
+    detail: 'Daftar dengan email untuk menyimpan lowongan dan melengkapi profilmu.',
     submit: 'Daftar',
-  },
-  verifikasi: {
-    title: 'Verifikasi email',
-    detail: 'Masukkan kode 8 digit untuk alamat email yang didaftarkan.',
-    action: 'verify',
-    submit: 'Verifikasi email',
-  },
-  'lupa-sandi': {
-    title: 'Lupa kata sandi',
-    detail: 'Masukkan email akun untuk meminta kode reset.',
-    action: 'forgot',
-    submit: 'Minta kode reset',
-  },
-  'reset-sandi': {
-    title: 'Atur kata sandi baru',
-    detail: 'Masukkan kode reset 8 digit dan kata sandi baru.',
-    action: 'reset',
-    submit: 'Simpan kata sandi baru',
   },
 } as const;
 
@@ -55,7 +37,9 @@ export function AccountLink({
       href={`#${to}`}
       className={className}
       onClick={event => {
-        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+          return;
+        }
         event.preventDefault();
         navigate(to);
       }}
@@ -68,7 +52,7 @@ export function AccountLink({
 export function validatePassword(field: Element | RadioNodeList | null, password: string): boolean {
   if (validPassword(password)) return true;
   if (field instanceof HTMLInputElement) {
-    field.setCustomValidity('Gunakan 12 sampai 72 karakter.');
+    field.setCustomValidity('Kata sandi harus terdiri dari 12 hingga 72 karakter.');
     field.reportValidity();
   }
   return false;
@@ -77,35 +61,83 @@ export function validatePassword(field: Element | RadioNodeList | null, password
 type AuthFormProps = {
   view: AuthViewKey;
   email: string;
-  busy: boolean;
-  write: Write;
-  onDone: (action: AccountMutationAction, session: Session, email: string) => void;
+  csrf: string;
+  onDone: (session: Session, email: string) => void;
+  onError: (message: string) => void;
   navigate: (path: string) => void;
 };
 
-export default function AuthForm({ view, email, busy, write, onDone, navigate }: AuthFormProps) {
+export default function AuthForm({
+  view,
+  email,
+  csrf,
+  onDone,
+  onError,
+  navigate,
+}: AuthFormProps) {
   const config = AUTH_CONFIG[view];
-  const newPassword = view === 'daftar' || view === 'reset-sandi';
-  const hasCode = view === 'verifikasi' || view === 'reset-sandi';
+  const isRegister = view === 'daftar';
+  const [busy, setBusy] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+
+  useEffect(() => () => {
+    pending.current?.abort();
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending.current) return;
+
     const form = event.currentTarget;
     const inputs = new FormData(form);
     const currentEmail = String(inputs.get('email') ?? '').trim();
     const password = String(inputs.get('password') ?? '');
+    const name = String(inputs.get('name') ?? '').trim();
     const passwordField = form.elements.namedItem('password');
-    if (passwordField && !validatePassword(passwordField, password)) return;
-    const body = {
-      email: currentEmail,
-      ...(hasCode && { code: String(inputs.get('code') ?? '') }),
-      ...(passwordField && { password }),
-    };
-    const next = await write(config.action, body);
-    if (next) onDone(config.action, next, currentEmail);
-  }
 
-  const link = (to: string, text: string) => <AccountLink to={to} navigate={navigate}>{text}</AccountLink>;
+    if (passwordField && !validatePassword(passwordField, password)) return;
+
+    const controller = new AbortController();
+    pending.current = controller;
+    setBusy(true);
+    onError('');
+
+    try {
+      const next = isRegister
+        ? await registerAccount(
+            {
+              email: currentEmail,
+              password,
+              ...(name ? { name } : {}),
+            },
+            csrf,
+            controller.signal,
+          )
+        : await loginAccount(
+            {
+              email: currentEmail,
+              password,
+            },
+            csrf,
+            controller.signal,
+          );
+
+      if (!controller.signal.aborted) {
+        onDone(next, currentEmail);
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        onError(
+          err instanceof Error
+            ? err.message
+            : 'Permintaan akun gagal. Silakan coba lagi.',
+        );
+      }
+    } finally {
+      pending.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
 
   return (
     <>
@@ -121,54 +153,43 @@ export default function AuthForm({ view, email, busy, write, onDone, navigate }:
             spellCheck={false}
             defaultValue={email}
             maxLength={254}
-            pattern=".+[.][Tt][Ee][Ss][Tt]"
-            title="Gunakan email berakhiran .test"
-            aria-describedby="tg-account-email-help"
-            readOnly={view === 'verifikasi'}
+            placeholder="nama@email.com"
             required
           />
-          <small id="tg-account-email-help">
-            Mode lokal: pakai email berakhiran .test. Kode 8 digit tampil di terminal server dan berkas email-lokal.txt.
-          </small>
         </div>
 
-        {hasCode && (
-          <label className="tg-account-field">
-            {view === 'verifikasi' ? 'Kode verifikasi' : 'Kode reset'}
-            <input
-              className="tg-account-code"
-              name="code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]{8}"
-              maxLength={8}
-              title="Masukkan tepat 8 digit (0-9)"
-              required
-            />
-          </label>
-        )}
-
-        {(view === 'masuk' || newPassword) && (
+        {isRegister && (
           <div className="tg-account-field">
-            <label htmlFor="tg-account-password">
-              {view === 'reset-sandi' ? 'Kata sandi baru' : 'Kata sandi'}
-            </label>
+            <label htmlFor="tg-account-name">Nama lengkap (opsional)</label>
             <input
-              id="tg-account-password"
-              name="password"
-              type="password"
-              autoComplete={newPassword ? 'new-password' : 'current-password'}
-              maxLength={144}
-              required
-              aria-describedby={newPassword ? 'tg-account-password-help' : undefined}
-              onInput={event => event.currentTarget.setCustomValidity('')}
+              id="tg-account-name"
+              name="name"
+              type="text"
+              autoComplete="name"
+              maxLength={100}
+              placeholder="Misalnya: Raka Pratama"
             />
-            {newPassword && (
-              <small id="tg-account-password-help">Minimal 12 karakter, maksimal 72 karakter.</small>
-            )}
           </div>
         )}
+
+        <div className="tg-account-field">
+          <label htmlFor="tg-account-password">Kata sandi</label>
+          <input
+            id="tg-account-password"
+            name="password"
+            type="password"
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+            maxLength={72}
+            required
+            aria-describedby={isRegister ? 'tg-account-password-help' : undefined}
+            onInput={event => event.currentTarget.setCustomValidity('')}
+          />
+          {isRegister && (
+            <small id="tg-account-password-help">
+              Kata sandi harus terdiri dari 12 hingga 72 karakter.
+            </small>
+          )}
+        </div>
 
         <button className="tg-account-primary" type="submit" disabled={busy}>
           {busy ? 'Memproses…' : config.submit}
@@ -177,18 +198,13 @@ export default function AuthForm({ view, email, busy, write, onDone, navigate }:
 
       <div className="tg-account-links" aria-label="Pilihan akun">
         {view === 'masuk' ? (
-          <>
-            {link('/lupa-sandi', 'Lupa kata sandi?')}
-            {link('/daftar', 'Buat akun')}
-            {link('/verifikasi', 'Sudah punya kode verifikasi?')}
-          </>
+          <AccountLink to="/daftar" navigate={navigate}>
+            Buat akun baru
+          </AccountLink>
         ) : (
-          <>
-            {link('/masuk', 'Kembali ke masuk')}
-            {view === 'lupa-sandi' && link('/reset-sandi', 'Sudah punya kode reset?')}
-            {view === 'reset-sandi' && link('/lupa-sandi', 'Minta kode reset lagi')}
-            {view === 'verifikasi' && link('/daftar', 'Kembali ke daftar')}
-          </>
+          <AccountLink to="/masuk" navigate={navigate}>
+            Sudah punya akun? Masuk
+          </AccountLink>
         )}
       </div>
     </>

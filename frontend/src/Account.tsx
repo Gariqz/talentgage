@@ -1,14 +1,8 @@
-/// <reference types="vite/client" />
 import { useEffect, useRef, useState } from 'react';
-import AuthForm, {
-  AUTH_CONFIG,
-  AccountLink,
-  type AccountMutationAction,
-  type Write,
-} from './account/AuthForm';
+import AuthForm, { AUTH_CONFIG, AccountLink } from './account/AuthForm';
 import Dashboard from './account/Dashboard';
 import ProfileForm from './account/ProfileForm';
-import { postAccountAction, type AccountView, type Session } from './account/session';
+import type { AccountView, Session } from './account/session';
 import './account.css';
 
 export type { AccountView };
@@ -34,47 +28,16 @@ export default function Account({
   onSessionChange,
   onToggleSaved,
 }: AccountProps) {
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ view: AccountView; message: string }>();
   const [notice, setNotice] = useState<{ view: AccountView; message: string }>();
   const [email, setEmail] = useState('');
-  const pending = useRef<AbortController | undefined>(undefined);
   const errorBox = useRef<HTMLParagraphElement>(null);
-  const route = useRef(view);
-  route.current = view;
 
-  useEffect(() => () => pending.current?.abort(), []);
   useEffect(() => {
-    if (error?.view === view) errorBox.current?.focus();
-  }, [error, view]);
-
-  const write: Write = async (action, body) => {
-    if (!session || pending.current) return;
-    const controller = new AbortController();
-    pending.current = controller;
-    setBusy(true);
-    setError(undefined);
-    setNotice(undefined);
-    try {
-      const next = await postAccountAction(action, body, session.csrf, controller.signal);
-      if (controller.signal.aborted) return;
-      onSessionChange(next);
-      if (action === 'profile' && !next.user?.profile) {
-        throw new Error('Profil belum dapat dikonfirmasi tersimpan. Coba lagi.');
-      }
-      return route.current === view ? next : undefined;
-    } catch (err) {
-      if (!controller.signal.aborted && route.current === view) {
-        setError({
-          view,
-          message: err instanceof Error ? err.message : 'Permintaan akun gagal. Coba lagi.',
-        });
-      }
-    } finally {
-      pending.current = undefined;
-      if (!controller.signal.aborted) setBusy(false);
+    if (error?.view === view && error.message) {
+      errorBox.current?.focus();
     }
-  };
+  }, [error, view]);
 
   function go(to: AccountView, message = '') {
     setError(undefined);
@@ -86,40 +49,27 @@ export default function Account({
     return next.user?.profile ? 'dashboard' : 'onboarding';
   }
 
-  function afterAuth(action: AccountMutationAction, next: Session, inputEmail: string) {
-    onSessionChange(next);
-    setEmail(next.user?.email ?? inputEmail);
-    if (action === 'register') {
-      go('verifikasi');
-    } else if (action === 'forgot') {
-      setEmail(inputEmail);
-      go('reset-sandi', 'Jika akun terdaftar, kode reset tersedia di terminal server atau berkas email-lokal.txt.');
-    } else if (action === 'reset') {
-      go('masuk', 'Kata sandi baru telah disimpan. Masuk dengan kata sandi baru.');
-    } else if (next.user?.verified) {
-      go(accountHome(next));
-    } else if (action === 'verify') {
-      go('masuk', 'Email telah diverifikasi. Masuk untuk melanjutkan.');
-    } else {
-      go('verifikasi');
-    }
+  function reportError(message: string) {
+    setError(message ? { view, message } : undefined);
   }
 
   const user = session?.user;
   const isProfile = view === 'onboarding' || view === 'dashboard';
-  const config = isProfile ? undefined : AUTH_CONFIG[view];
+  const authConfig = isProfile ? undefined : AUTH_CONFIG[view];
+
   const title =
-    config?.title ??
+    authConfig?.title ??
     (view === 'dashboard'
-      ? 'Dasbor kerja Anda'
+      ? 'Dasbor Saya'
       : user?.profile
         ? 'Edit profil kerja'
-        : 'Siapkan profil kerja');
+        : 'Lengkapi profilmu');
+
   const detail =
-    config?.detail ??
+    authConfig?.detail ??
     (view === 'dashboard'
-      ? 'Kelola lowongan tersimpan, saran peran, dan wilayah pilihan Anda.'
-      : 'Isi peran, wilayah, dan keterampilan yang relevan lalu tinjau sebelum menyimpan.');
+      ? 'Kelola lowongan tersimpan, koneksi AI, rekomendasi, dan wilayah pilihanmu.'
+      : 'Lengkapi pendidikan, minat peran, dan keahlianmu untuk mendapat rekomendasi yang akurat.');
 
   return (
     <main
@@ -131,12 +81,12 @@ export default function Account({
         <p>{detail}</p>
       </header>
 
-      {notice?.view === view && (
+      {notice?.view === view && notice.message && (
         <p className="tg-account-notice" role="status">
           {notice.message}
         </p>
       )}
-      {error?.view === view && (
+      {error?.view === view && error.message && (
         <p className="tg-account-error" role="alert" tabIndex={-1} ref={errorBox}>
           {error.message}
         </p>
@@ -146,7 +96,7 @@ export default function Account({
         <p role="status">Memuat layanan akun…</p>
       ) : accountsEnabled === false ? (
         <div className="tg-account-work">
-          <p>Fitur akun lokal sedang tidak aktif. Jalankan npm start untuk mengaktifkannya.</p>
+          <p>Layanan akun sedang tidak tersedia saat ini.</p>
           <a href="#/lowongan">Kembali ke lowongan</a>
         </div>
       ) : sessionError ? (
@@ -159,64 +109,64 @@ export default function Account({
       ) : !session ? (
         <p role="status">Memuat sesi akun…</p>
       ) : isProfile ? (
-        user?.verified ? (
+        user ? (
           view === 'dashboard' ? (
             <Dashboard
               profile={user.profile}
               savedJobs={user.savedJobs}
-              busy={busy}
-              write={write}
+              csrf={session.csrf}
+              capabilities={session.capabilities}
               navigate={navigate}
+              onSessionChange={onSessionChange}
               onExit={message => {
                 setEmail('');
                 go('masuk', message);
               }}
+              onError={reportError}
               onToggleSaved={onToggleSaved}
             />
           ) : (
             <ProfileForm
               initial={user.profile}
-              busy={busy}
-              cvEnabled={session.capabilities?.cv ?? false}
               csrf={session.csrf}
-              write={write}
               navigate={navigate}
-              onSaved={() => go('dashboard', 'Profil disimpan.')}
+              onSaved={next => {
+                onSessionChange(next);
+                go('dashboard', 'Profil berhasil disimpan.');
+              }}
+              onError={reportError}
             />
           )
         ) : (
           <div className="tg-account-work">
-            <p>{user ? 'Verifikasi email untuk membuka profil.' : 'Masuk terlebih dahulu untuk membuka profil.'}</p>
-            <AccountLink to={user ? '/verifikasi' : '/masuk'} navigate={navigate}>
-              {user ? 'Verifikasi email' : 'Masuk ke akun'}
+            <p>Masuk terlebih dahulu untuk membuka halaman ini.</p>
+            <AccountLink to="/masuk" navigate={navigate}>
+              Masuk ke akun
             </AccountLink>
           </div>
         )
       ) : (
         <div className="tg-account-auth-single">
           <div className="tg-account-work">
-            {user?.verified && (view === 'masuk' || view === 'daftar' || view === 'verifikasi') ? (
+            {user ? (
               <>
-                <p>Anda sudah masuk.</p>
+                <p>Kamu sudah masuk ke akun.</p>
                 <AccountLink to={`/${accountHome(session)}`} navigate={navigate}>
                   Lanjut ke akun
-                </AccountLink>
-              </>
-            ) : view === 'verifikasi' && !user ? (
-              <>
-                <p>Masuk dengan akun yang didaftarkan sebelum memasukkan kode verifikasi.</p>
-                <AccountLink to="/masuk" navigate={navigate}>
-                  Masuk untuk verifikasi
                 </AccountLink>
               </>
             ) : (
               <AuthForm
                 key={view}
                 view={view}
-                email={view === 'verifikasi' ? user?.email ?? email : email || user?.email || ''}
-                busy={busy}
-                write={write}
-                onDone={afterAuth}
+                email={email}
+                csrf={session.csrf}
+                onDone={(next, inputEmail) => {
+                  setEmail(next.user?.email ?? inputEmail);
+                  onSessionChange(next);
+                  go(accountHome(next));
+                }}
+                onError={reportError}
                 navigate={navigate}
               />
             )}
