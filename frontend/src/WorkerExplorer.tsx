@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { buildWorkerUrl, type RegionType, type WorkerIndicator } from './data/constants';
+import { useScrollRevealSections } from './motion/useMotion';
 import {
   formatComparisonDiff,
   indicators,
@@ -545,6 +546,7 @@ function WorkerMap({
   onSearch?: PreviewProps['onSearch'];
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const explorerRef = useRef<HTMLElement>(null);
   const titleId = useId();
   const [request, setRequest] = useState<{ indicator: Indicator }>({ indicator: indicatorProp });
   const [loaded, setLoaded] = useState<{ request: { indicator: Indicator }; state: LoadState }>();
@@ -582,6 +584,14 @@ function WorkerMap({
   const snapshot = state?.status === 'ready' ? state.snapshot : null;
   const activeIndicator = indicators[request.indicator];
 
+  useScrollRevealSections(
+    explorerRef,
+    !mode && snapshot
+      ? '.tg-worker-figure, .tg-worker-reading, .tg-worker-compare, .tg-worker-ranking, .tg-worker-source-details'
+      : '',
+    snapshot ? `${request.indicator}:${snapshot.period}:${activeCompareId}` : '',
+  );
+
   function commit(patch: {
     indicator?: Indicator;
     selected?: string;
@@ -612,7 +622,11 @@ function WorkerMap({
   const Heading = mode ? 'h3' : 'h2';
 
   return (
-    <section className={`tg-worker-explorer${mode ? ` tg-worker-preview tg-worker-preview--${mode}` : ''}`} aria-labelledby={titleId}>
+    <section
+      ref={explorerRef}
+      className={`tg-worker-explorer${mode ? ` tg-worker-preview tg-worker-preview--${mode}` : ''}`}
+      aria-labelledby={titleId}
+    >
       <Heading id={titleId} tabIndex={-1} ref={heading}>
         {mode ? 'Peta Pengangguran Terbuka (TPT) Jawa Barat' : snapshot?.title ?? activeIndicator.title}
       </Heading>

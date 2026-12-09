@@ -37,7 +37,7 @@ export default function PublicApp() {
   const mountedRef = useRef(true);
   const handledOAuthCode = useRef<string | null>(null);
 
-  useLenisScroll(route.kind === 'landing' || route.kind === 'portal');
+  useLenisScroll(true);
 
   function navigate(url: string) {
     location.hash = url.replace(/^#/, '');

@@ -191,7 +191,12 @@ export default function Landing({
   const dismissedIdsRef = useRef<Set<string>>(new Set());
   const refreshTimerRef = useRef<number | null>(null);
 
-  useLandingChoreography(rootRef);
+  const recsLayoutKey = `${recsLoaded ? 'ready' : 'loading'}:${(recsData?.jobs ?? [])
+    .slice(0, 6)
+    .map(job => job.id)
+    .join(',')}`;
+
+  useLandingChoreography(rootRef, recsLayoutKey);
 
   useEffect(() => {
     const controller = new AbortController();

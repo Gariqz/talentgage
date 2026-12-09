@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { WorkerMapPreview } from '../WorkerExplorer';
 import { fetchRecommendations, type RecommendationResponse } from '../analytics/tracker';
 import { KARIRHUB_URL, REGION_NAMES, buildJobsUrl, rupiah } from '../data/constants';
 import { fetchJobDetail, fetchJobs, type EnrichedJob } from '../portal/catalog';
+import { useScrollRevealSections } from '../motion/useMotion';
 import AiSettings from './AiSettings';
 import { AccountLink, validatePassword } from './AuthForm';
 import { ProfileSummary, Recommendations } from './ProfileForm';
@@ -44,6 +45,13 @@ export default function Dashboard({
   const [recs, setRecs] = useState<RecommendationResponse | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const dashRef = useRef<HTMLDivElement>(null);
+
+  useScrollRevealSections(
+    dashRef,
+    'section',
+    `${savedJobs.length}:${recs?.jobs.length ?? 0}:${Boolean(profile)}`,
+  );
 
   const activeMapRegion =
     profile?.regions.length && profile.regions.includes(mapRegion)
@@ -147,7 +155,7 @@ export default function Dashboard({
         </button>
       </div>
 
-      <div className="tg-account-grid tg-account-dash-grid">
+      <div ref={dashRef} className="tg-account-grid tg-account-dash-grid">
         <section className="tg-account-saved" aria-labelledby="tg-account-saved-heading">
           <h2 id="tg-account-saved-heading">Lowongan tersimpan</h2>
           {!savedJobs.length ? (

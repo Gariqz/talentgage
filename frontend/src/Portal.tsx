@@ -50,7 +50,7 @@ import {
   type SearchSuggestResponse,
   type SuggestedChip,
 } from './analytics/tracker';
-import { useStaggerReveal } from './motion/useMotion';
+import { useScrollRevealSections, useStaggerReveal } from './motion/useMotion';
 import './portal.css';
 
 export type PortalProps = {
@@ -453,6 +453,13 @@ function JobDetail({
   const [copiedLetter, setCopiedLetter] = useState(false);
 
   const trackedJobIdRef = useRef<string | null>(null);
+  const detailRef = useRef<HTMLElement>(null);
+
+  useScrollRevealSections(
+    detailRef,
+    '.tg-facts, .tg-trend-card, .tg-ai-match-panel, .tg-description',
+    detail?.job.id ?? '',
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -561,7 +568,7 @@ function JobDetail({
   const isSaved = savedSet.has(job.id);
 
   return (
-    <article className="tg-detail tg-arrive">
+    <article ref={detailRef} className="tg-detail tg-arrive">
       <PortalLink className="tg-inline-link" to={backTo} navigate={navigate}>
         <Arrow direction="left" /> Kembali ke lowongan
       </PortalLink>
@@ -1736,6 +1743,13 @@ function CompanyDetail({
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const jobsRef = useRef<HTMLUListElement>(null);
+  const detailRef = useRef<HTMLElement>(null);
+
+  useScrollRevealSections(
+    detailRef,
+    '.tg-company-desc, .tg-company-jobs',
+    detail?.company.id ?? '',
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1795,7 +1809,7 @@ function CompanyDetail({
   const { company, jobs } = detail;
 
   return (
-    <article className="tg-detail tg-arrive">
+    <article ref={detailRef} className="tg-detail tg-arrive">
       <PortalLink className="tg-inline-link" to={backTo} navigate={navigate}>
         <Arrow direction="left" /> Kembali ke perusahaan
       </PortalLink>
