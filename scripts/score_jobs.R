@@ -1,6 +1,6 @@
 # CLI entrypoint: reads JSON on stdin and writes calibrated job trends and chances to stdout.
-# Single mode: { root?, job: { applicantTotal, quota, regionId }, fitScore, majorMatch, dailyEvents? }
-# Batch mode:  { root?, jobs: [ { id?, job: { ... }, fitScore, majorMatch, dailyEvents? } ] }
+# Single mode: { root?, job: { id?, companyId?, applicantTotal, quota, regionId, education?, daysAgo? }, fitScore, majorMatch, gender?, age?, userEducation?, domicileRegion?, dailyEvents? }
+# Batch mode:  { root?, gender?, age?, userEducation?, domicileRegion?, jobs: [ { id?, companyId?, job: { ... }, fitScore, majorMatch, dailyEvents? } ] }
 
 resolve_repo_root <- function(explicit_root = NULL) {
   if (!is.null(explicit_root) && is.character(explicit_root) && length(explicit_root) == 1L && nzchar(explicit_root)) {
@@ -24,15 +24,25 @@ first_present <- function(lst, keys, default = NULL) {
   default
 }
 
-score_single_item <- function(item, context) {
+score_single_item <- function(item, context, defaults = list()) {
   job <- if (!is.null(item$job) && is.list(item$job)) item$job else item
   applicant_total <- first_present(job, c("applicantTotal", "applicant_total", "applicantCount"), 0)
   quota <- first_present(job, c("quota"), 1)
   region_id <- first_present(job, c("regionId", "region_id"), NULL)
+  job_education <- first_present(job, c("education", "jobEducation", "job_education"), first_present(item, c("jobEducation", "job_education"), ""))
+  days_open <- first_present(job, c("daysAgo", "daysOpen", "days_open"), first_present(item, c("daysOpen", "days_open"), 14L))
 
   fit_score <- first_present(item, c("fitScore", "fit_score"), 50)
   major_match <- first_present(item, c("majorMatch", "major_match"), FALSE)
   daily_events <- first_present(item, c("dailyEvents", "daily_events"), numeric())
+  gender <- first_present(item, c("gender"), first_present(defaults, c("gender"), ""))
+  age <- first_present(item, c("age"), first_present(defaults, c("age"), NA_integer_))
+  user_education <- first_present(item, c("userEducation", "user_education"), first_present(defaults, c("userEducation", "user_education"), ""))
+  domicile_region <- first_present(
+    item,
+    c("domicileRegion", "domicile_region", "domicileRegionId", "domicile_region_id"),
+    first_present(defaults, c("domicileRegion", "domicile_region", "domicileRegionId", "domicile_region_id"), "")
+  )
 
   region_tpt <- tg_region_tpt(context, region_id, default_tpt = 6.67)
   trends <- tg_compute_trends(
@@ -42,11 +52,19 @@ score_single_item <- function(item, context) {
     region_tpt = region_tpt
   )
   chance <- tg_estimate_chance(
-    fit_score = fit_score,
-    applicant_total = applicant_total,
+    region_id = region_id,
     quota = quota,
-    region_tpt = region_tpt,
-    major_match = major_match
+    applicant_count = applicant_total,
+    fit_score = fit_score,
+    major_match = major_match,
+    days_open = days_open,
+    ctx = context,
+    gender = gender,
+    age = age,
+    user_education = user_education,
+    job_education = job_education,
+    domicile_region = domicile_region,
+    region_tpt = region_tpt
   )
 
   out <- list(
@@ -55,9 +73,17 @@ score_single_item <- function(item, context) {
     acceptanceChance = chance$acceptanceChance,
     competitionLevel = chance$competitionLevel
   )
-  item_id <- first_present(item, c("id"), first_present(job, c("id"), NULL))
+  item_id <- first_present(item, c("id", "jobId", "job_id"), first_present(job, c("id", "jobId", "job_id"), NULL))
+  company_id <- first_present(item, c("companyId", "company_id"), first_present(job, c("companyId", "company_id"), NULL))
+  prefix <- list()
   if (!is.null(item_id) && nzchar(as.character(item_id))) {
-    out <- c(list(id = as.character(item_id)), out)
+    prefix$id <- as.character(item_id)
+  }
+  if (!is.null(company_id) && nzchar(as.character(company_id))) {
+    prefix$companyId <- as.character(company_id)
+  }
+  if (length(prefix) > 0L) {
+    out <- c(prefix, out)
   }
   out
 }
@@ -75,7 +101,7 @@ main <- function() {
   context <- tg_load_region_context(root)
 
   result <- if (!is.null(payload$jobs) && is.list(payload$jobs)) {
-    list(results = lapply(payload$jobs, function(item) score_single_item(item, context)))
+    list(results = lapply(payload$jobs, function(item) score_single_item(item, context, defaults = payload)))
   } else {
     score_single_item(payload, context)
   }
