@@ -2,6 +2,11 @@
 
 Portal pencarian kerja dan eksplorasi data tenaga kerja Jawa Barat berbasis React + TypeScript, server lokal Rust (`axum` + SQLite WAL), dan mesin statistik R.
 
+## Demo Live
+
+- **Tautan Demo Publik:** https://fisher-tail-volunteers-quebec.trycloudflare.com
+- **Jalankan Tunnel Sendiri (1 Perintah):** jalankan `npm run demo:public` untuk menyalakan server lokal dan membuat tautan HTTPS publik Cloudflare Quick Tunnel kapan saja.
+
 ## Isi Aplikasi & Fitur Utama
 
 - **Beranda Adaptif (`#/`)**: gulir halus dengan Lenis + GSAP ScrollTrigger (pada perangkat pointer presisi dengan hormat terhadap `prefers-reduced-motion`), kotak pencarian dengan saran otomatis, pil filter cepat, bagian **Rekomendasi Untukmu** yang belajar dari riwayat pencarian dan interaksi pengguna, pratinjau peta TPT Jawa Barat, serta maskot Gagi untuk pintasan cepat.
