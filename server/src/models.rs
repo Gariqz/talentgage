@@ -71,6 +71,32 @@ pub struct Capabilities {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SubscriptionSummary {
+    pub plan_id: String,
+    pub plan_name: String,
+    pub billing_cycle: String,
+    pub status: String,
+    pub is_pro: bool,
+    pub started_at: Option<String>,
+    pub expires_at: Option<String>,
+}
+
+impl Default for SubscriptionSummary {
+    fn default() -> Self {
+        Self {
+            plan_id: "free".to_string(),
+            plan_name: "Gratis".to_string(),
+            billing_cycle: "monthly".to_string(),
+            status: "active".to_string(),
+            is_pro: false,
+            started_at: None,
+            expires_at: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AuthUser {
     pub id: String,
     pub email: String,
@@ -79,6 +105,7 @@ pub struct AuthUser {
     pub profile: Option<FullProfile>,
     pub saved_jobs: Vec<String>,
     pub ai_connection: Option<AiConnectionSummary>,
+    pub subscription: SubscriptionSummary,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -332,6 +359,76 @@ pub struct AiCvResponse {
     pub extracted_skills: Vec<String>,
     pub provider: String,
     pub model: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubscriptionPlanInfo {
+    pub id: String,
+    pub name: String,
+    pub tagline: String,
+    pub monthly_price: u64,
+    pub yearly_price: u64,
+    pub yearly_monthly_equivalent: u64,
+    pub highlighted: bool,
+    pub badge: String,
+    pub features: Vec<String>,
+    pub excluded: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaymentMethodInfo {
+    pub id: String,
+    pub category: String,
+    pub label: String,
+    pub subtitle: String,
+    pub admin_fee: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaymentOrderSummary {
+    pub id: String,
+    pub plan_id: String,
+    pub plan_name: String,
+    pub billing_cycle: String,
+    pub payment_method: String,
+    pub payment_label: String,
+    pub subtotal: u64,
+    pub tax_ppn: u64,
+    pub admin_fee: u64,
+    pub total_amount: u64,
+    pub va_or_code: String,
+    pub qr_payload: String,
+    pub status: String,
+    pub created_at: String,
+    pub expires_at: String,
+    pub paid_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatRecommendedJob {
+    pub id: String,
+    pub title: String,
+    pub company_name: String,
+    pub company_logo_url: String,
+    pub city: String,
+    pub acceptance_chance: u8,
+    pub fit_score: u8,
+    pub work_mode: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatMessageRecord {
+    pub id: String,
+    pub role: String,
+    pub content: String,
+    pub recommended_jobs: Vec<ChatRecommendedJob>,
+    pub pinned: bool,
+    pub created_at: String,
 }
 
 #[derive(Clone)]

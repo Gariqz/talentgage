@@ -11,9 +11,10 @@ use std::os::unix::fs::PermissionsExt;
 
 use crate::crypto::random_hex;
 use crate::models::{
-    AffinityEntry, AiConnectionRecord, CompanyRecord, CompanySocials, FullProfile,
-    JobDailyActivity, JobRecord, JobsQuery, LogoCacheEntry, PkceStateRecord, SessionRecord,
-    SyncRunRecord, UserEventInput, UserRecord,
+    AffinityEntry, AiConnectionRecord, ChatMessageRecord, ChatRecommendedJob, CompanyRecord,
+    CompanySocials, FullProfile, JobDailyActivity, JobRecord, JobsQuery, LogoCacheEntry,
+    PaymentOrderSummary, PkceStateRecord, SessionRecord, SubscriptionSummary, SyncRunRecord,
+    UserEventInput, UserRecord,
 };
 
 pub struct Database {
@@ -218,13 +219,58 @@ impl Database {
                     fetched_at INTEGER NOT NULL
                 );
 
+                CREATE TABLE IF NOT EXISTS subscriptions (
+                    user_id TEXT PRIMARY KEY,
+                    plan_id TEXT NOT NULL,
+                    billing_cycle TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    started_at TEXT NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+                );
+
+                CREATE TABLE IF NOT EXISTS payment_orders (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    plan_id TEXT NOT NULL,
+                    plan_name TEXT NOT NULL,
+                    billing_cycle TEXT NOT NULL,
+                    payment_method TEXT NOT NULL,
+                    payment_label TEXT NOT NULL,
+                    subtotal INTEGER NOT NULL,
+                    tax_ppn INTEGER NOT NULL,
+                    admin_fee INTEGER NOT NULL,
+                    total_amount INTEGER NOT NULL,
+                    va_or_code TEXT NOT NULL,
+                    qr_payload TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    paid_at TEXT,
+                    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+                );
+
+                CREATE TABLE IF NOT EXISTS ai_chat_messages (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    role TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    recommended_jobs_json TEXT NOT NULL DEFAULT '[]',
+                    pinned INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_jobs_company ON jobs(company_id);
                 CREATE INDEX IF NOT EXISTS idx_jobs_region ON jobs(region_id);
                 CREATE INDEX IF NOT EXISTS idx_jobs_posted ON jobs(posted_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
                 CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
                 CREATE INDEX IF NOT EXISTS idx_events_actor ON user_events(actor_id, created_at DESC);
-                CREATE INDEX IF NOT EXISTS idx_affinity_actor ON user_affinity(actor_id, dimension);",
+                CREATE INDEX IF NOT EXISTS idx_affinity_actor ON user_affinity(actor_id, dimension);
+                CREATE INDEX IF NOT EXISTS idx_ai_chat_user_created ON ai_chat_messages(user_id, created_at);
+                CREATE INDEX IF NOT EXISTS idx_payment_orders_user_created ON payment_orders(user_id, created_at DESC);",
             )?;
 
             let mut existing_cols = std::collections::HashSet::new();
@@ -818,6 +864,12 @@ impl Database {
             tx.execute("DELETE FROM sessions WHERE user_id = ?1", params![user_id])?;
             tx.execute("DELETE FROM profiles WHERE user_id = ?1", params![user_id])?;
             tx.execute("DELETE FROM saved_jobs WHERE user_id = ?1", params![user_id])?;
+            tx.execute("DELETE FROM subscriptions WHERE user_id = ?1", params![user_id])?;
+            tx.execute("DELETE FROM payment_orders WHERE user_id = ?1", params![user_id])?;
+            tx.execute(
+                "DELETE FROM ai_chat_messages WHERE user_id = ?1",
+                params![user_id],
+            )?;
             tx.execute(
                 "DELETE FROM ai_connections WHERE owner_key = ?1",
                 params![owner_key],
@@ -1495,6 +1547,379 @@ impl Database {
             Ok(())
         })
     }
+
+    pub fn get_subscription(&self, user_id: &str) -> Result<SubscriptionSummary, String> {
+        let row = self.with_conn(|conn| {
+            conn.query_row(
+                "SELECT plan_id, billing_cycle, status, started_at, expires_at
+                 FROM subscriptions WHERE user_id = ?1",
+                params![user_id],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                        row.get::<_, String>(3)?,
+                        row.get::<_, String>(4)?,
+                    ))
+                },
+            )
+            .optional()
+        })?;
+
+        let Some((plan_id, billing_cycle, status, started_at, expires_at)) = row else {
+            return Ok(SubscriptionSummary::default());
+        };
+
+        if plan_id == "free" || status != "active" {
+            return Ok(SubscriptionSummary::default());
+        }
+
+        let is_unexpired = chrono::DateTime::parse_from_rfc3339(&expires_at)
+            .map(|dt| dt.with_timezone(&Utc) > Utc::now())
+            .unwrap_or(false);
+        if !is_unexpired {
+            return Ok(SubscriptionSummary::default());
+        }
+
+        let is_pro = plan_id == "pro_karier" || plan_id == "pro_max";
+        if !is_pro {
+            return Ok(SubscriptionSummary::default());
+        }
+
+        Ok(SubscriptionSummary {
+            plan_name: subscription_plan_name(&plan_id).to_string(),
+            plan_id,
+            billing_cycle,
+            status,
+            is_pro,
+            started_at: Some(started_at),
+            expires_at: Some(expires_at),
+        })
+    }
+
+    pub fn upsert_subscription(
+        &self,
+        user_id: &str,
+        plan_id: &str,
+        plan_name: &str,
+        billing_cycle: &str,
+        status: &str,
+        started_at: &str,
+        expires_at: &str,
+    ) -> Result<SubscriptionSummary, String> {
+        let now = Utc::now().to_rfc3339();
+        self.with_conn(|conn| {
+            conn.execute(
+                "INSERT INTO subscriptions (
+                    user_id, plan_id, billing_cycle, status, started_at, expires_at, updated_at
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                 ON CONFLICT(user_id) DO UPDATE SET
+                    plan_id = excluded.plan_id,
+                    billing_cycle = excluded.billing_cycle,
+                    status = excluded.status,
+                    started_at = excluded.started_at,
+                    expires_at = excluded.expires_at,
+                    updated_at = excluded.updated_at",
+                params![
+                    user_id,
+                    plan_id,
+                    billing_cycle,
+                    status,
+                    started_at,
+                    expires_at,
+                    now
+                ],
+            )?;
+            Ok(())
+        })?;
+
+        let is_pro = (plan_id == "pro_karier" || plan_id == "pro_max") && status == "active";
+        if !is_pro {
+            return Ok(SubscriptionSummary::default());
+        }
+
+        let resolved_name = match plan_id {
+            "free" | "pro_karier" | "pro_max" => subscription_plan_name(plan_id).to_string(),
+            _ if !plan_name.trim().is_empty() => plan_name.trim().to_string(),
+            _ => subscription_plan_name(plan_id).to_string(),
+        };
+
+        Ok(SubscriptionSummary {
+            plan_id: plan_id.to_string(),
+            plan_name: resolved_name,
+            billing_cycle: billing_cycle.to_string(),
+            status: status.to_string(),
+            is_pro: true,
+            started_at: Some(started_at.to_string()),
+            expires_at: Some(expires_at.to_string()),
+        })
+    }
+
+    pub fn create_payment_order(
+        &self,
+        user_id: &str,
+        order: &PaymentOrderSummary,
+    ) -> Result<(), String> {
+        self.with_conn(|conn| {
+            conn.execute(
+                "INSERT INTO payment_orders (
+                    id, user_id, plan_id, plan_name, billing_cycle,
+                    payment_method, payment_label, subtotal, tax_ppn, admin_fee,
+                    total_amount, va_or_code, qr_payload, status, created_at, expires_at, paid_at
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
+                params![
+                    order.id,
+                    user_id,
+                    order.plan_id,
+                    order.plan_name,
+                    order.billing_cycle,
+                    order.payment_method,
+                    order.payment_label,
+                    order.subtotal as i64,
+                    order.tax_ppn as i64,
+                    order.admin_fee as i64,
+                    order.total_amount as i64,
+                    order.va_or_code,
+                    order.qr_payload,
+                    order.status,
+                    order.created_at,
+                    order.expires_at,
+                    order.paid_at,
+                ],
+            )?;
+            Ok(())
+        })
+    }
+
+    pub fn get_payment_order(
+        &self,
+        order_id: &str,
+        user_id: &str,
+    ) -> Result<Option<PaymentOrderSummary>, String> {
+        self.with_conn(|conn| {
+            conn.query_row(
+                "SELECT id, plan_id, plan_name, billing_cycle, payment_method, payment_label,
+                        subtotal, tax_ppn, admin_fee, total_amount, va_or_code, qr_payload,
+                        status, created_at, expires_at, paid_at
+                 FROM payment_orders
+                 WHERE id = ?1 AND user_id = ?2",
+                params![order_id, user_id],
+                payment_order_from_row,
+            )
+            .optional()
+        })
+    }
+
+    pub fn mark_payment_order_paid(
+        &self,
+        order_id: &str,
+        user_id: &str,
+        paid_at: &str,
+    ) -> Result<Option<PaymentOrderSummary>, String> {
+        self.with_conn(|conn| {
+            let changed = conn.execute(
+                "UPDATE payment_orders
+                 SET status = 'paid', paid_at = COALESCE(paid_at, ?1)
+                 WHERE id = ?2 AND user_id = ?3",
+                params![paid_at, order_id, user_id],
+            )?;
+            if changed == 0 {
+                return Ok(None);
+            }
+            conn.query_row(
+                "SELECT id, plan_id, plan_name, billing_cycle, payment_method, payment_label,
+                        subtotal, tax_ppn, admin_fee, total_amount, va_or_code, qr_payload,
+                        status, created_at, expires_at, paid_at
+                 FROM payment_orders
+                 WHERE id = ?1 AND user_id = ?2",
+                params![order_id, user_id],
+                payment_order_from_row,
+            )
+            .optional()
+        })
+    }
+
+    pub fn list_payment_orders(
+        &self,
+        user_id: &str,
+        limit: usize,
+    ) -> Result<Vec<PaymentOrderSummary>, String> {
+        let cap = limit.clamp(1, 100) as i64;
+        self.with_conn(|conn| {
+            let mut stmt = conn.prepare(
+                "SELECT id, plan_id, plan_name, billing_cycle, payment_method, payment_label,
+                        subtotal, tax_ppn, admin_fee, total_amount, va_or_code, qr_payload,
+                        status, created_at, expires_at, paid_at
+                 FROM payment_orders
+                 WHERE user_id = ?1
+                 ORDER BY created_at DESC, rowid DESC
+                 LIMIT ?2",
+            )?;
+            let rows = stmt.query_map(params![user_id, cap], payment_order_from_row)?;
+            rows.collect::<Result<Vec<_>, _>>()
+        })
+    }
+
+    pub fn list_chat_messages(
+        &self,
+        user_id: &str,
+        limit: usize,
+    ) -> Result<Vec<ChatMessageRecord>, String> {
+        let cap = limit.clamp(1, 200) as i64;
+        self.with_conn(|conn| {
+            let mut stmt = conn.prepare(
+                "SELECT id, role, content, recommended_jobs_json, pinned, created_at
+                 FROM ai_chat_messages
+                 WHERE user_id = ?1
+                 ORDER BY created_at DESC, rowid DESC
+                 LIMIT ?2",
+            )?;
+            let mut rows = stmt
+                .query_map(params![user_id, cap], chat_message_from_row)?
+                .collect::<Result<Vec<_>, _>>()?;
+            rows.reverse();
+            Ok(rows)
+        })
+    }
+
+    pub fn insert_chat_message(
+        &self,
+        user_id: &str,
+        msg: &ChatMessageRecord,
+    ) -> Result<(), String> {
+        let jobs_json =
+            serde_json::to_string(&msg.recommended_jobs).unwrap_or_else(|_| "[]".to_string());
+        let pinned_int = if msg.pinned { 1i64 } else { 0i64 };
+        self.with_conn(|conn| {
+            let tx = conn.unchecked_transaction()?;
+            if msg.pinned {
+                tx.execute(
+                    "UPDATE ai_chat_messages SET pinned = 0 WHERE user_id = ?1",
+                    params![user_id],
+                )?;
+            }
+            tx.execute(
+                "INSERT INTO ai_chat_messages (
+                    id, user_id, role, content, recommended_jobs_json, pinned, created_at
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    msg.id,
+                    user_id,
+                    msg.role,
+                    msg.content,
+                    jobs_json,
+                    pinned_int,
+                    msg.created_at
+                ],
+            )?;
+            tx.commit()?;
+            Ok(())
+        })
+    }
+
+    pub fn set_chat_message_pinned(
+        &self,
+        user_id: &str,
+        message_id: &str,
+        pinned: bool,
+    ) -> Result<Option<ChatMessageRecord>, String> {
+        self.with_conn(|conn| {
+            let tx = conn.unchecked_transaction()?;
+            let exists: bool = tx
+                .query_row(
+                    "SELECT 1 FROM ai_chat_messages WHERE id = ?1 AND user_id = ?2",
+                    params![message_id, user_id],
+                    |_| Ok(true),
+                )
+                .optional()?
+                .unwrap_or(false);
+
+            if !exists {
+                return Ok(None);
+            }
+
+            if pinned {
+                tx.execute(
+                    "UPDATE ai_chat_messages SET pinned = 0 WHERE user_id = ?1",
+                    params![user_id],
+                )?;
+            }
+
+            let pinned_int = if pinned { 1i64 } else { 0i64 };
+            tx.execute(
+                "UPDATE ai_chat_messages SET pinned = ?1 WHERE id = ?2 AND user_id = ?3",
+                params![pinned_int, message_id, user_id],
+            )?;
+
+            let updated = tx
+                .query_row(
+                    "SELECT id, role, content, recommended_jobs_json, pinned, created_at
+                     FROM ai_chat_messages
+                     WHERE id = ?1 AND user_id = ?2",
+                    params![message_id, user_id],
+                    chat_message_from_row,
+                )
+                .optional()?;
+
+            tx.commit()?;
+            Ok(updated)
+        })
+    }
+
+    pub fn clear_chat_messages(&self, user_id: &str) -> Result<(), String> {
+        self.with_conn(|conn| {
+            conn.execute(
+                "DELETE FROM ai_chat_messages WHERE user_id = ?1",
+                params![user_id],
+            )?;
+            Ok(())
+        })
+    }
+}
+
+pub fn subscription_plan_name(plan_id: &str) -> &'static str {
+    match plan_id {
+        "pro_karier" => "Pro Karier",
+        "pro_max" => "Pro Max",
+        _ => "Gratis",
+    }
+}
+
+fn payment_order_from_row(row: &Row<'_>) -> Result<PaymentOrderSummary, rusqlite::Error> {
+    Ok(PaymentOrderSummary {
+        id: row.get(0)?,
+        plan_id: row.get(1)?,
+        plan_name: row.get(2)?,
+        billing_cycle: row.get(3)?,
+        payment_method: row.get(4)?,
+        payment_label: row.get(5)?,
+        subtotal: row.get::<_, i64>(6)?.max(0) as u64,
+        tax_ppn: row.get::<_, i64>(7)?.max(0) as u64,
+        admin_fee: row.get::<_, i64>(8)?.max(0) as u64,
+        total_amount: row.get::<_, i64>(9)?.max(0) as u64,
+        va_or_code: row.get(10)?,
+        qr_payload: row.get(11)?,
+        status: row.get(12)?,
+        created_at: row.get(13)?,
+        expires_at: row.get(14)?,
+        paid_at: row.get(15)?,
+    })
+}
+
+fn chat_message_from_row(row: &Row<'_>) -> Result<ChatMessageRecord, rusqlite::Error> {
+    let jobs_raw: String = row.get(3)?;
+    let recommended_jobs: Vec<ChatRecommendedJob> =
+        serde_json::from_str(&jobs_raw).unwrap_or_default();
+    let pinned_int: i64 = row.get(4)?;
+    Ok(ChatMessageRecord {
+        id: row.get(0)?,
+        role: row.get(1)?,
+        content: row.get(2)?,
+        recommended_jobs,
+        pinned: pinned_int != 0,
+        created_at: row.get(5)?,
+    })
 }
 
 fn user_from_row(row: &Row<'_>) -> Result<UserRecord, rusqlite::Error> {

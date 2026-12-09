@@ -266,6 +266,8 @@ pub fn build_session_response(
                         auth_mode: c.auth_mode,
                     });
 
+                let subscription = db.get_subscription(&user.id).unwrap_or_default();
+
                 Some(AuthUser {
                     id: user.id,
                     email: user.email,
@@ -274,6 +276,7 @@ pub fn build_session_response(
                     profile,
                     saved_jobs,
                     ai_connection,
+                    subscription,
                 })
             }
             None => None,
