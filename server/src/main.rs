@@ -67,7 +67,12 @@ fn resolve_data_dir(root: &Path) -> PathBuf {
     if let Ok(raw) = std::env::var("TALENTGAGE_DATA_DIR") {
         let trimmed = raw.trim();
         if !trimmed.is_empty() {
-            return PathBuf::from(trimmed);
+            let candidate = PathBuf::from(trimmed);
+            return if candidate.is_absolute() {
+                candidate
+            } else {
+                root.join(candidate)
+            };
         }
     }
     root.join(".talentgage-data")

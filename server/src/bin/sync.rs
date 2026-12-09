@@ -11,26 +11,52 @@ mod sources;
 #[path = "../sync.rs"]
 mod sync;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use db::Database;
 
-fn resolve_repo_root() -> PathBuf {
-    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    let marker = "data/portal/real_companies_jabar.json";
-    if cwd.join(marker).exists() {
-        return cwd;
-    }
-    if let Some(parent) = cwd.parent() {
-        if parent.join(marker).exists() {
-            return parent.to_path_buf();
-        }
-    }
-    cwd
+fn looks_like_repo_root(dir: &Path) -> bool {
+    dir.join("data/portal/real_companies_jabar.json").is_file()
 }
 
-fn resolve_data_dir(root: &std::path::Path) -> PathBuf {
+fn resolve_repo_root() -> PathBuf {
+    if let Ok(env_root) = std::env::var("TALENTGAGE_ROOT") {
+        let candidate = PathBuf::from(env_root.trim());
+        if looks_like_repo_root(&candidate) {
+            return candidate;
+        }
+    }
+
+    if let Ok(cwd) = std::env::current_dir() {
+        for ancestor in cwd.ancestors() {
+            if looks_like_repo_root(ancestor) {
+                return ancestor.to_path_buf();
+            }
+        }
+    }
+
+    if let Ok(exe) = std::env::current_exe() {
+        for ancestor in exe.ancestors() {
+            if looks_like_repo_root(ancestor) {
+                return ancestor.to_path_buf();
+            }
+        }
+    }
+
+    let manifest_parent = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .map(Path::to_path_buf);
+    if let Some(parent) = manifest_parent {
+        if looks_like_repo_root(&parent) {
+            return parent;
+        }
+    }
+
+    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+}
+
+fn resolve_data_dir(root: &Path) -> PathBuf {
     if let Ok(raw) = std::env::var("TALENTGAGE_DATA_DIR") {
         let trimmed = raw.trim();
         if !trimmed.is_empty() {
@@ -42,7 +68,7 @@ fn resolve_data_dir(root: &std::path::Path) -> PathBuf {
             };
         }
     }
-    root.join("data/cache")
+    root.join(".talentgage-data")
 }
 
 #[tokio::main]
