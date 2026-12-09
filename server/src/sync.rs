@@ -53,6 +53,16 @@ struct BaselineCompany {
     #[serde(default)]
     socials: CompanySocials,
     ats: Option<BaselineAts>,
+    #[serde(default)]
+    address: String,
+    #[serde(default)]
+    email: String,
+    #[serde(default)]
+    phone: String,
+    #[serde(default)]
+    company_size: String,
+    #[serde(default)]
+    industry: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -295,6 +305,11 @@ fn load_baseline_portal(root: &Path) -> Result<(Vec<CompanyRecord>, Vec<JobRecor
                 socials: c.socials,
                 ats_platforms,
                 updated_at: now_iso.clone(),
+                address: c.address,
+                email: c.email,
+                phone: c.phone,
+                company_size: c.company_size,
+                industry: c.industry,
             }
         })
         .collect();
@@ -359,6 +374,23 @@ fn merge_companies(
                 }
                 if existing.career_url.trim().is_empty() && !incoming.career_url.trim().is_empty() {
                     existing.career_url = incoming.career_url;
+                }
+                if existing.address.trim().is_empty() && !incoming.address.trim().is_empty() {
+                    existing.address = incoming.address;
+                }
+                if existing.email.trim().is_empty() && !incoming.email.trim().is_empty() {
+                    existing.email = incoming.email;
+                }
+                if existing.phone.trim().is_empty() && !incoming.phone.trim().is_empty() {
+                    existing.phone = incoming.phone;
+                }
+                if existing.company_size.trim().is_empty()
+                    && !incoming.company_size.trim().is_empty()
+                {
+                    existing.company_size = incoming.company_size;
+                }
+                if existing.industry.trim().is_empty() && !incoming.industry.trim().is_empty() {
+                    existing.industry = incoming.industry;
                 }
                 for plat in incoming.ats_platforms {
                     if !plat.is_empty() && !existing.ats_platforms.contains(&plat) {

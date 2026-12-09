@@ -27,6 +27,11 @@ pub struct FullProfile {
     pub portfolio_url: String,
     pub bio: String,
     pub salary: Option<u64>,
+    pub age: Option<u8>,
+    pub gender: String,
+    pub domicile_region: String,
+    pub phone: String,
+    pub cv_text: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -108,6 +113,18 @@ pub struct EnrichedCompany {
     pub career_url: String,
     pub socials: CompanySocials,
     pub job_count: i64,
+    pub address: String,
+    pub email: String,
+    pub phone: String,
+    pub company_size: String,
+    pub industry: String,
+    pub applicant_total: u32,
+    pub total_quota: u32,
+    pub estimated_acceptance_rate: f64,
+    pub acceptance_chance: u8,
+    pub competition_level: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trends: Option<TrendsData>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -200,6 +217,9 @@ pub struct JobsQuery {
     pub sort: Option<String>,
     pub page: Option<usize>,
     pub limit: Option<usize>,
+    pub age: Option<u8>,
+    pub gender: Option<String>,
+    pub education_mode: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -227,6 +247,7 @@ pub struct CompanyDetailResponse {
     pub company: EnrichedCompany,
     pub jobs: Vec<EnrichedJob>,
     pub ats_platforms: Vec<String>,
+    pub trends: TrendsData,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -383,6 +404,16 @@ pub struct CompanyRecord {
     pub socials: CompanySocials,
     pub ats_platforms: Vec<String>,
     pub updated_at: String,
+    #[serde(default)]
+    pub address: String,
+    #[serde(default)]
+    pub email: String,
+    #[serde(default)]
+    pub phone: String,
+    #[serde(default)]
+    pub company_size: String,
+    #[serde(default)]
+    pub industry: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

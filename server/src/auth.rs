@@ -320,9 +320,9 @@ fn validate_password(raw: &str) -> Result<String, ApiError> {
         return Err(ApiError::bad_request("Kata sandi wajib diisi."));
     }
     let byte_len = raw.len();
-    if byte_len < 12 || byte_len > 72 {
+    if byte_len < 8 || byte_len > 72 {
         return Err(ApiError::bad_request(
-            "Kata sandi harus terdiri dari 12 hingga 72 karakter.",
+            "Kata sandi harus terdiri dari 8 hingga 72 karakter.",
         ));
     }
     Ok(raw.to_string())
@@ -391,6 +391,59 @@ fn clean_list_field(
     Ok(out)
 }
 
+fn is_valid_west_java_region(code: &str) -> bool {
+    matches!(
+        code,
+        "3201"
+            | "3202"
+            | "3203"
+            | "3204"
+            | "3205"
+            | "3206"
+            | "3207"
+            | "3208"
+            | "3209"
+            | "3210"
+            | "3211"
+            | "3212"
+            | "3213"
+            | "3214"
+            | "3215"
+            | "3216"
+            | "3217"
+            | "3218"
+            | "3271"
+            | "3272"
+            | "3273"
+            | "3274"
+            | "3275"
+            | "3276"
+            | "3277"
+            | "3278"
+            | "3279"
+    )
+}
+
+fn clean_cv_text(raw: &str, max_chars: usize) -> Result<String, ApiError> {
+    let normalized = raw.replace("\r\n", "\n").replace('\r', "\n");
+    let trimmed = normalized.trim();
+    if trimmed
+        .chars()
+        .any(|c| c.is_control() && c != '\n' && c != '\t')
+    {
+        return Err(ApiError::bad_request(
+            "Isian teks CV mengandung karakter yang tidak didukung.",
+        ));
+    }
+    if trimmed.chars().count() > max_chars {
+        return Err(ApiError::bad_request(format!(
+            "Isian teks CV melebihi batas {} karakter.",
+            max_chars
+        )));
+    }
+    Ok(trimmed.to_string())
+}
+
 fn sanitize_profile(input: FullProfile) -> Result<FullProfile, ApiError> {
     if let Some(sal) = input.salary {
         if sal > 1_000_000_000 {
@@ -398,6 +451,33 @@ fn sanitize_profile(input: FullProfile) -> Result<FullProfile, ApiError> {
                 "Target gaji tidak valid. Periksa kembali nominalnya.",
             ));
         }
+    }
+    if let Some(age) = input.age {
+        if !(15..=70).contains(&age) {
+            return Err(ApiError::bad_request(
+                "Usia harus berada di rentang 15 hingga 70 tahun.",
+            ));
+        }
+    }
+    let gender = {
+        let cleaned = clean_text_field(&input.gender, 40, "jenis kelamin")?;
+        match cleaned.to_lowercase().as_str() {
+            "" => String::new(),
+            "laki-laki" => "Laki-laki".to_string(),
+            "perempuan" => "Perempuan".to_string(),
+            "memilih tidak menyebutkan" => "Memilih tidak menyebutkan".to_string(),
+            _ => {
+                return Err(ApiError::bad_request(
+                    "Pilihan jenis kelamin tidak valid.",
+                ))
+            }
+        }
+    };
+    let domicile_region = clean_text_field(&input.domicile_region, 16, "domisili")?;
+    if !domicile_region.is_empty() && !is_valid_west_java_region(&domicile_region) {
+        return Err(ApiError::bad_request(
+            "Kode wilayah domisili Jawa Barat tidak valid.",
+        ));
     }
     Ok(FullProfile {
         roles: clean_list_field(&input.roles, 10, 80, "minat peran")?,
@@ -421,6 +501,11 @@ fn sanitize_profile(input: FullProfile) -> Result<FullProfile, ApiError> {
         portfolio_url: clean_text_field(&input.portfolio_url, 250, "tautan portofolio")?,
         bio: clean_text_field(&input.bio, 1200, "ringkasan profil")?,
         salary: input.salary,
+        age: input.age,
+        gender,
+        domicile_region,
+        phone: clean_text_field(&input.phone, 32, "nomor kontak")?,
+        cv_text: clean_cv_text(&input.cv_text, 10_000)?,
     })
 }
 

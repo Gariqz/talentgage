@@ -129,6 +129,11 @@ impl Database {
                     logo_url TEXT NOT NULL DEFAULT '',
                     socials_json TEXT NOT NULL DEFAULT '{}',
                     ats_json TEXT NOT NULL DEFAULT '[]',
+                    address TEXT NOT NULL DEFAULT '',
+                    email TEXT NOT NULL DEFAULT '',
+                    phone TEXT NOT NULL DEFAULT '',
+                    company_size TEXT NOT NULL DEFAULT '',
+                    industry TEXT NOT NULL DEFAULT '',
                     updated_at TEXT NOT NULL
                 );
 
@@ -220,7 +225,31 @@ impl Database {
                 CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
                 CREATE INDEX IF NOT EXISTS idx_events_actor ON user_events(actor_id, created_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_affinity_actor ON user_affinity(actor_id, dimension);",
-            )
+            )?;
+
+            let mut existing_cols = std::collections::HashSet::new();
+            {
+                let mut stmt = conn.prepare("PRAGMA table_info(companies)")?;
+                let cols = stmt
+                    .query_map([], |row| row.get::<_, String>(1))?
+                    .collect::<Result<Vec<_>, _>>()?;
+                for col in cols {
+                    existing_cols.insert(col);
+                }
+            }
+            for col in ["address", "email", "phone", "company_size", "industry"] {
+                if !existing_cols.contains(col) {
+                    conn.execute(
+                        &format!(
+                            "ALTER TABLE companies ADD COLUMN {} TEXT NOT NULL DEFAULT ''",
+                            col
+                        ),
+                        [],
+                    )?;
+                }
+            }
+
+            Ok(())
         })
     }
 
@@ -234,8 +263,9 @@ impl Database {
             conn.execute(
                 "INSERT INTO companies (
                     id, name, city, region_id, sector, description,
-                    website_url, career_url, logo_url, socials_json, ats_json, updated_at
-                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+                    website_url, career_url, logo_url, socials_json, ats_json,
+                    address, email, phone, company_size, industry, updated_at
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
                  ON CONFLICT(id) DO UPDATE SET
                     name = excluded.name,
                     city = CASE WHEN excluded.city != '' THEN excluded.city ELSE companies.city END,
@@ -247,6 +277,11 @@ impl Database {
                     logo_url = CASE WHEN excluded.logo_url != '' THEN excluded.logo_url ELSE companies.logo_url END,
                     socials_json = CASE WHEN excluded.socials_json != '{}' THEN excluded.socials_json ELSE companies.socials_json END,
                     ats_json = CASE WHEN excluded.ats_json != '[]' THEN excluded.ats_json ELSE companies.ats_json END,
+                    address = CASE WHEN excluded.address != '' THEN excluded.address ELSE companies.address END,
+                    email = CASE WHEN excluded.email != '' THEN excluded.email ELSE companies.email END,
+                    phone = CASE WHEN excluded.phone != '' THEN excluded.phone ELSE companies.phone END,
+                    company_size = CASE WHEN excluded.company_size != '' THEN excluded.company_size ELSE companies.company_size END,
+                    industry = CASE WHEN excluded.industry != '' THEN excluded.industry ELSE companies.industry END,
                     updated_at = excluded.updated_at",
                 params![
                     company.id,
@@ -260,6 +295,11 @@ impl Database {
                     company.logo_url,
                     socials_json,
                     ats_json,
+                    company.address,
+                    company.email,
+                    company.phone,
+                    company.company_size,
+                    company.industry,
                     company.updated_at,
                 ],
             )?;
@@ -347,7 +387,8 @@ impl Database {
                 j.skills_json, j.majors_json, j.apply_url, j.source, j.posted_at, j.updated_at,
                 j.expires_at, j.quota, j.applicant_count,
                 c.id, c.name, c.city, c.region_id, c.sector, c.description,
-                c.website_url, c.career_url, c.logo_url, c.socials_json, c.ats_json, c.updated_at
+                c.website_url, c.career_url, c.logo_url, c.socials_json, c.ats_json, c.updated_at,
+                c.address, c.email, c.phone, c.company_size, c.industry
              FROM jobs j
              JOIN companies c ON c.id = j.company_id
              WHERE 1=1",
@@ -401,15 +442,17 @@ impl Database {
             }
         }
 
-        if let Some(edu) = query
-            .education
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        {
-            let idx = bound.len() + 1;
-            sql.push_str(&format!(" AND lower(j.education) = lower(?{idx})"));
-            bound.push(edu.to_string().into());
+        if query.education_mode.as_deref().map(str::trim) == Some("exact") {
+            if let Some(edu) = query
+                .education
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                let idx = bound.len() + 1;
+                sql.push_str(&format!(" AND lower(j.education) = lower(?{idx})"));
+                bound.push(edu.to_string().into());
+            }
         }
 
         if let Some(exp) = query
@@ -521,7 +564,8 @@ impl Database {
                     j.skills_json, j.majors_json, j.apply_url, j.source, j.posted_at, j.updated_at,
                     j.expires_at, j.quota, j.applicant_count,
                     c.id, c.name, c.city, c.region_id, c.sector, c.description,
-                    c.website_url, c.career_url, c.logo_url, c.socials_json, c.ats_json, c.updated_at
+                    c.website_url, c.career_url, c.logo_url, c.socials_json, c.ats_json, c.updated_at,
+                    c.address, c.email, c.phone, c.company_size, c.industry
                  FROM jobs j
                  JOIN companies c ON c.id = j.company_id
                  WHERE j.id = ?1",
@@ -556,6 +600,7 @@ impl Database {
             "SELECT
                 c.id, c.name, c.city, c.region_id, c.sector, c.description,
                 c.website_url, c.career_url, c.logo_url, c.socials_json, c.ats_json, c.updated_at,
+                c.address, c.email, c.phone, c.company_size, c.industry,
                 COUNT(j.id) AS job_count
              FROM companies c
              LEFT JOIN jobs j ON j.company_id = c.id
@@ -591,7 +636,7 @@ impl Database {
                 bound.iter().map(|v| v as &dyn rusqlite::ToSql).collect();
             let rows = stmt.query_map(params_refs.as_slice(), |row| {
                 let company = company_from_row(row, 0)?;
-                let job_count: i64 = row.get(12)?;
+                let job_count: i64 = row.get(17)?;
                 Ok((company, job_count))
             })?;
             rows.collect::<Result<Vec<_>, _>>()
@@ -606,7 +651,8 @@ impl Database {
             let company = conn
                 .query_row(
                     "SELECT id, name, city, region_id, sector, description,
-                            website_url, career_url, logo_url, socials_json, ats_json, updated_at
+                            website_url, career_url, logo_url, socials_json, ats_json, updated_at,
+                            address, email, phone, company_size, industry
                      FROM companies WHERE id = ?1",
                     params![company_id],
                     |row| company_from_row(row, 0),
@@ -1066,6 +1112,93 @@ impl Database {
         })
     }
 
+    pub fn get_company_activity_daily(
+        &self,
+        company_id: &str,
+        days: i64,
+    ) -> Result<Vec<JobDailyActivity>, String> {
+        let cutoff = (Utc::now() - chrono::Duration::days(days.max(1)))
+            .format("%Y-%m-%d")
+            .to_string();
+        self.with_conn(|conn| {
+            let mut stmt = conn.prepare(
+                "SELECT jad.day, COALESCE(SUM(jad.views), 0), COALESCE(SUM(jad.saves), 0), COALESCE(SUM(jad.applies), 0)
+                 FROM job_activity_daily jad
+                 JOIN jobs j ON j.id = jad.job_id
+                 WHERE j.company_id = ?1 AND jad.day >= ?2
+                 GROUP BY jad.day
+                 ORDER BY jad.day ASC",
+            )?;
+            let rows = stmt.query_map(params![company_id, cutoff], |row| {
+                Ok(JobDailyActivity {
+                    job_id: company_id.to_string(),
+                    day: row.get(0)?,
+                    views: row.get::<_, i64>(1)?.max(0) as u32,
+                    saves: row.get::<_, i64>(2)?.max(0) as u32,
+                    applies: row.get::<_, i64>(3)?.max(0) as u32,
+                })
+            })?;
+            rows.collect::<Result<Vec<_>, _>>()
+        })
+    }
+
+    pub fn list_all_jobs_grouped_by_company(
+        &self,
+    ) -> Result<std::collections::HashMap<String, Vec<JobRecord>>, String> {
+        self.with_conn(|conn| {
+            let mut stmt = conn.prepare(
+                "SELECT id, title, company_id, city, region_id, education, experience,
+                        work_mode, employment_type, salary_min, salary_max, description, task,
+                        skills_json, majors_json, apply_url, source, posted_at, updated_at,
+                        expires_at, quota, applicant_count
+                 FROM jobs
+                 ORDER BY posted_at DESC, updated_at DESC",
+            )?;
+            let mut rows = stmt.query([])?;
+            let mut grouped: std::collections::HashMap<String, Vec<JobRecord>> =
+                std::collections::HashMap::new();
+            while let Some(row) = rows.next()? {
+                let job = job_from_row(row, 0)?;
+                grouped.entry(job.company_id.clone()).or_default().push(job);
+            }
+            Ok(grouped)
+        })
+    }
+
+    pub fn list_company_activity_totals_daily(
+        &self,
+        days: i64,
+    ) -> Result<std::collections::HashMap<String, Vec<JobDailyActivity>>, String> {
+        let cutoff = (Utc::now() - chrono::Duration::days(days.max(1)))
+            .format("%Y-%m-%d")
+            .to_string();
+        self.with_conn(|conn| {
+            let mut stmt = conn.prepare(
+                "SELECT j.company_id, jad.day, COALESCE(SUM(jad.views), 0), COALESCE(SUM(jad.saves), 0), COALESCE(SUM(jad.applies), 0)
+                 FROM job_activity_daily jad
+                 JOIN jobs j ON j.id = jad.job_id
+                 WHERE jad.day >= ?1
+                 GROUP BY j.company_id, jad.day
+                 ORDER BY j.company_id ASC, jad.day ASC",
+            )?;
+            let mut rows = stmt.query(params![cutoff])?;
+            let mut grouped: std::collections::HashMap<String, Vec<JobDailyActivity>> =
+                std::collections::HashMap::new();
+            while let Some(row) = rows.next()? {
+                let company_id: String = row.get(0)?;
+                let item = JobDailyActivity {
+                    job_id: company_id.clone(),
+                    day: row.get(1)?,
+                    views: row.get::<_, i64>(2)?.max(0) as u32,
+                    saves: row.get::<_, i64>(3)?.max(0) as u32,
+                    applies: row.get::<_, i64>(4)?.max(0) as u32,
+                };
+                grouped.entry(company_id).or_default().push(item);
+            }
+            Ok(grouped)
+        })
+    }
+
     pub fn get_affinity(&self, actor_id: &str) -> Result<Vec<AffinityEntry>, String> {
         self.with_conn(|conn| {
             let mut stmt = conn.prepare(
@@ -1395,6 +1528,11 @@ fn company_from_row(row: &Row<'_>, offset: usize) -> Result<CompanyRecord, rusql
         socials,
         ats_platforms,
         updated_at: row.get(offset + 11)?,
+        address: row.get(offset + 12)?,
+        email: row.get(offset + 13)?,
+        phone: row.get(offset + 14)?,
+        company_size: row.get(offset + 15)?,
+        industry: row.get(offset + 16)?,
     })
 }
 
