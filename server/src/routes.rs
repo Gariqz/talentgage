@@ -21,7 +21,9 @@ use crate::models::{
     JobDetailResponse, JobsListResponse, JobsQuery, SyncStatusResponse,
 };
 use crate::r_bridge::{
-    build_enriched_company, build_enriched_job, compute_trends_and_chance, estimate_chance_fast,
+    build_enriched_company_with_metrics, build_enriched_job, compute_company_trends_and_chance,
+    compute_match_breakdown, compute_trends_and_chance, edu_rank, estimate_chance_fast_with_context,
+    estimate_chance_fast_with_profile, extract_explicit_max_age, ChanceContext,
 };
 use crate::sync;
 
@@ -86,13 +88,56 @@ pub async fn jobs_list_handler(
     let dismissed_set: HashSet<&str> = dismissed.iter().map(String::as_str).collect();
     let now_ts = Utc::now().timestamp();
 
+    let exact_edu_mode = query
+        .education_mode
+        .as_deref()
+        .map(str::trim)
+        .is_some_and(|m| m.eq_ignore_ascii_case("exact"));
+    let filter_edu = query
+        .education
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let filter_edu_rank = filter_edu.and_then(edu_rank);
+    let query_gender = query
+        .gender
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+
     let mut enriched: Vec<EnrichedJob> = pairs
         .into_iter()
         .filter(|(job, _)| !dismissed_set.contains(job.id.as_str()))
+        .filter(|(job, _)| {
+            if exact_edu_mode {
+                return true;
+            }
+            let Some(user_edu) = filter_edu else {
+                return true;
+            };
+            if user_edu.eq_ignore_ascii_case("semua") {
+                return true;
+            }
+            match (filter_edu_rank, edu_rank(&job.education)) {
+                (Some(u_rank), Some(j_rank)) => j_rank <= u_rank,
+                (Some(_), None) => true,
+                (None, _) => {
+                    job.education.trim().is_empty()
+                        || job.education.to_lowercase().contains(&user_edu.to_lowercase())
+                }
+            }
+        })
+        .filter(|(job, _)| match query.age {
+            Some(req_age) => !extract_explicit_max_age(job).is_some_and(|max_age| req_age > max_age),
+            None => true,
+        })
         .map(|(job, company)| {
             let mut item = build_enriched_job(&job, &company, profile.as_ref(), &state.region_tpt);
+            let breakdown = compute_match_breakdown(&job, &company, profile.as_ref(), &state.region_tpt);
+            let mut fit_score = item.fit_score;
+
             if !affinity.is_empty() {
-                let personalized_fit = learning::score_job_with_affinity(
+                fit_score = learning::score_job_with_affinity(
                     &job,
                     &company,
                     profile.as_ref(),
@@ -100,10 +145,45 @@ pub async fn jobs_list_handler(
                     &state.region_tpt,
                     now_ts,
                 );
+                item.fit_score = fit_score;
+            }
+
+            let needs_chance_override = !affinity.is_empty()
+                || query.age.is_some()
+                || query_gender.is_some()
+                || (profile.as_ref().is_none_or(|p| p.education.trim().is_empty())
+                    && filter_edu.is_some());
+
+            if needs_chance_override {
                 let tpt_pct = state.region_tpt.get(&job.region_id).copied().unwrap_or(6.67);
-                let (chance, level, total_app, rate) =
-                    estimate_chance_fast(&job, personalized_fit, tpt_pct);
-                item.fit_score = personalized_fit;
+                let eff_gender = query_gender
+                    .or_else(|| profile.as_ref().map(|p| p.gender.as_str()))
+                    .unwrap_or("");
+                let eff_age = query.age.or_else(|| profile.as_ref().and_then(|p| p.age));
+                let eff_edu = profile
+                    .as_ref()
+                    .map(|p| p.education.as_str())
+                    .filter(|s| !s.trim().is_empty())
+                    .or(filter_edu)
+                    .unwrap_or("");
+                let eff_domicile = profile
+                    .as_ref()
+                    .map(|p| p.domicile_region.as_str())
+                    .unwrap_or("");
+
+                let (chance, level, total_app, rate) = estimate_chance_fast_with_context(
+                    &job,
+                    fit_score,
+                    tpt_pct,
+                    ChanceContext {
+                        major_match: breakdown.major_match,
+                        gender: eff_gender,
+                        age: eff_age,
+                        user_education: eff_edu,
+                        domicile_region: eff_domicile,
+                        preserve_applicant_count: false,
+                    },
+                );
                 item.acceptance_chance = chance;
                 item.competition_level = level;
                 item.applicant_total = total_app;
@@ -191,7 +271,7 @@ pub async fn job_detail_handler(
         return Err(ApiError::not_found("Lowongan tidak ditemukan."));
     };
 
-    let (profile, _affinity, _dismissed) = read_optional_actor_profile(&state, &headers);
+    let (profile, affinity, _dismissed) = read_optional_actor_profile(&state, &headers);
     let activity = state.db.get_job_activity_daily(job_id, 30).unwrap_or_default();
 
     let (trends, match_breakdown, acceptance_chance, competition_level, applicant_total, est_rate) =
@@ -213,14 +293,26 @@ pub async fn job_detail_handler(
     enriched_job.applicant_total = applicant_total;
     enriched_job.estimated_acceptance_rate = est_rate;
 
-    let (_, job_count) = state
+    let company_jobs = state
         .db
         .get_company_with_jobs(&company.id)
         .ok()
         .flatten()
-        .map(|(_, jobs)| ((), jobs.len() as i64))
-        .unwrap_or(((), 1));
-    let enriched_company = build_enriched_company(&company, job_count);
+        .map(|(_, jobs)| jobs)
+        .unwrap_or_else(|| vec![job.clone()]);
+    let company_activity = state
+        .db
+        .get_company_activity_daily(&company.id, 30)
+        .unwrap_or_default();
+    let enriched_company = build_enriched_company_with_metrics(
+        &company,
+        &company_jobs,
+        profile.as_ref(),
+        &affinity,
+        &company_activity,
+        &state.region_tpt,
+        false,
+    );
 
     Ok((
         StatusCode::OK,
@@ -235,6 +327,7 @@ pub async fn job_detail_handler(
 
 pub async fn companies_list_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(query): Query<CompaniesQuery>,
 ) -> Result<impl IntoResponse, ApiError> {
     let rows = state
@@ -246,9 +339,37 @@ pub async fn companies_list_handler(
         )
         .map_err(|_| ApiError::internal("Daftar perusahaan tidak dapat dimuat."))?;
 
+    let (profile, affinity, _dismissed) = read_optional_actor_profile(&state, &headers);
+    let grouped_jobs = state
+        .db
+        .list_all_jobs_grouped_by_company()
+        .unwrap_or_default();
+    let grouped_activity = state
+        .db
+        .list_company_activity_totals_daily(30)
+        .unwrap_or_default();
+
     let companies: Vec<_> = rows
         .into_iter()
-        .map(|(company, count)| build_enriched_company(&company, count))
+        .map(|(company, _count)| {
+            let jobs = grouped_jobs
+                .get(&company.id)
+                .map(Vec::as_slice)
+                .unwrap_or(&[]);
+            let activity = grouped_activity
+                .get(&company.id)
+                .map(Vec::as_slice)
+                .unwrap_or(&[]);
+            build_enriched_company_with_metrics(
+                &company,
+                jobs,
+                profile.as_ref(),
+                &affinity,
+                activity,
+                &state.region_tpt,
+                !jobs.is_empty(),
+            )
+        })
         .collect();
     let total = companies.len();
 
@@ -276,12 +397,56 @@ pub async fn company_detail_handler(
         return Err(ApiError::not_found("Perusahaan tidak ditemukan."));
     };
 
-    let (profile, _affinity, _dismissed) = read_optional_actor_profile(&state, &headers);
-    let enriched_company = build_enriched_company(&company, jobs.len() as i64);
+    let (profile, affinity, _dismissed) = read_optional_actor_profile(&state, &headers);
+    let now_ts = Utc::now().timestamp();
     let enriched_jobs: Vec<EnrichedJob> = jobs
         .iter()
-        .map(|job| build_enriched_job(job, &company, profile.as_ref(), &state.region_tpt))
+        .map(|job| {
+            let mut item = build_enriched_job(job, &company, profile.as_ref(), &state.region_tpt);
+            if !affinity.is_empty() {
+                let breakdown =
+                    compute_match_breakdown(job, &company, profile.as_ref(), &state.region_tpt);
+                let personalized_fit = learning::score_job_with_affinity(
+                    job,
+                    &company,
+                    profile.as_ref(),
+                    &affinity,
+                    &state.region_tpt,
+                    now_ts,
+                );
+                let tpt_pct = state.region_tpt.get(&job.region_id).copied().unwrap_or(6.67);
+                let (chance, level, total_app, rate) = estimate_chance_fast_with_profile(
+                    job,
+                    personalized_fit,
+                    tpt_pct,
+                    breakdown.major_match,
+                    profile.as_ref(),
+                );
+                item.fit_score = personalized_fit;
+                item.acceptance_chance = chance;
+                item.competition_level = level;
+                item.applicant_total = total_app;
+                item.estimated_acceptance_rate = rate;
+            }
+            item
+        })
         .collect();
+
+    let activity = state
+        .db
+        .get_company_activity_daily(company_id, 30)
+        .unwrap_or_default();
+    let (enriched_company, trends) = compute_company_trends_and_chance(
+        &state.root,
+        state.r_available,
+        &company,
+        &jobs,
+        profile.as_ref(),
+        &affinity,
+        &activity,
+        &state.region_tpt,
+    )
+    .await;
 
     Ok((
         StatusCode::OK,
@@ -289,6 +454,7 @@ pub async fn company_detail_handler(
             company: enriched_company,
             jobs: enriched_jobs,
             ats_platforms: company.ats_platforms,
+            trends,
         }),
     ))
 }
@@ -331,10 +497,11 @@ fn is_allowed_local_host(host: &str, port: u16) -> bool {
     let lower = host.trim().to_ascii_lowercase();
     let expected_ip = format!("127.0.0.1:{}", port);
     let expected_name = format!("localhost:{}", port);
-    if lower == expected_ip || lower == expected_name {
+    let expected_ipv6 = format!("[::1]:{}", port);
+    if lower == expected_ip || lower == expected_name || lower == expected_ipv6 {
         return true;
     }
-    if port == 80 && (lower == "127.0.0.1" || lower == "localhost") {
+    if port == 80 && (lower == "127.0.0.1" || lower == "localhost" || lower == "[::1]") {
         return true;
     }
     false
@@ -344,10 +511,21 @@ fn is_allowed_local_origin(origin: &str, port: u16) -> bool {
     let lower = origin.trim().to_ascii_lowercase();
     let expected_ip = format!("http://127.0.0.1:{}", port);
     let expected_name = format!("http://localhost:{}", port);
-    if lower == expected_ip || lower == expected_name {
+    let expected_ipv6 = format!("http://[::1]:{}", port);
+    if lower == expected_ip
+        || lower == expected_name
+        || lower == expected_ipv6
+        || lower == "http://localhost:5173"
+        || lower == "http://127.0.0.1:5173"
+        || lower == "http://[::1]:5173"
+    {
         return true;
     }
-    if port == 80 && (lower == "http://127.0.0.1" || lower == "http://localhost") {
+    if port == 80
+        && (lower == "http://127.0.0.1"
+            || lower == "http://localhost"
+            || lower == "http://[::1]")
+    {
         return true;
     }
     false
@@ -596,6 +774,20 @@ mod tests {
         assert!(is_allowed_local_origin("http://localhost:8765", 8765));
         assert!(!is_allowed_local_origin("https://evil.com", 8765));
         assert!(!is_allowed_local_origin("http://127.0.0.1:9999", 8765));
+    }
+
+    #[test]
+    fn host_and_origin_validation_accepts_ipv6_loopback() {
+        assert!(is_allowed_local_host("[::1]:8765", 8765));
+        assert!(is_allowed_local_host("[::1]", 80));
+        assert!(!is_allowed_local_host("[::1]:9999", 8765));
+
+        assert!(is_allowed_local_origin("http://[::1]:8765", 8765));
+        assert!(is_allowed_local_origin("http://[::1]:5173", 8765));
+        assert!(is_allowed_local_origin("http://localhost:5173", 8765));
+        assert!(is_allowed_local_origin("http://127.0.0.1:5173", 8765));
+        assert!(is_allowed_local_origin("http://[::1]", 80));
+        assert!(!is_allowed_local_origin("http://[::1]:9999", 8765));
     }
 
     #[test]

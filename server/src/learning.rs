@@ -12,7 +12,9 @@ use crate::models::{
     AffinityEntry, AppState, CompanyRecord, EnrichedJob, FullProfile, JobRecord, JobsQuery,
     RecommendationResponse, SearchSuggestResponse, SuggestedChip, UserEventInput,
 };
-use crate::r_bridge::{build_enriched_job, compute_match_breakdown, estimate_chance_fast};
+use crate::r_bridge::{
+    build_enriched_job, compute_match_breakdown, estimate_chance_fast_with_profile,
+};
 
 #[derive(Debug, Deserialize)]
 #[serde(untagged)]
@@ -101,6 +103,28 @@ pub fn score_job_with_affinity(
 ) -> u8 {
     let base = compute_match_breakdown(job, company, profile, region_tpt).overall as f64;
 
+    let mut profile_context_boost = 0.0_f64;
+    if let Some(prof) = profile {
+        let dom = prof.domicile_region.trim();
+        if !dom.is_empty() && dom.eq_ignore_ascii_case(job.region_id.trim()) {
+            profile_context_boost += 3.0;
+        }
+        let cv_lower = prof.cv_text.trim().to_lowercase();
+        if !cv_lower.is_empty() {
+            let cv_skill_hits = job
+                .skills_required
+                .iter()
+                .filter(|s| {
+                    let sn = s.trim().to_lowercase();
+                    !sn.is_empty() && cv_lower.contains(&sn)
+                })
+                .count();
+            if cv_skill_hits > 0 {
+                profile_context_boost += (cv_skill_hits as f64 * 1.0).min(3.0);
+            }
+        }
+    }
+
     let title_lower = job.title.to_lowercase();
     let desc_lower = job.description.to_lowercase();
     let company_lower = company.name.to_lowercase();
@@ -162,7 +186,7 @@ pub fn score_job_with_affinity(
         _ => 0.0,
     };
 
-    (base + affinity_boost + freshness_boost)
+    (base + profile_context_boost + affinity_boost + freshness_boost)
         .round()
         .clamp(0.0, 100.0) as u8
 }
@@ -394,11 +418,18 @@ pub fn rank_recommendations(
         .into_iter()
         .filter(|(job, _)| !dismissed_set.contains(job.id.as_str()))
         .map(|(job, company)| {
+            let breakdown = compute_match_breakdown(&job, &company, profile, region_tpt);
             let personalized_fit =
                 score_job_with_affinity(&job, &company, profile, affinity, region_tpt, now_ts);
             let tpt_pct = region_tpt.get(&job.region_id).copied().unwrap_or(6.67);
             let (acceptance_chance, competition_level, applicant_total, estimated_acceptance_rate) =
-                estimate_chance_fast(&job, personalized_fit, tpt_pct);
+                estimate_chance_fast_with_profile(
+                    &job,
+                    personalized_fit,
+                    tpt_pct,
+                    breakdown.major_match,
+                    profile,
+                );
             let posted_key = job.posted_at.clone();
             let mut enriched = build_enriched_job(&job, &company, profile, region_tpt);
             enriched.fit_score = personalized_fit;
@@ -728,6 +759,11 @@ mod tests {
             socials: CompanySocials::default(),
             ats_platforms: Vec::new(),
             updated_at: Utc::now().to_rfc3339(),
+            address: "Jl. Asia Afrika No. 10".to_string(),
+            email: "karir@example.com".to_string(),
+            phone: "022-7654321".to_string(),
+            company_size: "51-200".to_string(),
+            industry: sector.to_string(),
         }
     }
 
@@ -835,5 +871,31 @@ mod tests {
         assert!(ranked.iter().all(|j| j.id != "j-dismissed"));
         assert_eq!(ranked[0].id, "j-rust");
         assert!(ranked[0].fit_score > ranked[1].fit_score);
+    }
+
+    #[test]
+    fn score_job_with_affinity_incorporates_domicile_and_cv_text() {
+        let now = Utc::now().timestamp();
+        let comp = sample_company("c1", "Teknologi");
+        let job = sample_job("j1", "Rust Backend Engineer", "3273", vec!["Rust", "SQL"]);
+        let tpt = HashMap::from([("3273".to_string(), 7.4)]);
+
+        let base_profile = FullProfile {
+            education: "D4/S1".to_string(),
+            domicile_region: "3215".to_string(),
+            ..FullProfile::default()
+        };
+        let local_cv_profile = FullProfile {
+            education: "D4/S1".to_string(),
+            domicile_region: "3273".to_string(),
+            cv_text: "Berpengalaman membangun layanan API dengan Rust dan SQL.".to_string(),
+            ..FullProfile::default()
+        };
+
+        let outside_score =
+            score_job_with_affinity(&job, &comp, Some(&base_profile), &[], &tpt, now);
+        let local_cv_score =
+            score_job_with_affinity(&job, &comp, Some(&local_cv_profile), &[], &tpt, now);
+        assert!(local_cv_score > outside_score);
     }
 }
