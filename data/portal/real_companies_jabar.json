@@ -6,19 +6,26 @@
       "city": "Kota Bandung",
       "regionId": "3273",
       "sector": "Telekomunikasi & Digital",
-      "description": "Perusahaan layanan digital dan infrastruktur telekomunikasi di Jawa Barat.",
+      "description": "Telkom Indonesia mengelola jaringan tulang punggung telekomunikasi, pusat data, dan layanan digital nasional. Dari kantor pusatnya di Kota Bandung, perusahaan menjalankan operasi regional Jawa Barat sekaligus membina talenta teknologi, rekayasa jaringan, dan analitik data.",
       "websiteUrl": "https://www.telkom.co.id",
       "careerUrl": "https://careers.telkom.co.id",
       "logoUrl": "https://www.google.com/s2/favicons?domain=telkom.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/telkom-indonesia/",
         "instagram": "https://www.instagram.com/telkomindonesia/",
-        "x": "https://x.com/TelkomIndonesia"
+        "x": "https://x.com/TelkomIndonesia",
+        "youtube": "https://www.youtube.com/@TelkomIndonesiaOfficial",
+        "tiktok": "https://www.tiktok.com/@telkomindonesia"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://careers.telkom.co.id"
-      }
+      },
+      "address": "Jl. Japati No. 1, Sadang Serang, Kec. Coblong, Kota Bandung, Jawa Barat 40133",
+      "email": "career@telkom.co.id",
+      "phone": "(022) 4521404",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Teknologi Telekomunikasi & Infrastruktur Digital"
     },
     {
       "id": "bio-farma",
@@ -26,19 +33,25 @@
       "city": "Kota Bandung",
       "regionId": "3273",
       "sector": "Farmasi & Bioteknologi",
-      "description": "Produsen vaksin dan produk bioteknologi kesehatan yang berpusat di Kota Bandung.",
+      "description": "PT Bio Farma (Persero) memproduksi vaksin, antisera, dan produk bioteknologi kesehatan untuk kebutuhan nasional maupun ekspor. Berpusat di Kota Bandung, BUMN farmasi ini membuka peluang karier bagi lulusan bioteknologi, farmasi, mikrobiologi, dan teknik bioproses.",
       "websiteUrl": "https://www.biofarma.co.id",
       "careerUrl": "https://www.biofarma.co.id/id/karir",
       "logoUrl": "https://www.google.com/s2/favicons?domain=biofarma.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/bio-farma-persero/",
         "instagram": "https://www.instagram.com/biofarmaid/",
-        "x": "https://x.com/biofarmaID"
+        "x": "https://x.com/biofarmaID",
+        "youtube": "https://www.youtube.com/@BioFarmaID"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://www.biofarma.co.id/id/karir"
-      }
+      },
+      "address": "Jl. Pasteur No. 28, Pasteur, Kec. Sukajadi, Kota Bandung, Jawa Barat 40161",
+      "email": "karir@biofarma.co.id",
+      "phone": "(022) 2033755",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Farmasi, Vaksin & Bioteknologi Kesehatan"
     },
     {
       "id": "dirgantara-indonesia",
@@ -46,19 +59,25 @@
       "city": "Kota Bandung",
       "regionId": "3273",
       "sector": "Dirgantara & Manufaktur",
-      "description": "Industri manufaktur pesawat terbang dan komponen kedirgantaraan nasional di Kota Bandung.",
+      "description": "PT Dirgantara Indonesia (Persero) merancang dan memproduksi pesawat udara, komponen aerostruktur, serta layanan pemeliharaan dirgantara. Fasilitas manufakturnya di Kota Bandung menjadi pusat pengembangan insinyur penerbangan, analisis struktur, dan teknisi perakitan.",
       "websiteUrl": "https://www.indonesian-aerospace.com",
       "careerUrl": "https://www.indonesian-aerospace.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=indonesian-aerospace.com&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-dirgantara-indonesia/",
         "instagram": "https://www.instagram.com/officialptdi/",
-        "x": "https://x.com/officialptdi"
+        "x": "https://x.com/officialptdi",
+        "youtube": "https://www.youtube.com/@officialptdi"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://www.indonesian-aerospace.com"
-      }
+      },
+      "address": "Jl. Pajajaran No. 154, Husen Sastranegara, Kec. Cicendo, Kota Bandung, Jawa Barat 40174",
+      "email": "recruitment@indonesian-aerospace.com",
+      "phone": "(022) 6054167",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Industri Dirgantara & Manufaktur Pesawat"
     },
     {
       "id": "bank-bjb",
@@ -66,19 +85,26 @@
       "city": "Kota Bandung",
       "regionId": "3273",
       "sector": "Perbankan & Jasa Keuangan",
-      "description": "Bank pembangunan daerah yang melayani jaringan cabang di seluruh kabupaten dan kota Jawa Barat.",
+      "description": "Bank BJB menyediakan layanan perbankan ritel, komersial, pembiayaan UMKM, dan transaksi digital bagi masyarakat serta pemerintah daerah. Berkantor pusat di Kota Bandung dengan cabang di 27 kabupaten/kota Jawa Barat, bank ini rutin merekrut analis kredit, layanan nasabah, dan staf TI.",
       "websiteUrl": "https://www.bankbjb.co.id",
       "careerUrl": "https://www.bankbjb.co.id/karir",
       "logoUrl": "https://www.google.com/s2/favicons?domain=bankbjb.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-bank-pembangunan-daerah-jawa-barat-dan-banten-tbk/",
         "instagram": "https://www.instagram.com/bankbjb/",
-        "x": "https://x.com/infobankbjb"
+        "x": "https://x.com/infobankbjb",
+        "youtube": "https://www.youtube.com/@bankbjbofficial",
+        "tiktok": "https://www.tiktok.com/@bankbjb"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://www.bankbjb.co.id/karir"
-      }
+      },
+      "address": "Menara bank bjb, Jl. Naripan No. 12-14, Braga, Kec. Sumur Bandung, Kota Bandung, Jawa Barat 40111",
+      "email": "hc@bankbjb.co.id",
+      "phone": "(022) 4234868",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Perbankan Daerah & Jasa Keuangan"
     },
     {
       "id": "pt-pindad",
@@ -86,19 +112,25 @@
       "city": "Kota Bandung",
       "regionId": "3273",
       "sector": "Manufaktur & Alat Berat",
-      "description": "Perusahaan manufaktur peralatan industri, kendaraan khusus, dan alat berat di Kota Bandung.",
+      "description": "PT Pindad memproduksi peralatan pertahanan, kendaraan khusus, amunisi, serta mesin dan komponen industri berat. Pabrik utamanya di Kota Bandung mengandalkan keahlian pemesinan presisi CNC, perancangan mekanik, dan rekayasa metalurgi.",
       "websiteUrl": "https://pindad.com",
       "careerUrl": "https://pindad.com/career",
       "logoUrl": "https://www.google.com/s2/favicons?domain=pindad.com&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-pindad-persero-/",
         "instagram": "https://www.instagram.com/pt_pindad/",
-        "x": "https://x.com/pt_pindad"
+        "x": "https://x.com/pt_pindad",
+        "youtube": "https://www.youtube.com/@PT_Pindad"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://pindad.com/career"
-      }
+      },
+      "address": "Jl. Gatot Subroto No. 517, Sukapura, Kec. Kiaracondong, Kota Bandung, Jawa Barat 40285",
+      "email": "recruitment@pindad.com",
+      "phone": "(022) 7312073",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Manufaktur Alat Berat & Peralatan Industri"
     },
     {
       "id": "pos-indonesia",
@@ -106,19 +138,26 @@
       "city": "Kota Bandung",
       "regionId": "3273",
       "sector": "Logistik & Kurir",
-      "description": "Layanan pos, logistik, dan jaringan distribusi keuangan dengan kantor pusat di Kota Bandung.",
+      "description": "Pos Indonesia mengoperasikan jaringan kurir, logistik kargo, pergudangan, dan layanan jasa keuangan di seluruh Nusantara. Kantor pusatnya di Kota Bandung mengoordinasikan ribuan titik layanan hingga tingkat kecamatan di Jawa Barat untuk talenta operasi dan rantai pasok.",
       "websiteUrl": "https://www.posindonesia.co.id",
       "careerUrl": "https://www.posindonesia.co.id/id/career",
       "logoUrl": "https://www.google.com/s2/favicons?domain=posindonesia.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-pos-indonesia-persero-/",
         "instagram": "https://www.instagram.com/posindonesia.ig/",
-        "x": "https://x.com/PosIndonesia"
+        "x": "https://x.com/PosIndonesia",
+        "youtube": "https://www.youtube.com/@PosIndonesiaOfficial",
+        "tiktok": "https://www.tiktok.com/@posindonesia.ig"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://www.posindonesia.co.id/id/career"
-      }
+      },
+      "address": "Graha Pos Indonesia, Jl. Banda No. 30, Citarum, Kec. Bandung Wetan, Kota Bandung, Jawa Barat 40115",
+      "email": "rekrutmen@posindonesia.co.id",
+      "phone": "(022) 4213640",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Logistik, Kurir & Jasa Keuangan Pos"
     },
     {
       "id": "kereta-api-indonesia",
@@ -126,19 +165,26 @@
       "city": "Kota Bandung",
       "regionId": "3273",
       "sector": "Transportasi & Perkeretaapian",
-      "description": "Operator layanan kereta api penumpang dan barang yang berkantor pusat di Kota Bandung.",
+      "description": "PT Kereta Api Indonesia (Persero) mengoperasikan angkutan penumpang jarak jauh, komuter, dan logistik barang berbasis rel. Berkantor pusat di Kota Bandung serta mengoperasikan berbagai daerah operasi di Jawa Barat, perusahaan membutuhkan teknisi sarana, sinyal, dan pelayanan stasiun.",
       "websiteUrl": "https://www.kai.id",
       "careerUrl": "https://e-recruitment.kai.id",
       "logoUrl": "https://www.google.com/s2/favicons?domain=kai.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-kereta-api-indonesia-persero-/",
         "instagram": "https://www.instagram.com/kai121_/",
-        "x": "https://x.com/KAI121"
+        "x": "https://x.com/KAI121",
+        "youtube": "https://www.youtube.com/@keretaapikita",
+        "tiktok": "https://www.tiktok.com/@kai121_"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://e-recruitment.kai.id"
-      }
+      },
+      "address": "Jl. Perintis Kemerdekaan No. 1, Babakan Ciamis, Kec. Sumur Bandung, Kota Bandung, Jawa Barat 40117",
+      "email": "recruitment@kai.id",
+      "phone": "(022) 4230031",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Transportasi Perkeretaapian & Logistik Rel"
     },
     {
       "id": "efishery",
@@ -146,19 +192,25 @@
       "city": "Kota Bandung",
       "regionId": "3273",
       "sector": "Teknologi Akuakultur",
-      "description": "Perusahaan teknologi budidaya perikanan yang lahir dan beroperasi dari Kota Bandung.",
+      "description": "eFishery mengembangkan perangkat pemberi pakan pintar berbasis IoT dan ekosistem pembiayaan bagi pembudidaya ikan serta udang. Lahir dan berkantor pusat di Kota Bandung, perusahaan memadukan tim rekayasa perangkat lunak di kota dengan spesialis lapangan di sentra tambak Jawa Barat.",
       "websiteUrl": "https://efishery.com",
       "careerUrl": "https://jobs.lever.co/efishery",
       "logoUrl": "https://www.google.com/s2/favicons?domain=efishery.com&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/efishery/",
         "instagram": "https://www.instagram.com/efisheryid/",
-        "x": "https://x.com/eFishery"
+        "x": "https://x.com/eFishery",
+        "youtube": "https://www.youtube.com/@eFisheryID"
       },
       "ats": {
         "provider": "lever",
         "target": "efishery"
-      }
+      },
+      "address": "Jl. Malabar No. 37, Malabar, Kec. Lengkong, Kota Bandung, Jawa Barat 40262",
+      "email": "talent@efishery.com",
+      "phone": "(022) 87301290",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Teknologi Akuakultur & Agribisnis Digital"
     },
     {
       "id": "evermos",
@@ -166,19 +218,25 @@
       "city": "Kota Bandung",
       "regionId": "3273",
       "sector": "Perdagangan Digital",
-      "description": "Platform perdagangan sosial dan distribusi produk UMKM lokal yang berkantor pusat di Kota Bandung.",
+      "description": "Evermos menjalankan platform perdagangan sosial yang menghubungkan merek lokal dan produsen UMKM dengan jaringan reseller di Indonesia. Berbasis di Kota Bandung, perusahaan membuka peran di bidang kemitraan pelaku usaha, manajemen produk, dan pengembangan teknologi.",
       "websiteUrl": "https://evermos.com",
       "careerUrl": "https://evermos.com/career",
       "logoUrl": "https://www.google.com/s2/favicons?domain=evermos.com&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/evermos/",
         "instagram": "https://www.instagram.com/evermos_id/",
-        "x": "https://x.com/evermos_id"
+        "x": "https://x.com/evermos_id",
+        "youtube": "https://www.youtube.com/@EvermosID"
       },
       "ats": {
         "provider": "greenhouse",
         "target": "evermos"
-      }
+      },
+      "address": "Jl. Ciumbuleuit No. 163, Ciumbuleuit, Kec. Cidadap, Kota Bandung, Jawa Barat 40141",
+      "email": "people@evermos.com",
+      "phone": "(022) 82041234",
+      "companySize": "500-1.000 karyawan",
+      "industry": "Perdagangan Sosial & Distribusi UMKM"
     },
     {
       "id": "gotocompany",
@@ -186,19 +244,25 @@
       "city": "Kota Bandung",
       "regionId": "3273",
       "sector": "Teknologi & Ekosistem Digital",
-      "description": "Ekosistem teknologi mobilitas, pengantaran, dan layanan keuangan dengan tim operasional Jawa Barat.",
+      "description": "GoTo Group menghadirkan layanan mobilitas, pengantaran makanan, logistik, dan ekosistem keuangan digital di Indonesia. Melalui kantor operasional wilayah di Kota Bandung, tim regional mengelola analitik pasar, kemitraan mitra pengemudi, dan pertumbuhan usaha di Jawa Barat.",
       "websiteUrl": "https://www.gotocompany.com",
       "careerUrl": "https://www.gotocompany.com/careers",
       "logoUrl": "https://www.google.com/s2/favicons?domain=gotocompany.com&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/gotocompany/",
         "instagram": "https://www.instagram.com/gotocompany/",
-        "x": "https://x.com/gotocompany"
+        "x": "https://x.com/gotocompany",
+        "youtube": "https://www.youtube.com/@gotocompany"
       },
       "ats": {
         "provider": "greenhouse",
         "target": "gotocompany"
-      }
+      },
+      "address": "Jl. BKR No. 33, Cijagra, Kec. Lengkong, Kota Bandung, Jawa Barat 40265",
+      "email": "careers@gotocompany.com",
+      "phone": "(022) 5228100",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Ekosistem Digital, Mobilitas & Teknologi Finansial"
     },
     {
       "id": "rs-hasan-sadikin",
@@ -206,19 +270,25 @@
       "city": "Kota Bandung",
       "regionId": "3273",
       "sector": "Layanan Kesehatan",
-      "description": "Rumah sakit rujukan utama Provinsi Jawa Barat serta pusat pendidikan klinis di Kota Bandung.",
+      "description": "RSUP Dr. Hasan Sadikin Bandung merupakan rumah sakit rujukan tersier Provinsi Jawa Barat sekaligus rumah sakit pendidikan utama di Kota Bandung. Layanan medis spesialistik dan laboratorium klinisnya terus membuka kebutuhan tenaga keperawatan, analis laboratorium, serta farmasi.",
       "websiteUrl": "https://web.rshs.or.id",
       "careerUrl": "https://web.rshs.or.id",
       "logoUrl": "https://www.google.com/s2/favicons?domain=rshs.or.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/rshsbandung/",
         "instagram": "https://www.instagram.com/rshs_bandung/",
-        "x": "https://x.com/rshsbandung"
+        "x": "https://x.com/rshsbandung",
+        "youtube": "https://www.youtube.com/@rshsbandung"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://web.rshs.or.id"
-      }
+      },
+      "address": "Jl. Pasteur No. 38, Pasteur, Kec. Sukajadi, Kota Bandung, Jawa Barat 40161",
+      "email": "humas@rshs.or.id",
+      "phone": "(022) 2034953",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Rumah Sakit Rujukan & Pendidikan Klinis"
     },
     {
       "id": "bank-mandiri-jabar",
@@ -226,19 +296,26 @@
       "city": "Kota Bandung",
       "regionId": "3273",
       "sector": "Perbankan & Jasa Keuangan",
-      "description": "Kantor wilayah perbankan komersial dan ritel Bank Mandiri yang membawahi Jawa Barat.",
+      "description": "Bank Mandiri Kanwil VI Jawa Barat mengoordinasikan layanan perbankan ritel, korporasi, serta solusi transaksi digital di seluruh provinsi. Berbasis di Kota Bandung, kantor wilayah ini mengembangkan talenta muda melalui jalur analis data layanan, hubungan nasabah, dan operasi cabang.",
       "websiteUrl": "https://www.bankmandiri.co.id",
       "careerUrl": "https://mandiricareer.co.id",
       "logoUrl": "https://www.google.com/s2/favicons?domain=bankmandiri.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/bank-mandiri/",
         "instagram": "https://www.instagram.com/bankmandiri/",
-        "x": "https://x.com/bankmandiri"
+        "x": "https://x.com/bankmandiri",
+        "youtube": "https://www.youtube.com/@bankmandiri",
+        "tiktok": "https://www.tiktok.com/@bankmandiri"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://mandiricareer.co.id"
-      }
+      },
+      "address": "Menara Mandiri Bandung, Jl. Soekarno Hatta No. 486, Batununggal, Kec. Bandung Kidul, Kota Bandung, Jawa Barat 40266",
+      "email": "mandiricareer@bankmandiri.co.id",
+      "phone": "(022) 7534100",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Perbankan Nasional & Jasa Keuangan"
     },
     {
       "id": "paragon-corp",
@@ -246,19 +323,26 @@
       "city": "Kota Depok",
       "regionId": "3276",
       "sector": "Kosmetik & Barang Konsumsi",
-      "description": "Perusahaan kosmetik dan perawatan diri dengan pusat distribusi dan tim komersial di Jawa Barat.",
+      "description": "ParagonCorp mengembangkan dan mendistribusikan berbagai merek kosmetik serta perawatan diri nasional. Pusat distribusi dan operasional komersialnya di Kota Depok mendukung penyaluran produk ke seluruh Jawa Barat, dengan kebutuhan tinggi di bidang logistik gudang dan rantai pasok.",
       "websiteUrl": "https://www.paragon-innovation.com",
       "careerUrl": "https://career.paragon-innovation.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=paragon-innovation.com&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/paragon-technology-and-innovation/",
         "instagram": "https://www.instagram.com/paragon.id/",
-        "x": "https://x.com/paragon_id"
+        "x": "https://x.com/paragon_id",
+        "youtube": "https://www.youtube.com/@ParagonCorp",
+        "tiktok": "https://www.tiktok.com/@paragon.id"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://career.paragon-innovation.com"
-      }
+      },
+      "address": "Jl. Raya Bogor KM 29, Mekarsari, Kec. Cimanggis, Kota Depok, Jawa Barat 16452",
+      "email": "career@paragon-innovation.com",
+      "phone": "(021) 8714500",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Kosmetik, Perawatan Diri & Distribusi Konsumen"
     },
     {
       "id": "ruangguru",
@@ -266,19 +350,26 @@
       "city": "Kota Depok",
       "regionId": "3276",
       "sector": "Teknologi Pendidikan",
-      "description": "Layanan pembelajaran digital dan pusat bimbingan belajar yang aktif di wilayah Depok dan Jawa Barat.",
+      "description": "Ruangguru menyediakan platform pembelajaran daring, bank soal interaktif, serta bimbingan belajar tatap muka di berbagai kota. Melalui cabang dan operasionalnya di Kota Depok, perusahaan merekrut pengembang kurikulum STEM, pengajar, serta analis produk pendidikan.",
       "websiteUrl": "https://www.ruangguru.com",
       "careerUrl": "https://career.ruangguru.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=ruangguru.com&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/ruangguru-com/",
         "instagram": "https://www.instagram.com/ruangguru/",
-        "x": "https://x.com/ruangguru"
+        "x": "https://x.com/ruangguru",
+        "youtube": "https://www.youtube.com/@Ruangguru",
+        "tiktok": "https://www.tiktok.com/@ruangguru"
       },
       "ats": {
         "provider": "lever",
         "target": "ruangguru"
-      }
+      },
+      "address": "Jl. Margonda Raya No. 256, Kemiri Muka, Kec. Beji, Kota Depok, Jawa Barat 16423",
+      "email": "career@ruangguru.com",
+      "phone": "(021) 29406500",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Teknologi Pendidikan & Bimbingan Belajar"
     },
     {
       "id": "rs-universitas-indonesia",
@@ -286,19 +377,25 @@
       "city": "Kota Depok",
       "regionId": "3276",
       "sector": "Layanan Kesehatan",
-      "description": "Rumah sakit pendidikan di kawasan Kampus UI Depok dengan layanan medis terpadu.",
+      "description": "Rumah Sakit Universitas Indonesia adalah rumah sakit pendidikan terpadu yang berlokasi di kawasan Kampus UI Depok. Selain melayani pasien rawat inap dan spesialis, RSUI aktif merekrut tenaga medis, farmasi, serta dukungan sistem informasi manajemen rumah sakit.",
       "websiteUrl": "https://rs.ui.ac.id",
       "careerUrl": "https://rs.ui.ac.id",
       "logoUrl": "https://www.google.com/s2/favicons?domain=rs.ui.ac.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/rs-universitas-indonesia/",
         "instagram": "https://www.instagram.com/rs.ui/",
-        "x": "https://x.com/rumahsakit_ui"
+        "x": "https://x.com/rumahsakit_ui",
+        "youtube": "https://www.youtube.com/@RumahSakitUniversitasIndonesia"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://rs.ui.ac.id"
-      }
+      },
+      "address": "Jl. Prof. DR. Bahder Djohan, Kampus UI, Pondok Cina, Kec. Beji, Kota Depok, Jawa Barat 16424",
+      "email": "sdm@rs.ui.ac.id",
+      "phone": "(021) 50829292",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Rumah Sakit Pendidikan & Layanan Kesehatan"
     },
     {
       "id": "tiket-com",
@@ -306,19 +403,26 @@
       "city": "Kota Bekasi",
       "regionId": "3275",
       "sector": "Teknologi Perjalanan",
-      "description": "Platform perjalanan dan gaya hidup digital dengan tim teknologi dan layanan pelanggan di Jabodetabek.",
+      "description": "tiket.com merupakan platform pemesanan tiket transportasi, akomodasi, dan hiburan digital di Indonesia. Dengan tim rekayasa produk dan dukungan pelanggan yang beroperasi di koridor Bekasi dan Jabodetabek, perusahaan membuka peluang di bidang pengembangan web, data, dan produk.",
       "websiteUrl": "https://www.tiket.com",
       "careerUrl": "https://careers.tiket.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=tiket.com&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/tiket-com/",
         "instagram": "https://www.instagram.com/tiketcom/",
-        "x": "https://x.com/tiket"
+        "x": "https://x.com/tiket",
+        "youtube": "https://www.youtube.com/@tiketcom",
+        "tiktok": "https://www.tiktok.com/@tiketcom"
       },
       "ats": {
         "provider": "smartrecruiters",
         "target": "tiket"
-      }
+      },
+      "address": "Jl. KH. Noer Ali, Kayuringin Jaya, Kec. Bekasi Selatan, Kota Bekasi, Jawa Barat 17144",
+      "email": "talent@tiket.com",
+      "phone": "(021) 39730888",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Teknologi Perjalanan & Pemesanan Digital"
     },
     {
       "id": "summarecon-agung",
@@ -326,19 +430,25 @@
       "city": "Kota Bekasi",
       "regionId": "3275",
       "sector": "Properti & Pengembangan Kawasan",
-      "description": "Pengembang kawasan hunian, komersial, dan pusat ritel terpadu di Bekasi dan Bandung.",
+      "description": "PT Summarecon Agung Tbk merancang, membangun, dan mengelola kota terpadu meliputi hunian, pusat belanja, dan kawasan komersial. Proyek utamanya di Kota Bekasi dan Bandung terus membuka posisi teknik sipil, pengawasan konstruksi, serta manajemen properti.",
       "websiteUrl": "https://www.summarecon.com",
       "careerUrl": "https://www.summarecon.com/career",
       "logoUrl": "https://www.google.com/s2/favicons?domain=summarecon.com&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-summarecon-agung-tbk/",
         "instagram": "https://www.instagram.com/summareconbekasi/",
-        "x": "https://x.com/Summarecon_ID"
+        "x": "https://x.com/Summarecon_ID",
+        "youtube": "https://www.youtube.com/@SummareconAgung"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://www.summarecon.com/career"
-      }
+      },
+      "address": "Plaza Summarecon Bekasi, Jl. Bulevar Ahmad Yani Blok M, Marga Mulya, Kec. Bekasi Utara, Kota Bekasi, Jawa Barat 17142",
+      "email": "recruitment@summarecon.com",
+      "phone": "(021) 28519588",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Pengembangan Properti & Kawasan Terpadu"
     },
     {
       "id": "mitra-keluarga-bekasi",
@@ -346,19 +456,25 @@
       "city": "Kota Bekasi",
       "regionId": "3275",
       "sector": "Layanan Kesehatan",
-      "description": "Jaringan rumah sakit swasta yang melayani pasien rawat inap dan spesialis di Kota Bekasi.",
+      "description": "RS Mitra Keluarga Bekasi melayani pemeriksaan medis spesialis, instalasi gawat darurat, dan rawat inap terpadu di jantung Kota Bekasi. Rumah sakit ini secara berkala merekrut dokter, perawat, radiografer, serta tenaga penunjang diagnostik berpengalaman.",
       "websiteUrl": "https://www.mitrakeluarga.com",
       "careerUrl": "https://www.mitrakeluarga.com/karir",
       "logoUrl": "https://www.google.com/s2/favicons?domain=mitrakeluarga.com&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/mitra-keluarga/",
         "instagram": "https://www.instagram.com/mitrakeluarga/",
-        "x": "https://x.com/mitrakeluarga"
+        "x": "https://x.com/mitrakeluarga",
+        "youtube": "https://www.youtube.com/@MitraKeluargaOfficial"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://www.mitrakeluarga.com/karir"
-      }
+      },
+      "address": "Jl. Jend. Ahmad Yani No. 1, Kayuringin Jaya, Kec. Bekasi Selatan, Kota Bekasi, Jawa Barat 17144",
+      "email": "recruitment@mitrakeluarga.com",
+      "phone": "(021) 8853333",
+      "companySize": "500-1.000 karyawan",
+      "industry": "Rumah Sakit Swasta & Layanan Medis"
     },
     {
       "id": "kalbe-farma",
@@ -366,19 +482,25 @@
       "city": "Kabupaten Bekasi",
       "regionId": "3216",
       "sector": "Farmasi & Kesehatan",
-      "description": "Fasilitas manufaktur farmasi dan riset mutu di kawasan industri Cikarang, Kabupaten Bekasi.",
+      "description": "PT Kalbe Farma Tbk memproduksi obat resep, produk kesehatan konsumen, nutrisi, serta layanan distribusi farmasi nasional. Kompleks pabriknya di kawasan industri Cikarang, Kabupaten Bekasi menjadi pusat kebutuhan analis mikrobiologi, apoteker produksi, dan pengendalian mutu.",
       "websiteUrl": "https://www.kalbe.co.id",
       "careerUrl": "https://kalbecareer.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=kalbe.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-kalbe-farma/",
         "instagram": "https://www.instagram.com/kalbecareer/",
-        "x": "https://x.com/kalbe"
+        "x": "https://x.com/kalbe",
+        "youtube": "https://www.youtube.com/@KalbeFarmaOfficial"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://kalbecareer.com"
-      }
+      },
+      "address": "Kawasan Industri Delta Silicon 3, Jl. MH Thamrin Blok A3-1, Lippo Cikarang, Kab. Bekasi, Jawa Barat 17530",
+      "email": "recruitment@kalbe.co.id",
+      "phone": "(021) 89900777",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Manufaktur Farmasi, Nutrisi & Kesehatan"
     },
     {
       "id": "hyundai-motor-indonesia",
@@ -386,19 +508,25 @@
       "city": "Kabupaten Bekasi",
       "regionId": "3216",
       "sector": "Otomotif & Manufaktur",
-      "description": "Pabrik perakitan kendaraan listrik dan konvensional di Deltamas, Cikarang Pusat, Kabupaten Bekasi.",
+      "description": "Hyundai Motor Manufacturing Indonesia mengoperasikan pabrik perakitan kendaraan listrik dan mobil penumpang berteknologi tinggi. Berlokasi di Kota Deltamas, Cikarang Pusat, Kabupaten Bekasi, fasilitas ini merekrut teknisi baterai EV, otomasi produksi, dan rekayasa kualitas.",
       "websiteUrl": "https://www.hyundai.com/id/id",
       "careerUrl": "https://www.hyundai.com/id/id",
       "logoUrl": "https://www.google.com/s2/favicons?domain=hyundai.com&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/hyundai-motor-manufacturing-indonesia/",
         "instagram": "https://www.instagram.com/hyundaimotorindonesia/",
-        "x": "https://x.com/HyundaiMotorID"
+        "x": "https://x.com/HyundaiMotorID",
+        "youtube": "https://www.youtube.com/@HyundaiMotorIndonesia"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://www.hyundai.com/id/id"
-      }
+      },
+      "address": "Kawasan Industri GIIC Blok CG No. 1, Kota Deltamas, Cikarang Pusat, Kab. Bekasi, Jawa Barat 17530",
+      "email": "hr.recruitment@hyundai.com",
+      "phone": "(021) 50819000",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Otomotif Roda Empat & Kendaraan Listrik"
     },
     {
       "id": "unilever-indonesia",
@@ -406,19 +534,25 @@
       "city": "Kabupaten Bekasi",
       "regionId": "3216",
       "sector": "Barang Konsumsi",
-      "description": "Kompleks pabrik produk perawatan rumah dan kebutuhan harian di Kawasan Industri Jababeka, Cikarang.",
+      "description": "PT Unilever Indonesia Tbk memproduksi aneka produk perawatan diri, kebersihan rumah tangga, serta makanan dan minuman. Kompleks pabriknya di Kawasan Industri Jababeka, Cikarang, Kabupaten Bekasi membuka peluang di bidang perencanaan rantai pasok, teknik pabrik, dan mutu produksi.",
       "websiteUrl": "https://www.unilever.co.id",
       "careerUrl": "https://careers.unilever.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=unilever.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/unilever/",
         "instagram": "https://www.instagram.com/unileveridn/",
-        "x": "https://x.com/UnileverIDN"
+        "x": "https://x.com/UnileverIDN",
+        "youtube": "https://www.youtube.com/@UnileverIndonesia"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://careers.unilever.com"
-      }
+      },
+      "address": "Kawasan Industri Jababeka, Jl. Jababeka IX Blok D1-29, Cikarang Utara, Kab. Bekasi, Jawa Barat 17530",
+      "email": "careers.indonesia@unilever.com",
+      "phone": "(021) 8934466",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Barang Konsumsi Cepat Bergerak (FMCG)"
     },
     {
       "id": "siloam-cikarang",
@@ -426,19 +560,25 @@
       "city": "Kabupaten Bekasi",
       "regionId": "3216",
       "sector": "Layanan Kesehatan",
-      "description": "Rumah sakit umum dan layanan gawat darurat industri di kawasan Cikarang, Kabupaten Bekasi.",
+      "description": "Siloam Hospitals Lippo Cikarang menyediakan layanan kesehatan komprehensif, trauma center industri, dan rawat jalan bagi warga serta pekerja kawasan industri Bekasi. Rumah sakit ini membutuhkan apoteker klinis, perawat terampil, dan tenaga penunjang medis.",
       "websiteUrl": "https://www.siloamhospitals.com",
       "careerUrl": "https://career.siloamhospitals.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=siloamhospitals.com&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/siloam-hospitals-group/",
         "instagram": "https://www.instagram.com/siloamhospitals/",
-        "x": "https://x.com/SiloamHospitals"
+        "x": "https://x.com/SiloamHospitals",
+        "youtube": "https://www.youtube.com/@SiloamHospitalsGroup"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://career.siloamhospitals.com"
-      }
+      },
+      "address": "Jl. MH Thamrin Kav. 105, Lippo Cikarang, Kec. Cikarang Selatan, Kab. Bekasi, Jawa Barat 17550",
+      "email": "recruitment@siloamhospitals.com",
+      "phone": "(021) 29636900",
+      "companySize": "500-1.000 karyawan",
+      "industry": "Rumah Sakit Umum & Kesehatan Kerja Industri"
     },
     {
       "id": "toyota-motor-indonesia",
@@ -446,19 +586,25 @@
       "city": "Kabupaten Karawang",
       "regionId": "3215",
       "sector": "Otomotif & Manufaktur",
-      "description": "Pabrik manufaktur otomotif dan komponen ekspor di kawasan KIIC, Kabupaten Karawang.",
+      "description": "PT Toyota Motor Manufacturing Indonesia memproduksi kendaraan penumpang serta mesin dan komponen otomotif untuk pasar domestik maupun ekspor. Pabriknya di KIIC, Kabupaten Karawang aktif merekrut insinyur otomasi PLC, robotika pengelasan, dan teknisi perakitan.",
       "websiteUrl": "https://www.toyota.co.id",
       "careerUrl": "https://www.toyota.co.id/career",
       "logoUrl": "https://www.google.com/s2/favicons?domain=toyota.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-toyota-motor-manufacturing-indonesia/",
         "instagram": "https://www.instagram.com/toyotamanufacturingid/",
-        "x": "https://x.com/ToyotaID"
+        "x": "https://x.com/ToyotaID",
+        "youtube": "https://www.youtube.com/@ToyotaIndonesia"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://www.toyota.co.id/career"
-      }
+      },
+      "address": "Kawasan Industri KIIC, Jl. Permata Raya Lot DD-1, Telukjambe Barat, Kab. Karawang, Jawa Barat 41361",
+      "email": "recruitment@toyota.co.id",
+      "phone": "(021) 8904200",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Otomotif Roda Empat & Komponen Ekspor"
     },
     {
       "id": "astra-daihatsu-motor",
@@ -466,19 +612,25 @@
       "city": "Kabupaten Karawang",
       "regionId": "3215",
       "sector": "Otomotif & Manufaktur",
-      "description": "Fasilitas perakitan kendaraan dan rekayasa produksi di kawasan industri Kabupaten Karawang.",
+      "description": "PT Astra Daihatsu Motor menjalankan lini pencetakan bodi, perakitan mesin, dan manufaktur kendaraan di Indonesia. Pusat produksinya di Suryacipta, Kabupaten Karawang mempekerjakan talenta teknik industri, PPIC rantai pasok, serta pemeliharaan mesin.",
       "websiteUrl": "https://www.daihatsu.co.id",
       "careerUrl": "https://karir.daihatsu.co.id",
       "logoUrl": "https://www.google.com/s2/favicons?domain=daihatsu.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-astra-daihatsu-motor/",
         "instagram": "https://www.instagram.com/lifeatadm/",
-        "x": "https://x.com/DaihatsuInd"
+        "x": "https://x.com/DaihatsuInd",
+        "youtube": "https://www.youtube.com/@DaihatsuSahabatku"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://karir.daihatsu.co.id"
-      }
+      },
+      "address": "Kawasan Industri Suryacipta, Jl. Surya Utama Kav. C1-C3, Ciampel, Kab. Karawang, Jawa Barat 41363",
+      "email": "recruitment@daihatsu.co.id",
+      "phone": "(0267) 8610100",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Otomotif Roda Empat & Rekayasa Produksi"
     },
     {
       "id": "indah-kiat",
@@ -486,7 +638,7 @@
       "city": "Kabupaten Karawang",
       "regionId": "3215",
       "sector": "Kertas & Kemasan Industri",
-      "description": "Unit produksi kertas industri dan kemasan di bawah grup APP Sinar Mas di Kabupaten Karawang.",
+      "description": "PT Indah Kiat Pulp and Paper Tbk memproduksi kertas industri, karton kemasan, dan bubur kertas berskala besar. Unit pabriknya di Kabupaten Karawang membuka peluang bagi teknisi utilitas pabrik, pengolahan air limbah, serta lulusan teknik mesin dan kimia.",
       "websiteUrl": "https://www.asiapulppaper.com",
       "careerUrl": "https://www.asiapulppaper.com/careers",
       "logoUrl": "https://www.google.com/s2/favicons?domain=asiapulppaper.com&sz=128",
@@ -498,7 +650,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://www.asiapulppaper.com/careers"
-      }
+      },
+      "address": "Jl. Raya Pasar Jatisari KM 4, Kutamekar, Kec. Ciampel, Kab. Karawang, Jawa Barat 41363",
+      "email": "recruitment@asiapulppaper.com",
+      "phone": "(0267) 432250",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Manufaktur Kertas & Kemasan Industri"
     },
     {
       "id": "indofood-cbp",
@@ -506,19 +663,25 @@
       "city": "Kabupaten Purwakarta",
       "regionId": "3214",
       "sector": "Makanan & Minuman",
-      "description": "Pabrik pengolahan makanan dan bahan pangan kemasan di kawasan industri Kabupaten Purwakarta.",
+      "description": "PT Indofood CBP Sukses Makmur Tbk memproduksi mi instan, makanan ringan, penyedap, dan minuman kemasan untuk pasar luas. Pabriknya di Kabupaten Purwakarta mengandalkan penyelia produksi pangan, teknisi mesin kemasan, dan ahli keamanan pangan HACCP.",
       "websiteUrl": "https://www.indofoodcbp.com",
       "careerUrl": "https://e-recruitment.indofood.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=indofoodcbp.com&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-indofood-cbp-sukses-makmur-tbk/",
         "instagram": "https://www.instagram.com/indofoodcareer/",
-        "x": "https://x.com/Indofood"
+        "x": "https://x.com/Indofood",
+        "youtube": "https://www.youtube.com/@RumahIndofood"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://e-recruitment.indofood.com"
-      }
+      },
+      "address": "Kawasan Industri Bukit Indah Sektor I Blok A1, Bungursari, Kab. Purwakarta, Jawa Barat 41181",
+      "email": "recruitment@indofood.com",
+      "phone": "(0264) 351020",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Industri Makanan & Minuman Kemasan"
     },
     {
       "id": "hino-motors-indonesia",
@@ -526,19 +689,25 @@
       "city": "Kabupaten Purwakarta",
       "regionId": "3214",
       "sector": "Otomotif & Kendaraan Niaga",
-      "description": "Pabrik perakitan truk dan bus serta komponen kendaraan niaga di Kota Bukit Indah, Purwakarta.",
+      "description": "PT Hino Motors Manufacturing Indonesia memproduksi truk, bus, serta komponen sasis kendaraan niaga untuk kebutuhan logistik dan transportasi. Beroperasi di Kota Bukit Indah, Kabupaten Purwakarta, pabrik ini menyerap teknisi perakitan mekanik, pengelasan, dan kontrol mutu.",
       "websiteUrl": "https://www.hino.co.id",
       "careerUrl": "https://www.hino.co.id/karir",
       "logoUrl": "https://www.google.com/s2/favicons?domain=hino.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-hino-motors-manufacturing-indonesia/",
         "instagram": "https://www.instagram.com/hinoindonesia/",
-        "x": "https://x.com/HinoIndonesia"
+        "x": "https://x.com/HinoIndonesia",
+        "youtube": "https://www.youtube.com/@HinoIndonesia"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://www.hino.co.id/karir"
-      }
+      },
+      "address": "Kawasan Industri Kota Bukit Indah Blok D1 No. 1, Bungursari, Kab. Purwakarta, Jawa Barat 41181",
+      "email": "recruitment@hino.co.id",
+      "phone": "(0264) 351911",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Manufaktur Kendaraan Niaga & Komponen"
     },
     {
       "id": "indocement",
@@ -546,19 +715,25 @@
       "city": "Kabupaten Bogor",
       "regionId": "3201",
       "sector": "Semen & Bahan Bangunan",
-      "description": "Kompleks pabrik semen dan beton siap pakai di Citeureup, Kabupaten Bogor, serta Palimanan, Cirebon.",
+      "description": "PT Indocement Tunggal Prakarsa Tbk memproduksi semen Tiga Roda, beton siap pakai, dan agregat konstruksi. Mengoperasikan kompleks pabrik utama di Citeureup, Kabupaten Bogor serta Palimanan, Kabupaten Cirebon, perusahaan merekrut insinyur mekanikal, proses kiln, dan petugas K3.",
       "websiteUrl": "https://www.indocement.co.id",
       "careerUrl": "https://www.indocement.co.id/id/karir",
       "logoUrl": "https://www.google.com/s2/favicons?domain=indocement.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-indocement-tunggal-prakarsa-tbk/",
         "instagram": "https://www.instagram.com/indocement/",
-        "x": "https://x.com/Indocement_ID"
+        "x": "https://x.com/Indocement_ID",
+        "youtube": "https://www.youtube.com/@SahabatTigaRoda"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://www.indocement.co.id/id/karir"
-      }
+      },
+      "address": "Jl. Mayor Oking Jayaatmaja No. 1, Citeureup, Kec. Citeureup, Kab. Bogor, Jawa Barat 16810",
+      "email": "career@indocement.co.id",
+      "phone": "(021) 8752812",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Industri Semen & Bahan Bangunan"
     },
     {
       "id": "nutrifood-indonesia",
@@ -566,19 +741,25 @@
       "city": "Kabupaten Bogor",
       "regionId": "3201",
       "sector": "Makanan & Minuman Kesehatan",
-      "description": "Produsen makanan dan minuman bernutrisi dengan fasilitas produksi utama di Ciawi, Kabupaten Bogor.",
+      "description": "PT Nutrifood Indonesia memproduksi makanan dan minuman bernutrisi melalui merek seperti Tropicana Slim, HiLo, dan L-Men. Pabrik utamanya di Ciawi, Kabupaten Bogor membuka kesempatan berkarier di laboratorium penjaminan mutu, teknologi pangan, dan komunikasi kesehatan.",
       "websiteUrl": "https://www.nutrifood.co.id",
       "careerUrl": "https://www.nutrifood.co.id/karir",
       "logoUrl": "https://www.google.com/s2/favicons?domain=nutrifood.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-nutrifood-indonesia/",
         "instagram": "https://www.instagram.com/nutrifood/",
-        "x": "https://x.com/nutrifood"
+        "x": "https://x.com/nutrifood",
+        "youtube": "https://www.youtube.com/@NutrifoodID"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://www.nutrifood.co.id/karir"
-      }
+      },
+      "address": "Jl. Raya Ciawi No. 280A, Bendungan, Kec. Ciawi, Kab. Bogor, Jawa Barat 16720",
+      "email": "career@nutrifood.co.id",
+      "phone": "(0251) 8241155",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Makanan & Minuman Kesehatan"
     },
     {
       "id": "danone-aqua",
@@ -586,19 +767,25 @@
       "city": "Kabupaten Sukabumi",
       "regionId": "3202",
       "sector": "Minuman & Barang Konsumsi",
-      "description": "Unit pengolahan dan pembotolan air mineral di Cicurug dan Babakan Pari, Kabupaten Sukabumi.",
+      "description": "Danone AQUA mengelola sumber mata air terlindungi serta proses pembotolan air minum dalam kemasan berstandar higienis tinggi. Fasilitas produksinya di Cicurug dan Babakan Pari, Kabupaten Sukabumi membutuhkan operator mesin otomatis, teknisi perawatan, dan staf lingkungan.",
       "websiteUrl": "https://www.aqua.co.id",
       "careerUrl": "https://careers.danone.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=aqua.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/danone/",
         "instagram": "https://www.instagram.com/sehataqua/",
-        "x": "https://x.com/sehatAQUA"
+        "x": "https://x.com/sehatAQUA",
+        "youtube": "https://www.youtube.com/@SehatAQUA"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://careers.danone.com"
-      }
+      },
+      "address": "Jl. Raya Siliwangi KM 15, Mekarsari, Kec. Cicurug, Kab. Sukabumi, Jawa Barat 43359",
+      "email": "id.career@danone.com",
+      "phone": "(0266) 731450",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Minuman Kemasan & Barang Konsumsi"
     },
     {
       "id": "kino-indonesia",
@@ -606,7 +793,7 @@
       "city": "Kabupaten Sukabumi",
       "regionId": "3202",
       "sector": "Barang Konsumsi & Perawatan",
-      "description": "Pabrik produk perawatan tubuh dan konsumsi rumah tangga di Cikembar, Kabupaten Sukabumi.",
+      "description": "PT Kino Indonesia Tbk memproduksi beragam produk perawatan tubuh, kesehatan rumah tangga, serta minuman konsumen. Pabrik utamanya di Cikembar, Kabupaten Sukabumi menyediakan jalur karier bagi formulator riset dan pengembangan, analis kimia, dan supervisor produksi.",
       "websiteUrl": "https://www.kino.co.id",
       "careerUrl": "https://www.kino.co.id/career",
       "logoUrl": "https://www.google.com/s2/favicons?domain=kino.co.id&sz=128",
@@ -618,7 +805,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://www.kino.co.id/career"
-      }
+      },
+      "address": "Jl. Raya Cikembar KM 17, Sukamulya, Kec. Cikembar, Kab. Sukabumi, Jawa Barat 43157",
+      "email": "recruitment@kino.co.id",
+      "phone": "(0266) 321400",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Perawatan Diri & Barang Konsumsi"
     },
     {
       "id": "pou-yuen-indonesia",
@@ -626,7 +818,7 @@
       "city": "Kabupaten Cianjur",
       "regionId": "3203",
       "sector": "Manufaktur Alas Kaki",
-      "description": "Industri manufaktur alas kaki ekspor skala besar yang berlokasi di Sukaluyu, Kabupaten Cianjur.",
+      "description": "PT Pou Yuen Indonesia merupakan bagian dari grup manufaktur alas kaki olahraga global dengan orientasi pasar ekspor. Berlokasi di Sukaluyu, Kabupaten Cianjur, pabrik padat karya ini membuka peluang bagi staf teknik industri, penyeimbangan lini, dan pengendalian mutu.",
       "websiteUrl": "https://www.pouchen.com",
       "careerUrl": "https://www.pouchen.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=pouchen.com&sz=128",
@@ -638,7 +830,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://www.pouchen.com"
-      }
+      },
+      "address": "Jl. Raya Bandung KM 11, Sukasirna, Kec. Sukaluyu, Kab. Cianjur, Jawa Barat 43284",
+      "email": "recruitment@pouchen.com",
+      "phone": "(0263) 2911800",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Manufaktur Alas Kaki Ekspor"
     },
     {
       "id": "feng-tay-indonesia",
@@ -646,7 +843,7 @@
       "city": "Kabupaten Bandung",
       "regionId": "3204",
       "sector": "Manufaktur Alas Kaki",
-      "description": "Pabrik produksi sepatu olahraga berorientasi ekspor di Banjaran, Kabupaten Bandung.",
+      "description": "PT Feng Tay Indonesia Enterprises memproduksi sepatu olahraga merek internasional dengan standar kualitas ekspor yang ketat. Pabriknya di Banjaran, Kabupaten Bandung menjadi tempat berkarier bagi supervisor kontrol mutu, teknisi mesin jahit otomatis, dan staf logistik ekspor.",
       "websiteUrl": "https://www.fengtay.com",
       "careerUrl": "https://www.fengtay.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=fengtay.com&sz=128",
@@ -658,7 +855,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://www.fengtay.com"
-      }
+      },
+      "address": "Jl. Raya Banjaran KM 14,6, Bojongmanggu, Kec. Pameungpeuk, Kab. Bandung, Jawa Barat 40376",
+      "email": "hrd@fengtay.com",
+      "phone": "(022) 5940108",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Manufaktur Sepatu Olahraga Ekspor"
     },
     {
       "id": "changshin-reksa-jaya",
@@ -666,7 +868,7 @@
       "city": "Kabupaten Garut",
       "regionId": "3205",
       "sector": "Manufaktur Alas Kaki",
-      "description": "Fasilitas manufaktur sepatu ekspor di Leles, Kabupaten Garut dengan ribuan tenaga kerja terampil.",
+      "description": "PT Changshin Reksa Jaya memproduksi sepatu olahraga berkualitas ekspor dengan ribuan karyawan di wilayah Priangan. Fasilitas produksinya di Leles, Kabupaten Garut aktif merekrut spesialis kepatuhan sosial ketenagakerjaan, K3 pabrik, dan insinyur proses.",
       "websiteUrl": "https://www.changshininc.com",
       "careerUrl": "https://www.changshininc.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=changshininc.com&sz=128",
@@ -678,7 +880,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://www.changshininc.com"
-      }
+      },
+      "address": "Jl. Raya Bandung-Garut KM 45, Haruman, Kec. Leles, Kab. Garut, Jawa Barat 44152",
+      "email": "hrd.garut@changshininc.com",
+      "phone": "(0262) 2458100",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Manufaktur Alas Kaki Ekspor"
     },
     {
       "id": "kahatex",
@@ -686,7 +893,7 @@
       "city": "Kabupaten Sumedang",
       "regionId": "3211",
       "sector": "Tekstil & Garmen",
-      "description": "Pabrik tekstil dan garmen terintegrasi di kawasan Rancaekek dan Cimanggung, Kabupaten Sumedang.",
+      "description": "PT Kahatex menjalankan industri tekstil dan garmen terintegrasi mulai dari pemintalan benang, penenunan, pencelupan, hingga pakaian jadi. Berpusat di kawasan Cimanggung, Kabupaten Sumedang, perusahaan menyerap teknisi laboratorium tekstil, operator mesin, dan pengawas mutu.",
       "websiteUrl": "https://www.kaha.com",
       "careerUrl": "https://www.kaha.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=kaha.com&sz=128",
@@ -698,7 +905,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://www.kaha.com"
-      }
+      },
+      "address": "Jl. Raya Rancaekek KM 23, Solokan Jeruk, Kec. Cimanggung, Kab. Sumedang, Jawa Barat 45364",
+      "email": "hrd@kaha.com",
+      "phone": "(022) 7798200",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Industri Tekstil Terintegrasi & Garmen"
     },
     {
       "id": "pertamina-balongan",
@@ -706,19 +918,25 @@
       "city": "Kabupaten Indramayu",
       "regionId": "3212",
       "sector": "Energi & Pengolahan Migas",
-      "description": "Unit pengolahan kilang minyak dan petrokimia di Balongan, Kabupaten Indramayu.",
+      "description": "PT Kilang Pertamina Internasional RU VI Balongan mengolah minyak mentah menjadi bahan bakar minyak serta produk petrokimia strategis bagi wilayah Jawa bagian barat. Berlokasi di Kabupaten Indramayu, kilang ini membuka jalur karier teknik kimia, proses energi, dan keandalan peralatan.",
       "websiteUrl": "https://www.pertamina.com",
       "careerUrl": "https://recruitment.pertamina.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=pertamina.com&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pertamina/",
         "instagram": "https://www.instagram.com/pertamina_ru6/",
-        "x": "https://x.com/pertamina"
+        "x": "https://x.com/pertamina",
+        "youtube": "https://www.youtube.com/@Pertamina"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://recruitment.pertamina.com"
-      }
+      },
+      "address": "Jl. Raya Balongan KM 9, Balongan, Kec. Balongan, Kab. Indramayu, Jawa Barat 45217",
+      "email": "recruitment@pertamina.com",
+      "phone": "(0234) 428100",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Pengolahan Minyak Bumi & Petrokimia"
     },
     {
       "id": "pt-dahana",
@@ -726,19 +944,25 @@
       "city": "Kabupaten Subang",
       "regionId": "3213",
       "sector": "Energi & Bahan Industri",
-      "description": "BUMN produsen bahan peledak komersial untuk sektor pertambangan dan konstruksi di Cibogo, Subang.",
+      "description": "PT Dahana memproduksi bahan peledak komersial serta layanan pengeboran dan peledakan untuk sektor pertambangan, kuari, dan konstruksi. Kampus Energetic Material Center di Cibogo, Kabupaten Subang membutuhkan ahli kimia analisis, keselamatan proses, dan teknik pertambangan.",
       "websiteUrl": "https://www.dahana.id",
       "careerUrl": "https://www.dahana.id/karir",
       "logoUrl": "https://www.google.com/s2/favicons?domain=dahana.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-dahana/",
         "instagram": "https://www.instagram.com/ptdahana/",
-        "x": "https://x.com/ptdahana"
+        "x": "https://x.com/ptdahana",
+        "youtube": "https://www.youtube.com/@PTDAHANAPersero"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://www.dahana.id/karir"
-      }
+      },
+      "address": "Jl. Raya Subang-Cikamurang KM 12, Sadawarna, Kec. Cibogo, Kab. Subang, Jawa Barat 41285",
+      "email": "karir@dahana.id",
+      "phone": "(0260) 416888",
+      "companySize": "500-1.000 karyawan",
+      "industry": "Industri Bahan Energetik & Jasa Pertambangan"
     },
     {
       "id": "shoetown-ligung",
@@ -746,7 +970,7 @@
       "city": "Kabupaten Majalengka",
       "regionId": "3210",
       "sector": "Manufaktur Alas Kaki",
-      "description": "Pabrik alas kaki berstandar ekspor yang beroperasi di Kecamatan Ligung, Kabupaten Majalengka.",
+      "description": "PT Shoetown Ligung Indonesia memproduksi sepatu atletik berstandar internasional untuk pasar ekspor Asia, Eropa, dan Amerika. Pabrik modernnya di Kecamatan Ligung, Kabupaten Majalengka membutuhkan spesialis lean manufacturing, pengendali mutu, dan teknisi produksi.",
       "websiteUrl": "https://www.shoetowngroup.com",
       "careerUrl": "https://www.shoetowngroup.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=shoetowngroup.com&sz=128",
@@ -758,7 +982,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://www.shoetowngroup.com"
-      }
+      },
+      "address": "Jl. Raya Ligung-Bantarwaru KM 3, Bantarwaru, Kec. Ligung, Kab. Majalengka, Jawa Barat 45456",
+      "email": "hr@shoetowngroup.com",
+      "phone": "(0233) 881920",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Manufaktur Alas Kaki Ekspor"
     },
     {
       "id": "bijb-kertajati",
@@ -766,7 +995,7 @@
       "city": "Kabupaten Majalengka",
       "regionId": "3210",
       "sector": "Kebandarudaraan & Logistik Udara",
-      "description": "Pengelola Bandara Internasional Kertajati dan kawasan aerocity di Kabupaten Majalengka.",
+      "description": "PT Bandarudara Internasional Jawa Barat mengelola operasional kebandarudaraan, terminal penumpang, kargo udara, dan pengembangan kawasan aerocity. Berada di Kecamatan Kertajati, Kabupaten Majalengka, perusahaan membutuhkan petugas sisi udara, logistik penerbangan, dan layanan terminal.",
       "websiteUrl": "https://bijb.co.id",
       "careerUrl": "https://bijb.co.id",
       "logoUrl": "https://www.google.com/s2/favicons?domain=bijb.co.id&sz=128",
@@ -778,7 +1007,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://bijb.co.id"
-      }
+      },
+      "address": "Kawasan Bandarudara Internasional Jawa Barat, Kec. Kertajati, Kab. Majalengka, Jawa Barat 45457",
+      "email": "sdm@bijb.co.id",
+      "phone": "(0233) 8667000",
+      "companySize": "200-500 karyawan",
+      "industry": "Kebandarudaraan & Logistik Penerbangan"
     },
     {
       "id": "cirebon-power",
@@ -786,7 +1020,7 @@
       "city": "Kabupaten Cirebon",
       "regionId": "3209",
       "sector": "Energi & Kelistrikan",
-      "description": "Pembangkit listrik tenaga uap berkapasitas besar di Kecamatan Astanajapura, Kabupaten Cirebon.",
+      "description": "PT Cirebon Electric Power mengoperasikan pembangkit listrik tenaga uap swasta berkapasitas besar yang memasok listrik ke jaringan Jawa-Bali. Berlokasi di Astanajapura, Kabupaten Cirebon, perusahaan menyerap operator ruang kendali DCS, teknisi turbin, dan spesialis lingkungan.",
       "websiteUrl": "https://www.cirebonpower.co.id",
       "careerUrl": "https://www.cirebonpower.co.id",
       "logoUrl": "https://www.google.com/s2/favicons?domain=cirebonpower.co.id&sz=128",
@@ -798,7 +1032,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://www.cirebonpower.co.id"
-      }
+      },
+      "address": "Jl. Raya Cirebon-Tegal KM 12, Kanci Kulon, Kec. Astanajapura, Kab. Cirebon, Jawa Barat 45181",
+      "email": "recruitment@cirebonpower.co.id",
+      "phone": "(0231) 510600",
+      "companySize": "200-500 karyawan",
+      "industry": "Pembangkitan Tenaga Listrik & Energi"
     },
     {
       "id": "ultrajaya",
@@ -806,19 +1045,25 @@
       "city": "Kabupaten Bandung Barat",
       "regionId": "3217",
       "sector": "Makanan & Minuman",
-      "description": "Produsen susu dan minuman UHT dengan fasilitas manufaktur otomatis di Padalarang, Bandung Barat.",
+      "description": "PT Ultrajaya Milk Industry Tbk memproduksi susu segar dan minuman UHT dengan teknologi pengolahan serta pengemasan aseptik otomatis. Fasilitas utamanya di Padalarang, Kabupaten Bandung Barat membuka peluang bagi ahli teknologi pangan, rekayasa utilitas, dan analis mutu.",
       "websiteUrl": "https://www.ultrajaya.co.id",
       "careerUrl": "https://www.ultrajaya.co.id/career",
       "logoUrl": "https://www.google.com/s2/favicons?domain=ultrajaya.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-ultrajaya-milk-industry-&-trading-company-tbk/",
         "instagram": "https://www.instagram.com/ultrajaya.id/",
-        "x": "https://x.com/ultrajaya_id"
+        "x": "https://x.com/ultrajaya_id",
+        "youtube": "https://www.youtube.com/@ultrajaya"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://www.ultrajaya.co.id/career"
-      }
+      },
+      "address": "Jl. Raya Cimareme No. 131, Gadobangkong, Kec. Ngamprah, Kab. Bandung Barat, Jawa Barat 40552",
+      "email": "career@ultrajaya.co.id",
+      "phone": "(022) 86700700",
+      "companySize": "1.000-5.000 karyawan",
+      "industry": "Industri Pengolahan Susu & Minuman UHT"
     },
     {
       "id": "meprofarm",
@@ -826,7 +1071,7 @@
       "city": "Kota Cimahi",
       "regionId": "3277",
       "sector": "Farmasi",
-      "description": "Perusahaan manufaktur sediaan farmasi dan produk kesehatan di Kota Cimahi.",
+      "description": "PT Meprofarm memproduksi beragam sediaan farmasi generik dan bermerek dengan penerapan standar Cara Pembuatan Obat yang Baik. Beroperasi di Kota Cimahi, pabrik farmasi ini membutuhkan tenaga validasi mesin produksi, kalibrasi instrumen, dan apoteker penjaminan mutu.",
       "websiteUrl": "https://www.meprofarm.co.id",
       "careerUrl": "https://www.meprofarm.co.id",
       "logoUrl": "https://www.google.com/s2/favicons?domain=meprofarm.co.id&sz=128",
@@ -838,7 +1083,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://www.meprofarm.co.id"
-      }
+      },
+      "address": "Jl. Industri II No. 15, Utama, Kec. Cimahi Selatan, Kota Cimahi, Jawa Barat 40533",
+      "email": "recruitment@meprofarm.co.id",
+      "phone": "(022) 6034560",
+      "companySize": "500-1.000 karyawan",
+      "industry": "Manufaktur Farmasi & Sediaan Obat"
     },
     {
       "id": "pelindo-cirebon",
@@ -846,19 +1096,25 @@
       "city": "Kota Cirebon",
       "regionId": "3274",
       "sector": "Kepelabuhanan & Logistik Maritim",
-      "description": "Pengelola terminal pelabuhan barang dan logistik maritim di Pelabuhan Cirebon.",
+      "description": "PT Pelabuhan Indonesia Regional 2 Cirebon mengelola dermaga bongkar muat curah, petikemas, serta layanan logistik maritim di pesisir utara Jawa Barat. Berpusat di Pelabuhan Kota Cirebon, unit ini merekrut staf operasional terminal, keselamatan pelayaran, dan administrasi kepelabuhanan.",
       "websiteUrl": "https://www.pelindo.co.id",
       "careerUrl": "https://www.pelindo.co.id/karir",
       "logoUrl": "https://www.google.com/s2/favicons?domain=pelindo.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pelindo/",
         "instagram": "https://www.instagram.com/pelindocirebon/",
-        "x": "https://x.com/indonesiaport"
+        "x": "https://x.com/indonesiaport",
+        "youtube": "https://www.youtube.com/@IndonesiaPortCorp"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://www.pelindo.co.id/karir"
-      }
+      },
+      "address": "Jl. Perniagaan No. 4, Panjunan, Kec. Lemahwungkuk, Kota Cirebon, Jawa Barat 45112",
+      "email": "sdm@pelindo.co.id",
+      "phone": "(0231) 204241",
+      "companySize": "200-500 karyawan",
+      "industry": "Kepelabuhanan & Logistik Maritim"
     },
     {
       "id": "santika-pangandaran",
@@ -866,7 +1122,7 @@
       "city": "Kabupaten Pangandaran",
       "regionId": "3218",
       "sector": "Perhotelan & Pariwisata",
-      "description": "Jaringan perhotelan Santika Indonesia Hotels and Resorts di destinasi wisata Kabupaten Pangandaran.",
+      "description": "Hotel Santika Pangandaran menghadirkan layanan akomodasi, restoran, dan fasilitas rapat bagi wisatawan maupun tamu korporat di pesisir selatan. Berlokasi di kawasan Pantai Barat, Kabupaten Pangandaran, hotel ini merekrut koordinator tata hidang, resepsionis, dan staf tata graha.",
       "websiteUrl": "https://www.mysantika.com",
       "careerUrl": "https://www.mysantika.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=mysantika.com&sz=128",
@@ -878,7 +1134,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://www.mysantika.com"
-      }
+      },
+      "address": "Jl. Pantai Barat No. 91, Pananjung, Kec. Pangandaran, Kab. Pangandaran, Jawa Barat 46396",
+      "email": "hrd@mysantika.com",
+      "phone": "(0265) 639111",
+      "companySize": "50-200 karyawan",
+      "industry": "Perhotelan, Restoran & Pariwisata"
     },
     {
       "id": "hermina-sukabumi",
@@ -886,7 +1147,7 @@
       "city": "Kota Sukabumi",
       "regionId": "3272",
       "sector": "Layanan Kesehatan",
-      "description": "Rumah sakit umum dan spesialis ibu-anak di bawah jaringan Medikaloka Hermina di Kota Sukabumi.",
+      "description": "RS Hermina Sukabumi memberikan pelayanan kesehatan umum, kebidanan, anak, serta layanan gawat darurat bagi masyarakat Sukabumi dan sekitarnya. Berlokasi di Kota Sukabumi, rumah sakit ini rutin mencari tenaga perawat, bidan, analis medis, dan petugas rekam medis elektronik.",
       "websiteUrl": "https://herminahospitals.com",
       "careerUrl": "https://herminahospitals.com/id/careers",
       "logoUrl": "https://www.google.com/s2/favicons?domain=herminahospitals.com&sz=128",
@@ -898,7 +1159,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://herminahospitals.com/id/careers"
-      }
+      },
+      "address": "Jl. Raya Sukaraja KM 4,5, Limusnunggal, Kec. Cibeureum, Kota Sukabumi, Jawa Barat 43165",
+      "email": "hrd.sukabumi@herminahospitals.com",
+      "phone": "(0266) 6252525",
+      "companySize": "200-500 karyawan",
+      "industry": "Rumah Sakit Umum & Kesehatan Ibu-Anak"
     },
     {
       "id": "bogor-life-science",
@@ -906,7 +1172,7 @@
       "city": "Kota Bogor",
       "regionId": "3271",
       "sector": "Riset & Agribisnis",
-      "description": "Perusahaan induk komersialisasi inovasi sains hayati dan agribisnis di Kota Bogor.",
+      "description": "PT Bogor Life Science and Technology mengelola komersialisasi inovasi riset bidang pertanian, pangan, bioteknologi, dan agribisnis. Berbasis di Kota Bogor, perusahaan membuka peluang bagi analis bisnis agritech, pengelola inkubasi produk inovasi, serta konsultan riset.",
       "websiteUrl": "https://blst.co.id",
       "careerUrl": "https://blst.co.id",
       "logoUrl": "https://www.google.com/s2/favicons?domain=blst.co.id&sz=128",
@@ -918,7 +1184,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://blst.co.id"
-      }
+      },
+      "address": "Gedung IPB Science Techno Park, Jl. Taman Kencana No. 3, Kec. Bogor Tengah, Kota Bogor, Jawa Barat 16128",
+      "email": "hr@blst.co.id",
+      "phone": "(0251) 8384422",
+      "companySize": "50-200 karyawan",
+      "industry": "Komersialisasi Riset Hayati & Agribisnis"
     },
     {
       "id": "rs-jasa-kartini",
@@ -926,7 +1197,7 @@
       "city": "Kota Tasikmalaya",
       "regionId": "3278",
       "sector": "Layanan Kesehatan",
-      "description": "Rumah sakit rujukan swasta di pusat Kota Tasikmalaya dengan layanan poliklinik dan bedah terpadu.",
+      "description": "RS Jasa Kartini Tasikmalaya merupakan rumah sakit swasta rujukan di wilayah Priangan Timur dengan layanan poliklinik spesialis dan bedah terpadu. Terletak di pusat Kota Tasikmalaya, rumah sakit ini membuka kesempatan karier bagi tenaga teknis kefarmasian, keperawatan, dan administrasi medis.",
       "websiteUrl": "https://rsjasakartini.com",
       "careerUrl": "https://rsjasakartini.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=rsjasakartini.com&sz=128",
@@ -938,7 +1209,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://rsjasakartini.com"
-      }
+      },
+      "address": "Jl. Otto Iskandardinata No. 15, Empangsari, Kec. Tawang, Kota Tasikmalaya, Jawa Barat 46113",
+      "email": "hrd@rsjasakartini.com",
+      "phone": "(0265) 331808",
+      "companySize": "200-500 karyawan",
+      "industry": "Rumah Sakit Swasta & Layanan Spesialis"
     },
     {
       "id": "albasi-priangan",
@@ -946,7 +1222,7 @@
       "city": "Kota Banjar",
       "regionId": "3279",
       "sector": "Pengolahan Kayu & Ekspor",
-      "description": "Industri pengolahan kayu lapis dan produk kayu bersertifikat ekspor di Kota Banjar.",
+      "description": "PT Albasi Priangan Lestari memproduksi kayu lapis dan produk olahan kayu bersertifikat legalitas untuk pasar ekspor mancanegara. Berlokasi di Kota Banjar, pabrik ini merekrut staf dokumentasi ekspor SVLK, pengawas mutu kayu, dan operator mesin produksi.",
       "websiteUrl": "https://albasipriangan.co.id",
       "careerUrl": "https://albasipriangan.co.id",
       "logoUrl": "https://www.google.com/s2/favicons?domain=albasipriangan.co.id&sz=128",
@@ -958,7 +1234,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://albasipriangan.co.id"
-      }
+      },
+      "address": "Jl. Raya Banjar-Pangandaran KM 5, Hegarsari, Kec. Pataruman, Kota Banjar, Jawa Barat 46322",
+      "email": "hrd@albasipriangan.co.id",
+      "phone": "(0265) 741520",
+      "companySize": "500-1.000 karyawan",
+      "industry": "Pengolahan Kayu Lapis & Ekspor Hasil Hutan"
     },
     {
       "id": "sumber-alfaria",
@@ -966,19 +1247,26 @@
       "city": "Kabupaten Ciamis",
       "regionId": "3207",
       "sector": "Ritel & Distribusi",
-      "description": "Jaringan ritel minimarket dan pusat distribusi logistik barang konsumsi di Priangan Timur.",
+      "description": "PT Sumber Alfaria Trijaya Tbk mengoperasikan jaringan gerai ritel minimarket Alfamart serta gudang distribusi logistik kebutuhan pokok. Cabang distribusinya di Kabupaten Ciamis dan Priangan Timur membuka karier sebagai koordinator area toko, staf gudang, dan kepala gerai.",
       "websiteUrl": "https://alfamart.co.id",
       "careerUrl": "https://recruitment.alfamart.co.id",
       "logoUrl": "https://www.google.com/s2/favicons?domain=alfamart.co.id&sz=128",
       "socials": {
         "linkedin": "https://www.linkedin.com/company/pt-sumber-alfaria-trijaya-tbk-alfamart-/",
         "instagram": "https://www.instagram.com/alfamartkarir/",
-        "x": "https://x.com/alfamart"
+        "x": "https://x.com/alfamart",
+        "youtube": "https://www.youtube.com/@AlfamartOfficial",
+        "tiktok": "https://www.tiktok.com/@alfamartku"
       },
       "ats": {
         "provider": "jsonld",
         "target": "https://recruitment.alfamart.co.id"
-      }
+      },
+      "address": "Jl. Raya Ciamis-Banjar KM 7, Cijeungjing, Kec. Cijeungjing, Kab. Ciamis, Jawa Barat 46271",
+      "email": "recruitment@alfamart.co.id",
+      "phone": "(0265) 773890",
+      "companySize": "> 5.000 karyawan",
+      "industry": "Ritel Minimarket & Distribusi Logistik"
     },
     {
       "id": "horison-kuningan",
@@ -986,7 +1274,7 @@
       "city": "Kabupaten Kuningan",
       "regionId": "3208",
       "sector": "Perhotelan & Pariwisata",
-      "description": "Hotel dan resor konvensi di kawasan wisata Sangkanurip, Kabupaten Kuningan.",
+      "description": "Horison Tirta Sanita Kuningan menawarkan akomodasi hotel, pemandian air panas alami, dan ruang konvensi di kaki Gunung Ciremai. Berlokasi di kawasan Sangkanurip, Kabupaten Kuningan, hotel ini merekrut penyelia kantor depan, layanan jamuan, serta staf operasional perhotelan.",
       "websiteUrl": "https://myhorison.com",
       "careerUrl": "https://myhorison.com",
       "logoUrl": "https://www.google.com/s2/favicons?domain=myhorison.com&sz=128",
@@ -998,7 +1286,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://myhorison.com"
-      }
+      },
+      "address": "Jl. Raya Panawuan-Sangkanhurip No. 98, Cigandamekar, Kab. Kuningan, Jawa Barat 45556",
+      "email": "hrd@myhorison.com",
+      "phone": "(0232) 613322",
+      "companySize": "50-200 karyawan",
+      "industry": "Perhotelan, Resor & MICE"
     },
     {
       "id": "rsud-smc-tasikmalaya",
@@ -1006,7 +1299,7 @@
       "city": "Kabupaten Tasikmalaya",
       "regionId": "3206",
       "sector": "Layanan Kesehatan",
-      "description": "Rumah sakit umum daerah di Singaparna yang melayani masyarakat Kabupaten Tasikmalaya.",
+      "description": "RSUD KHZ Musthafa Kabupaten Tasikmalaya menyediakan layanan kesehatan rujukan tingkat lanjut, gawat darurat, dan rawat inap bagi masyarakat Priangan Timur. Berkedudukan di Singaparna, rumah sakit daerah ini membuka peluang bagi perawat pelaksana, bidan, dan tenaga kesehatan penunjang.",
       "websiteUrl": "https://rsudsmc.tasikmalayakab.go.id",
       "careerUrl": "https://rsudsmc.tasikmalayakab.go.id",
       "logoUrl": "https://www.google.com/s2/favicons?domain=tasikmalayakab.go.id&sz=128",
@@ -1018,7 +1311,12 @@
       "ats": {
         "provider": "jsonld",
         "target": "https://rsudsmc.tasikmalayakab.go.id"
-      }
+      },
+      "address": "Jl. Raya Rancamaya, Cikunten, Kec. Singaparna, Kab. Tasikmalaya, Jawa Barat 46412",
+      "email": "kepegawaian@tasikmalayakab.go.id",
+      "phone": "(0265) 543456",
+      "companySize": "500-1.000 karyawan",
+      "industry": "Rumah Sakit Umum Daerah & Layanan Publik"
     }
   ],
   "jobs": [
@@ -1032,9 +1330,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [8000000, 11500000],
-      "skillsRequired": ["Perawatan Mesin", "AutoCAD", "Analisis Getaran", "K3 Industri"],
-      "majorsPreferred": ["Teknik Mesin", "Teknik Elektro", "Teknik Industri"],
+      "salary": [
+        8000000,
+        11500000
+      ],
+      "skillsRequired": [
+        "Perawatan Mesin",
+        "AutoCAD",
+        "Analisis Getaran",
+        "K3 Industri"
+      ],
+      "majorsPreferred": [
+        "Teknik Mesin",
+        "Teknik Elektro",
+        "Teknik Industri"
+      ],
       "description": "Mengawasi keandalan mesin kiln dan penggilingan di kompleks pabrik Citeureup.",
       "task": "Menyusun jadwal perawatan preventif, inspeksi peralatan berat, dan koordinasi perbaikan terencana.",
       "applyUrl": "https://www.indocement.co.id/id/karir",
@@ -1052,9 +1362,22 @@
       "experience": "Kurang dari 1 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [5500000, 7200000],
-      "skillsRequired": ["HACCP", "Pengujian Mikrobiologi", "ISO 22000", "Dokumentasi Mutu"],
-      "majorsPreferred": ["Teknologi Pangan", "Kimia", "Analisis Kimia", "Biologi"],
+      "salary": [
+        5500000,
+        7200000
+      ],
+      "skillsRequired": [
+        "HACCP",
+        "Pengujian Mikrobiologi",
+        "ISO 22000",
+        "Dokumentasi Mutu"
+      ],
+      "majorsPreferred": [
+        "Teknologi Pangan",
+        "Kimia",
+        "Analisis Kimia",
+        "Biologi"
+      ],
       "description": "Menjalankan uji mutu bahan baku dan produk jadi di fasilitas produksi Ciawi.",
       "task": "Mengambil sampel harian lini produksi, mencatat hasil uji laboratorium, dan memverifikasi standar higiene.",
       "applyUrl": "https://www.nutrifood.co.id/karir",
@@ -1072,9 +1395,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [4600000, 5900000],
-      "skillsRequired": ["Pengoperasian Mesin", "K3 Pabrik", "Pemeriksaan Kualitas", "Kerja Shift"],
-      "majorsPreferred": ["Teknik Mesin", "Teknik Otomasi Industri", "Teknik Elektro"],
+      "salary": [
+        4600000,
+        5900000
+      ],
+      "skillsRequired": [
+        "Pengoperasian Mesin",
+        "K3 Pabrik",
+        "Pemeriksaan Kualitas",
+        "Kerja Shift"
+      ],
+      "majorsPreferred": [
+        "Teknik Mesin",
+        "Teknik Otomasi Industri",
+        "Teknik Elektro"
+      ],
       "description": "Mengoperasikan mesin pengisian dan pengemasan air mineral di pabrik Cicurug.",
       "task": "Memantau panel kendali lini, memastikan ketepatan volume isi, dan membersihkan area mesin sesuai jadwal.",
       "applyUrl": "https://careers.danone.com",
@@ -1092,9 +1427,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [6200000, 8500000],
-      "skillsRequired": ["Formulasi Kosmetik", "Uji Stabilitas", "CPKB", "Analisis Bahan"],
-      "majorsPreferred": ["Farmasi", "Kimia", "Teknik Kimia"],
+      "salary": [
+        6200000,
+        8500000
+      ],
+      "skillsRequired": [
+        "Formulasi Kosmetik",
+        "Uji Stabilitas",
+        "CPKB",
+        "Analisis Bahan"
+      ],
+      "majorsPreferred": [
+        "Farmasi",
+        "Kimia",
+        "Teknik Kimia"
+      ],
       "description": "Mengembangkan formulasi produk perawatan diri dan uji skala laboratorium di pabrik Cikembar.",
       "task": "Menyusun formula prototipe, mengevaluasi uji stabilitas, dan mendampingi proses scale-up produksi.",
       "applyUrl": "https://www.kino.co.id/career",
@@ -1112,9 +1459,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [5200000, 7400000],
-      "skillsRequired": ["Time and Motion Study", "Lean Manufacturing", "Excel", "Line Balancing"],
-      "majorsPreferred": ["Teknik Industri", "Statistika", "Manajemen Operasional"],
+      "salary": [
+        5200000,
+        7400000
+      ],
+      "skillsRequired": [
+        "Time and Motion Study",
+        "Lean Manufacturing",
+        "Excel",
+        "Line Balancing"
+      ],
+      "majorsPreferred": [
+        "Teknik Industri",
+        "Statistika",
+        "Manajemen Operasional"
+      ],
       "description": "Mengoptimalkan alur kerja lini jahit dan perakitan alas kaki ekspor di pabrik Sukaluyu.",
       "task": "Mengukur waktu siklus operator, menata ulang tata letak stasiun kerja, dan menekan hambatan lini.",
       "applyUrl": "https://www.pouchen.com",
@@ -1132,9 +1491,22 @@
       "experience": "Kurang dari 1 tahun",
       "workMode": "Onsite",
       "employmentType": "Kontrak",
-      "salary": [4500000, 6000000],
-      "skillsRequired": ["Analisis Kredit", "Komunikasi Lapangan", "Pembukuan Dasar", "Negosiasi"],
-      "majorsPreferred": ["Akuntansi", "Manajemen", "Ekonomi Pembangunan", "Agribisnis"],
+      "salary": [
+        4500000,
+        6000000
+      ],
+      "skillsRequired": [
+        "Analisis Kredit",
+        "Komunikasi Lapangan",
+        "Pembukuan Dasar",
+        "Negosiasi"
+      ],
+      "majorsPreferred": [
+        "Akuntansi",
+        "Manajemen",
+        "Ekonomi Pembangunan",
+        "Agribisnis"
+      ],
       "description": "Melayani survei kelayakan usaha dan pendampingan debitur mikro di Kabupaten Cianjur.",
       "task": "Melakukan kunjungan pelaku UMKM, memverifikasi berkas pengajuan kredit, dan memantau kelancaran angsuran.",
       "applyUrl": "https://www.bankbjb.co.id/karir",
@@ -1152,9 +1524,21 @@
       "experience": "3–5 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [6800000, 9500000],
-      "skillsRequired": ["AQL Inspection", "Quality Management", "Kepemimpinan Tim", "Root Cause Analysis"],
-      "majorsPreferred": ["Teknik Industri", "Teknik Kimia", "Manajemen Mutu"],
+      "salary": [
+        6800000,
+        9500000
+      ],
+      "skillsRequired": [
+        "AQL Inspection",
+        "Quality Management",
+        "Kepemimpinan Tim",
+        "Root Cause Analysis"
+      ],
+      "majorsPreferred": [
+        "Teknik Industri",
+        "Teknik Kimia",
+        "Manajemen Mutu"
+      ],
       "description": "Memimpin tim inspeksi mutu komponen dan produk akhir sepatu ekspor di Banjaran.",
       "task": "Meninjau temuan cacat harian, memimpin rapat korektif bersama produksi, dan menjaga target lolos audit pembeli.",
       "applyUrl": "https://www.fengtay.com",
@@ -1172,9 +1556,21 @@
       "experience": "Kurang dari 1 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [4200000, 5200000],
-      "skillsRequired": ["Penyortiran Paket", "Manajemen Rute", "Aplikasi Gudang", "Ketelitian"],
-      "majorsPreferred": ["Teknik Komputer dan Jaringan", "Akuntansi", "Administrasi Perkantoran"],
+      "salary": [
+        4200000,
+        5200000
+      ],
+      "skillsRequired": [
+        "Penyortiran Paket",
+        "Manajemen Rute",
+        "Aplikasi Gudang",
+        "Ketelitian"
+      ],
+      "majorsPreferred": [
+        "Teknik Komputer dan Jaringan",
+        "Akuntansi",
+        "Administrasi Perkantoran"
+      ],
       "description": "Mengatur alur penyortiran kiriman dan jadwal pengantaran kurir wilayah Kabupaten Bandung.",
       "task": "Memvalidasi manifes harian, membagi zona pengantaran, dan menangani pelacakan kiriman tertunda.",
       "applyUrl": "https://www.posindonesia.co.id/id/career",
@@ -1192,9 +1588,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [5000000, 7000000],
-      "skillsRequired": ["Ketenagakerjaan", "Audit Kepatuhan", "K3 Pabrik", "Hubungan Industrial"],
-      "majorsPreferred": ["Psikologi", "Hukum", "Manajemen SDM"],
+      "salary": [
+        5000000,
+        7000000
+      ],
+      "skillsRequired": [
+        "Ketenagakerjaan",
+        "Audit Kepatuhan",
+        "K3 Pabrik",
+        "Hubungan Industrial"
+      ],
+      "majorsPreferred": [
+        "Psikologi",
+        "Hukum",
+        "Manajemen SDM"
+      ],
       "description": "Memastikan kepatuhan standar ketenagakerjaan dan keselamatan kerja di pabrik Leles, Garut.",
       "task": "Menyiapkan dokumen audit kepatuhan sosial, menangani pengaduan karyawan, dan memfasilitasi pelatihan K3.",
       "applyUrl": "https://www.changshininc.com",
@@ -1212,9 +1620,21 @@
       "experience": "Kurang dari 1 tahun",
       "workMode": "Onsite",
       "employmentType": "Kontrak",
-      "salary": [4000000, 5100000],
-      "skillsRequired": ["Penyambungan Fiber Optik", "OTDR", "Instalasi Jaringan", "Keselamatan Kerja"],
-      "majorsPreferred": ["Teknik Komputer dan Jaringan", "Teknik Elektronika", "Teknik Telekomunikasi"],
+      "salary": [
+        4000000,
+        5100000
+      ],
+      "skillsRequired": [
+        "Penyambungan Fiber Optik",
+        "OTDR",
+        "Instalasi Jaringan",
+        "Keselamatan Kerja"
+      ],
+      "majorsPreferred": [
+        "Teknik Komputer dan Jaringan",
+        "Teknik Elektronika",
+        "Teknik Telekomunikasi"
+      ],
       "description": "Melaksanakan pemasangan baru dan pemulihan gangguan jaringan fiber optik di Kabupaten Garut.",
       "task": "Mengukur redaman kabel, melakukan splicing di titik distribusi, dan menguji koneksi pelanggan.",
       "applyUrl": "https://careers.telkom.co.id",
@@ -1232,9 +1652,20 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [4200000, 5800000],
-      "skillsRequired": ["Asuhan Keperawatan", "STR Aktif", "BTCLS", "Rekam Medis"],
-      "majorsPreferred": ["Keperawatan", "Ilmu Keperawatan"],
+      "salary": [
+        4200000,
+        5800000
+      ],
+      "skillsRequired": [
+        "Asuhan Keperawatan",
+        "STR Aktif",
+        "BTCLS",
+        "Rekam Medis"
+      ],
+      "majorsPreferred": [
+        "Keperawatan",
+        "Ilmu Keperawatan"
+      ],
       "description": "Memberikan asuhan keperawatan terstandar pada ruang rawat inap RSUD Singaparna.",
       "task": "Melakukan observasi tanda vital, menyiapkan tindakan keperawatan, dan mencatat perkembangan pasien.",
       "applyUrl": "https://rsudsmc.tasikmalayakab.go.id",
@@ -1252,9 +1683,22 @@
       "experience": "Tanpa pengalaman",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [4300000, 5400000],
-      "skillsRequired": ["Layanan Nasabah", "Transaksi Tunai", "Ketelitian", "Komunikasi"],
-      "majorsPreferred": ["Akuntansi", "Perbankan", "Manajemen", "Ilmu Komunikasi"],
+      "salary": [
+        4300000,
+        5400000
+      ],
+      "skillsRequired": [
+        "Layanan Nasabah",
+        "Transaksi Tunai",
+        "Ketelitian",
+        "Komunikasi"
+      ],
+      "majorsPreferred": [
+        "Akuntansi",
+        "Perbankan",
+        "Manajemen",
+        "Ilmu Komunikasi"
+      ],
       "description": "Melayani transaksi perbankan harian dan pembukaan rekening nasabah di Singaparna.",
       "task": "Memproses setoran dan penarikan, memverifikasi identitas nasabah, dan menjelaskan produk tabungan.",
       "applyUrl": "https://www.bankbjb.co.id/karir",
@@ -1272,9 +1716,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [5200000, 7200000],
-      "skillsRequired": ["Operasional Ritel", "Analisis Penjualan", "Pengawasan Toko", "Manajemen Stok"],
-      "majorsPreferred": ["Manajemen", "Ekonomi", "Teknik Industri"],
+      "salary": [
+        5200000,
+        7200000
+      ],
+      "skillsRequired": [
+        "Operasional Ritel",
+        "Analisis Penjualan",
+        "Pengawasan Toko",
+        "Manajemen Stok"
+      ],
+      "majorsPreferred": [
+        "Manajemen",
+        "Ekonomi",
+        "Teknik Industri"
+      ],
       "description": "Mengawasi kinerja operasional dan ketersediaan barang pada klaster gerai di Kabupaten Ciamis.",
       "task": "Melakukan kunjungan audit gerai, mengevaluasi pencapaian target penjualan, dan membina kepala toko.",
       "applyUrl": "https://recruitment.alfamart.co.id",
@@ -1292,9 +1748,21 @@
       "experience": "Tanpa pengalaman",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [4300000, 5500000],
-      "skillsRequired": ["Layanan Publik", "Pemeriksaan Tiket", "Komunikasi", "Kerja Shift"],
-      "majorsPreferred": ["Perhotelan", "Administrasi Perkantoran", "Manajemen"],
+      "salary": [
+        4300000,
+        5500000
+      ],
+      "skillsRequired": [
+        "Layanan Publik",
+        "Pemeriksaan Tiket",
+        "Komunikasi",
+        "Kerja Shift"
+      ],
+      "majorsPreferred": [
+        "Perhotelan",
+        "Administrasi Perkantoran",
+        "Manajemen"
+      ],
       "description": "Membantu kelancaran boarding penumpang dan informasi perjalanan di Stasiun Ciamis.",
       "task": "Memeriksa kesesuaian tiket dan identitas, memandu pergerakan penumpang di peron, dan menjaga ketertiban area.",
       "applyUrl": "https://e-recruitment.kai.id",
@@ -1312,9 +1780,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [4000000, 5600000],
-      "skillsRequired": ["Manajemen Resepsionis", "Sistem Reservasi Hotel", "Bahasa Inggris", "Layanan Tamu"],
-      "majorsPreferred": ["Perhotelan", "Pariwisata", "Manajemen"],
+      "salary": [
+        4000000,
+        5600000
+      ],
+      "skillsRequired": [
+        "Manajemen Resepsionis",
+        "Sistem Reservasi Hotel",
+        "Bahasa Inggris",
+        "Layanan Tamu"
+      ],
+      "majorsPreferred": [
+        "Perhotelan",
+        "Pariwisata",
+        "Manajemen"
+      ],
       "description": "Mengatur operasional meja depan dan penanganan tamu korporat di Horison Tirta Sanita Kuningan.",
       "task": "Menyusun jadwal shift resepsionis, menangani keluhan tamu secara langsung, dan memeriksa laporan okupansi harian.",
       "applyUrl": "https://myhorison.com",
@@ -1332,9 +1812,21 @@
       "experience": "3–5 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [6800000, 9400000],
-      "skillsRequired": ["Analisis Laporan Keuangan", "Kredit Komersial", "Manajemen Risiko", "Presentasi"],
-      "majorsPreferred": ["Akuntansi", "Manajemen Keuangan", "Ekonomi"],
+      "salary": [
+        6800000,
+        9400000
+      ],
+      "skillsRequired": [
+        "Analisis Laporan Keuangan",
+        "Kredit Komersial",
+        "Manajemen Risiko",
+        "Presentasi"
+      ],
+      "majorsPreferred": [
+        "Akuntansi",
+        "Manajemen Keuangan",
+        "Ekonomi"
+      ],
       "description": "Mengelola portofolio pembiayaan bisnis dan nasabah komersial di Kabupaten Kuningan.",
       "task": "Menyusun nota analisis kredit, menjalin kemitraan pelaku usaha daerah, dan memantau rasio kualitas kredit.",
       "applyUrl": "https://www.bankbjb.co.id/karir",
@@ -1352,9 +1844,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [6500000, 9200000],
-      "skillsRequired": ["SCADA/DCS", "Operasi Boiler Turbin", "K3 Listrik", "Pemantauan Parameter"],
-      "majorsPreferred": ["Teknik Konversi Energi", "Teknik Elektro", "Teknik Mesin"],
+      "salary": [
+        6500000,
+        9200000
+      ],
+      "skillsRequired": [
+        "SCADA/DCS",
+        "Operasi Boiler Turbin",
+        "K3 Listrik",
+        "Pemantauan Parameter"
+      ],
+      "majorsPreferred": [
+        "Teknik Konversi Energi",
+        "Teknik Elektro",
+        "Teknik Mesin"
+      ],
       "description": "Mengoperasikan sistem kendali pembangkit listrik tenaga uap di Kanci, Kabupaten Cirebon.",
       "task": "Memantau tekanan dan suhu boiler lewat panel DCS, mencatat log operasi per jam, dan koordinasi tim lapangan.",
       "applyUrl": "https://www.cirebonpower.co.id",
@@ -1372,9 +1876,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [6200000, 8600000],
-      "skillsRequired": ["AK3 Umum", "Investigasi Insiden", "ISO 45001", "Inspeksi Keselamatan"],
-      "majorsPreferred": ["Keselamatan dan Kesehatan Kerja", "Teknik Lingkungan", "Teknik Industri"],
+      "salary": [
+        6200000,
+        8600000
+      ],
+      "skillsRequired": [
+        "AK3 Umum",
+        "Investigasi Insiden",
+        "ISO 45001",
+        "Inspeksi Keselamatan"
+      ],
+      "majorsPreferred": [
+        "Keselamatan dan Kesehatan Kerja",
+        "Teknik Lingkungan",
+        "Teknik Industri"
+      ],
       "description": "Mengawasi penerapan keselamatan kerja dan lingkungan di pabrik Palimanan, Kabupaten Cirebon.",
       "task": "Melakukan safety briefing harian, memeriksa izin kerja berisiko tinggi, dan menyusun laporan K3 bulanan.",
       "applyUrl": "https://www.indocement.co.id/id/karir",
@@ -1392,9 +1908,20 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [5000000, 6900000],
-      "skillsRequired": ["Lean Manufacturing", "5S", "Value Stream Mapping", "Excel"],
-      "majorsPreferred": ["Teknik Industri", "Manajemen Operasional"],
+      "salary": [
+        5000000,
+        6900000
+      ],
+      "skillsRequired": [
+        "Lean Manufacturing",
+        "5S",
+        "Value Stream Mapping",
+        "Excel"
+      ],
+      "majorsPreferred": [
+        "Teknik Industri",
+        "Manajemen Operasional"
+      ],
       "description": "Mendorong efisiensi proses produksi alas kaki ekspor di pabrik Ligung, Majalengka.",
       "task": "Memetakan pemborosan material, melatih ketua regu metode 5S, dan memantau indikator produktivitas lini.",
       "applyUrl": "https://www.shoetowngroup.com",
@@ -1412,9 +1939,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [5400000, 7500000],
-      "skillsRequired": ["Operasional Bandara", "Keselamatan Sisi Udara", "Koordinasi Lapangan", "Bahasa Inggris"],
-      "majorsPreferred": ["Manajemen Transportasi Udara", "Teknik Penerbangan", "Manajemen Logistik"],
+      "salary": [
+        5400000,
+        7500000
+      ],
+      "skillsRequired": [
+        "Operasional Bandara",
+        "Keselamatan Sisi Udara",
+        "Koordinasi Lapangan",
+        "Bahasa Inggris"
+      ],
+      "majorsPreferred": [
+        "Manajemen Transportasi Udara",
+        "Teknik Penerbangan",
+        "Manajemen Logistik"
+      ],
       "description": "Mengawasi kesiapan fasilitas sisi udara dan kelancaran pergerakan pesawat di Bandara Kertajati.",
       "task": "Melakukan inspeksi landasan pacu berkala, berkoordinasi dengan ground handling, dan mencatat log keselamatan.",
       "applyUrl": "https://bijb.co.id",
@@ -1432,9 +1971,21 @@
       "experience": "Kurang dari 1 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [4400000, 5800000],
-      "skillsRequired": ["Pencelupan Tekstil", "Color Matching", "Uji Ketahanan Warna", "Laboratorium"],
-      "majorsPreferred": ["Kimia Tekstil", "Teknik Kimia", "Analisis Kimia"],
+      "salary": [
+        4400000,
+        5800000
+      ],
+      "skillsRequired": [
+        "Pencelupan Tekstil",
+        "Color Matching",
+        "Uji Ketahanan Warna",
+        "Laboratorium"
+      ],
+      "majorsPreferred": [
+        "Kimia Tekstil",
+        "Teknik Kimia",
+        "Analisis Kimia"
+      ],
       "description": "Menyiapkan formulasi warna dan pengujian mutu kain di pabrik Cimanggung, Kabupaten Sumedang.",
       "task": "Menguji resep pewarnaan di laboratorium, memeriksa keseragaman warna antar batch, dan mencatat hasil uji.",
       "applyUrl": "https://www.kaha.com",
@@ -1452,9 +2003,21 @@
       "experience": "1–3 tahun",
       "workMode": "Hybrid",
       "employmentType": "Full-time",
-      "salary": [5200000, 7100000],
-      "skillsRequired": ["Kemitraan UMKM", "Pengelolaan Katalog", "Negosiasi", "Spreadsheet"],
-      "majorsPreferred": ["Manajemen Bisnis", "Ilmu Komunikasi", "Agribisnis"],
+      "salary": [
+        5200000,
+        7100000
+      ],
+      "skillsRequired": [
+        "Kemitraan UMKM",
+        "Pengelolaan Katalog",
+        "Negosiasi",
+        "Spreadsheet"
+      ],
+      "majorsPreferred": [
+        "Manajemen Bisnis",
+        "Ilmu Komunikasi",
+        "Agribisnis"
+      ],
       "description": "Membina produsen lokal dan UMKM di wilayah Sumedang agar terhubung ke jaringan distribusi digital.",
       "task": "Melakukan kurasi produk mitra, mendampingi pemenuhan standar pengemasan, dan memantau stok mitra.",
       "applyUrl": "https://evermos.com/career",
@@ -1472,9 +2035,20 @@
       "experience": "3–5 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [11000000, 16500000],
-      "skillsRequired": ["Pemodelan Proses", "HYSYS", "Optimasi Kilang", "PHA/HAZOP"],
-      "majorsPreferred": ["Teknik Kimia", "Teknik Fisika"],
+      "salary": [
+        11000000,
+        16500000
+      ],
+      "skillsRequired": [
+        "Pemodelan Proses",
+        "HYSYS",
+        "Optimasi Kilang",
+        "PHA/HAZOP"
+      ],
+      "majorsPreferred": [
+        "Teknik Kimia",
+        "Teknik Fisika"
+      ],
       "description": "Menganalisis efisiensi unit proses dan konsumsi energi di Kilang RU VI Balongan, Indramayu.",
       "task": "Mengevaluasi neraca massa dan energi harian, mengidentifikasi peluang penghematan uap, dan menyusun kajian teknis.",
       "applyUrl": "https://recruitment.pertamina.com",
@@ -1492,9 +2066,21 @@
       "experience": "Kurang dari 1 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [4800000, 6500000],
-      "skillsRequired": ["Budidaya Perikanan", "Pendampingan Petambak", "Kualitas Air", "Analisis Lapangan"],
-      "majorsPreferred": ["Budidaya Perairan", "Perikanan", "Agribisnis"],
+      "salary": [
+        4800000,
+        6500000
+      ],
+      "skillsRequired": [
+        "Budidaya Perikanan",
+        "Pendampingan Petambak",
+        "Kualitas Air",
+        "Analisis Lapangan"
+      ],
+      "majorsPreferred": [
+        "Budidaya Perairan",
+        "Perikanan",
+        "Agribisnis"
+      ],
       "description": "Mendampingi petambak ikan dan udang di pesisir Indramayu dalam pemanfaatan perangkat pakan pintar.",
       "task": "Menginstal perangkat di kolam mitra, memantau parameter kualitas air, dan melaporkan perkembangan panen.",
       "applyUrl": "https://jobs.lever.co/efishery",
@@ -1512,9 +2098,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [6500000, 9200000],
-      "skillsRequired": ["Analisis Kimia", "Keselamatan Proses", "ISO 9001", "Pengujian Bahan"],
-      "majorsPreferred": ["Kimia", "Teknik Kimia", "Analisis Kimia"],
+      "salary": [
+        6500000,
+        9200000
+      ],
+      "skillsRequired": [
+        "Analisis Kimia",
+        "Keselamatan Proses",
+        "ISO 9001",
+        "Pengujian Bahan"
+      ],
+      "majorsPreferred": [
+        "Kimia",
+        "Teknik Kimia",
+        "Analisis Kimia"
+      ],
       "description": "Melakukan pengujian bahan baku kimia dan pemantauan standar mutu di Energetic Material Center Subang.",
       "task": "Menguji kemurnian bahan kimia, memvalidasi parameter produksi, dan menjaga catatan keselamatan laboratorium.",
       "applyUrl": "https://www.dahana.id/karir",
@@ -1532,9 +2130,21 @@
       "experience": "Tanpa pengalaman",
       "workMode": "Onsite",
       "employmentType": "Kontrak",
-      "salary": [3800000, 4700000],
-      "skillsRequired": ["Pengelolaan Paket", "Pemindaian Barcode", "Ketelitian", "Komunikasi"],
-      "majorsPreferred": ["Administrasi Perkantoran", "Akuntansi", "Teknik Komputer dan Jaringan"],
+      "salary": [
+        3800000,
+        4700000
+      ],
+      "skillsRequired": [
+        "Pengelolaan Paket",
+        "Pemindaian Barcode",
+        "Ketelitian",
+        "Komunikasi"
+      ],
+      "majorsPreferred": [
+        "Administrasi Perkantoran",
+        "Akuntansi",
+        "Teknik Komputer dan Jaringan"
+      ],
       "description": "Menangani penerimaan, penyortiran, dan serah terima paket logistik di sentral Subang.",
       "task": "Memindai resi masuk, mengelompokkan rute kecamatan, dan menyusun laporan serah terima harian.",
       "applyUrl": "https://www.posindonesia.co.id/id/career",
@@ -1552,9 +2162,21 @@
       "experience": "3–5 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [7500000, 10500000],
-      "skillsRequired": ["Manajemen Produksi Pangan", "GMP", "HACCP", "Kepemimpinan Shift"],
-      "majorsPreferred": ["Teknologi Pangan", "Teknik Industri", "Teknik Mesin"],
+      "salary": [
+        7500000,
+        10500000
+      ],
+      "skillsRequired": [
+        "Manajemen Produksi Pangan",
+        "GMP",
+        "HACCP",
+        "Kepemimpinan Shift"
+      ],
+      "majorsPreferred": [
+        "Teknologi Pangan",
+        "Teknik Industri",
+        "Teknik Mesin"
+      ],
       "description": "Memimpin operasional shift lini pengolahan makanan kemasan di pabrik Kabupaten Purwakarta.",
       "task": "Memastikan target output tercapai, mengawasi kepatuhan sanitasi lini, dan menyusun laporan pergantian shift.",
       "applyUrl": "https://e-recruitment.indofood.com",
@@ -1572,9 +2194,21 @@
       "experience": "Kurang dari 1 tahun",
       "workMode": "Onsite",
       "employmentType": "Kontrak",
-      "salary": [4900000, 6200000],
-      "skillsRequired": ["Perakitan Mekanik", "Pembacaan Gambar Teknik", "Alat Torsi", "K3 Otomotif"],
-      "majorsPreferred": ["Teknik Otomotif", "Teknik Mesin", "Teknik Kendaraan Ringan"],
+      "salary": [
+        4900000,
+        6200000
+      ],
+      "skillsRequired": [
+        "Perakitan Mekanik",
+        "Pembacaan Gambar Teknik",
+        "Alat Torsi",
+        "K3 Otomotif"
+      ],
+      "majorsPreferred": [
+        "Teknik Otomotif",
+        "Teknik Mesin",
+        "Teknik Kendaraan Ringan"
+      ],
       "description": "Melaksanakan perakitan sasis dan komponen mesin truk di fasilitas Kota Bukit Indah, Purwakarta.",
       "task": "Memasang komponen sesuai standar torsi, melakukan pengecekan visual pos kerja, dan menjaga kebersihan area lini.",
       "applyUrl": "https://www.hino.co.id/karir",
@@ -1592,9 +2226,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [9000000, 13000000],
-      "skillsRequired": ["Pemrograman PLC", "Robotika Industri", "SCADA", "Toyota Production System"],
-      "majorsPreferred": ["Teknik Elektro", "Teknik Mekatronika", "Teknik Fisika"],
+      "salary": [
+        9000000,
+        13000000
+      ],
+      "skillsRequired": [
+        "Pemrograman PLC",
+        "Robotika Industri",
+        "SCADA",
+        "Toyota Production System"
+      ],
+      "majorsPreferred": [
+        "Teknik Elektro",
+        "Teknik Mekatronika",
+        "Teknik Fisika"
+      ],
       "description": "Merancang dan memelihara sistem otomasi robot pengelasan serta jalur perakitan di pabrik Karawang.",
       "task": "Melakukan troubleshooting program PLC, kalibrasi sensor lini, dan peningkatan waktu siklus otomasi.",
       "applyUrl": "https://www.toyota.co.id/career",
@@ -1612,9 +2258,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [7500000, 10200000],
-      "skillsRequired": ["Perencanaan Produksi", "SAP/ERP", "Manajemen Persediaan", "Excel Lanjut"],
-      "majorsPreferred": ["Teknik Industri", "Manajemen Logistik", "Statistika"],
+      "salary": [
+        7500000,
+        10200000
+      ],
+      "skillsRequired": [
+        "Perencanaan Produksi",
+        "SAP/ERP",
+        "Manajemen Persediaan",
+        "Excel Lanjut"
+      ],
+      "majorsPreferred": [
+        "Teknik Industri",
+        "Manajemen Logistik",
+        "Statistika"
+      ],
       "description": "Menyelaraskan jadwal kedatangan komponen pemasok dengan rencana produksi harian pabrik Karawang.",
       "task": "Menghitung kebutuhan komponen mingguan, memantau stok pengaman, dan berkoordinasi dengan vendor lokal.",
       "applyUrl": "https://karir.daihatsu.co.id",
@@ -1632,9 +2290,21 @@
       "experience": "Tanpa pengalaman",
       "workMode": "Onsite",
       "employmentType": "Magang",
-      "salary": [3200000, 3800000],
-      "skillsRequired": ["Pemeliharaan Pompa", "Pembacaan P&ID", "Microsoft Office", "Kerja Tim"],
-      "majorsPreferred": ["Teknik Mesin", "Teknik Energi", "Teknik Kimia"],
+      "salary": [
+        3200000,
+        3800000
+      ],
+      "skillsRequired": [
+        "Pemeliharaan Pompa",
+        "Pembacaan P&ID",
+        "Microsoft Office",
+        "Kerja Tim"
+      ],
+      "majorsPreferred": [
+        "Teknik Mesin",
+        "Teknik Energi",
+        "Teknik Kimia"
+      ],
       "description": "Program magang operasional utilitas air, uap, dan pengolahan limbah industri di pabrik Karawang.",
       "task": "Mendampingi teknisi utilitas mencatat parameter operasi harian dan menyusun ringkasan inspeksi peralatan.",
       "applyUrl": "https://www.asiapulppaper.com/careers",
@@ -1652,9 +2322,22 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [7200000, 9800000],
-      "skillsRequired": ["CPOB", "Uji Sterilitas", "Pemantauan Lingkungan Ruang Bersih", "Analisis Laboratorium"],
-      "majorsPreferred": ["Biologi", "Mikrobiologi", "Farmasi", "Bioteknologi"],
+      "salary": [
+        7200000,
+        9800000
+      ],
+      "skillsRequired": [
+        "CPOB",
+        "Uji Sterilitas",
+        "Pemantauan Lingkungan Ruang Bersih",
+        "Analisis Laboratorium"
+      ],
+      "majorsPreferred": [
+        "Biologi",
+        "Mikrobiologi",
+        "Farmasi",
+        "Bioteknologi"
+      ],
       "description": "Menjamin kepatuhan standar mikrobiologi fasilitas steril di pabrik farmasi Cikarang.",
       "task": "Melakukan sampling udara dan permukaan ruang bersih, menguji sterilitas batch, dan memvalidasi metode uji.",
       "applyUrl": "https://kalbecareer.com",
@@ -1672,9 +2355,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [6800000, 9200000],
-      "skillsRequired": ["Sistem Tegangan Tinggi", "Diagnostik Kendaraan Listrik", "K3 Kelistrikan", "Perakitan"],
-      "majorsPreferred": ["Teknik Elektro", "Teknik Otomotif", "Teknik Mekatronika"],
+      "salary": [
+        6800000,
+        9200000
+      ],
+      "skillsRequired": [
+        "Sistem Tegangan Tinggi",
+        "Diagnostik Kendaraan Listrik",
+        "K3 Kelistrikan",
+        "Perakitan"
+      ],
+      "majorsPreferred": [
+        "Teknik Elektro",
+        "Teknik Otomotif",
+        "Teknik Mekatronika"
+      ],
       "description": "Menangani pengujian dan perakitan modul baterai kendaraan listrik di pabrik Deltamas, Cikarang.",
       "task": "Menjalankan uji kelistrikan baterai sebelum pemasangan, memeriksa konektor tegangan tinggi, dan mencatat log uji.",
       "applyUrl": "https://www.hyundai.com/id/id",
@@ -1692,9 +2387,22 @@
       "experience": "1–3 tahun",
       "workMode": "Hybrid",
       "employmentType": "Full-time",
-      "salary": [9500000, 14000000],
-      "skillsRequired": ["Supply Planning", "Peramalan Permintaan", "SAP APO", "Analisis Data"],
-      "majorsPreferred": ["Teknik Industri", "Manajemen Rantai Pasok", "Statistika", "Matematika"],
+      "salary": [
+        9500000,
+        14000000
+      ],
+      "skillsRequired": [
+        "Supply Planning",
+        "Peramalan Permintaan",
+        "SAP APO",
+        "Analisis Data"
+      ],
+      "majorsPreferred": [
+        "Teknik Industri",
+        "Manajemen Rantai Pasok",
+        "Statistika",
+        "Matematika"
+      ],
       "description": "Mengelola keseimbangan kapasitas pabrik Cikarang dan ketersediaan stok barang konsumsi nasional.",
       "task": "Menyusun rencana produksi bulanan, mengevaluasi deviasi permintaan pasar, dan menekan risiko kekosongan stok.",
       "applyUrl": "https://careers.unilever.com",
@@ -1712,9 +2420,20 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [7500000, 10500000],
-      "skillsRequired": ["Farmasi Klinis", "STRA Aktif", "Rekonsiliasi Obat", "Konseling Pasien"],
-      "majorsPreferred": ["Profesi Apoteker", "Farmasi Klinis"],
+      "salary": [
+        7500000,
+        10500000
+      ],
+      "skillsRequired": [
+        "Farmasi Klinis",
+        "STRA Aktif",
+        "Rekonsiliasi Obat",
+        "Konseling Pasien"
+      ],
+      "majorsPreferred": [
+        "Profesi Apoteker",
+        "Farmasi Klinis"
+      ],
       "description": "Melakukan telaah resep, pemantauan terapi obat, dan edukasi pasien di Siloam Lippo Cikarang.",
       "task": "Memverifikasi interaksi obat pasien rawat inap, berdiskusi dengan dokter penanggung jawab, dan menjaga stok obat.",
       "applyUrl": "https://career.siloamhospitals.com",
@@ -1732,9 +2451,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [6200000, 8800000],
-      "skillsRequired": ["Proses Aseptik UHT", "FSSC 22000", "Validasi Termal", "Analisis Mutu Susu"],
-      "majorsPreferred": ["Teknologi Pangan", "Teknik Kimia", "Peternakan"],
+      "salary": [
+        6200000,
+        8800000
+      ],
+      "skillsRequired": [
+        "Proses Aseptik UHT",
+        "FSSC 22000",
+        "Validasi Termal",
+        "Analisis Mutu Susu"
+      ],
+      "majorsPreferred": [
+        "Teknologi Pangan",
+        "Teknik Kimia",
+        "Peternakan"
+      ],
       "description": "Mengawasi parameter sterilisasi UHT dan pengemasan aseptik di pabrik Padalarang.",
       "task": "Mengevaluasi grafik suhu sterilisasi, melakukan validasi pembersihan CIP, dan menindaklanjuti deviasi mutu.",
       "applyUrl": "https://www.ultrajaya.co.id/career",
@@ -1752,9 +2483,21 @@
       "experience": "Kurang dari 1 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [5500000, 7400000],
-      "skillsRequired": ["Elektronika Daya", "Sistem Persinyalan", "Pengujian Relai", "K3 Perkeretaapian"],
-      "majorsPreferred": ["Teknik Elektro", "Teknik Elektronika", "Teknik Telekomunikasi"],
+      "salary": [
+        5500000,
+        7400000
+      ],
+      "skillsRequired": [
+        "Elektronika Daya",
+        "Sistem Persinyalan",
+        "Pengujian Relai",
+        "K3 Perkeretaapian"
+      ],
+      "majorsPreferred": [
+        "Teknik Elektro",
+        "Teknik Elektronika",
+        "Teknik Telekomunikasi"
+      ],
       "description": "Memelihara keandalan perangkat persinyalan dan telekomunikasi lintas Padalarang.",
       "task": "Melakukan pengecekan rutin peralatan wesel dan sinyal elektrik serta merespons cepat gangguan lintasan.",
       "applyUrl": "https://e-recruitment.kai.id",
@@ -1772,9 +2515,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [3900000, 5200000],
-      "skillsRequired": ["Tata Hidang", "Manajemen Jamuan", "Standar Higiene", "Layanan Tamu"],
-      "majorsPreferred": ["Perhotelan", "Tata Boga", "Manajemen Pariwisata"],
+      "salary": [
+        3900000,
+        5200000
+      ],
+      "skillsRequired": [
+        "Tata Hidang",
+        "Manajemen Jamuan",
+        "Standar Higiene",
+        "Layanan Tamu"
+      ],
+      "majorsPreferred": [
+        "Perhotelan",
+        "Tata Boga",
+        "Manajemen Pariwisata"
+      ],
       "description": "Mengelola pelayanan restoran dan jamuan rapat tamu hotel di Kabupaten Pangandaran.",
       "task": "Mengatur jadwal tim pramusaji, mengawasi kualitas penyajian sarapan dan perjamuan, serta menjaga kepuasan tamu.",
       "applyUrl": "https://www.mysantika.com",
@@ -1792,9 +2547,21 @@
       "experience": "Tanpa pengalaman",
       "workMode": "Onsite",
       "employmentType": "Part-time",
-      "salary": [2800000, 3600000],
-      "skillsRequired": ["Pelayanan Nasabah", "Administrasi Rekening", "Perbankan Digital", "Komunikasi"],
-      "majorsPreferred": ["Manajemen", "Akuntansi", "Administrasi Bisnis"],
+      "salary": [
+        2800000,
+        3600000
+      ],
+      "skillsRequired": [
+        "Pelayanan Nasabah",
+        "Administrasi Rekening",
+        "Perbankan Digital",
+        "Komunikasi"
+      ],
+      "majorsPreferred": [
+        "Manajemen",
+        "Akuntansi",
+        "Administrasi Bisnis"
+      ],
       "description": "Membantu pendampingan aktivasi layanan perbankan digital bagi pelaku usaha wisata Pangandaran.",
       "task": "Melayani registrasi QRIS pelaku usaha lokal, mengedukasi aplikasi perbankan, dan merekap aktivitas harian.",
       "applyUrl": "https://www.bankbjb.co.id/karir",
@@ -1812,9 +2579,22 @@
       "experience": "1–3 tahun",
       "workMode": "Hybrid",
       "employmentType": "Full-time",
-      "salary": [7500000, 10800000],
-      "skillsRequired": ["Studi Kelayakan Bisnis", "Komersialisasi Riset", "Analisis Pasar Agribisnis", "Presentasi"],
-      "majorsPreferred": ["Agribisnis", "Manajemen Bisnis", "Bioteknologi", "Teknologi Industri Pertanian"],
+      "salary": [
+        7500000,
+        10800000
+      ],
+      "skillsRequired": [
+        "Studi Kelayakan Bisnis",
+        "Komersialisasi Riset",
+        "Analisis Pasar Agribisnis",
+        "Presentasi"
+      ],
+      "majorsPreferred": [
+        "Agribisnis",
+        "Manajemen Bisnis",
+        "Bioteknologi",
+        "Teknologi Industri Pertanian"
+      ],
       "description": "Menilai kelayakan komersialisasi inovasi riset hayati dan pangan bersama mitra industri di Kota Bogor.",
       "task": "Menyusun proyeksi keuangan produk inovasi, memfasilitasi uji pasar bersama mitra, dan menyiapkan proposal bisnis.",
       "applyUrl": "https://blst.co.id",
@@ -1832,9 +2612,21 @@
       "experience": "1–3 tahun",
       "workMode": "Hybrid",
       "employmentType": "Full-time",
-      "salary": [6000000, 8400000],
-      "skillsRequired": ["Penulisan Konten Gizi", "Manajemen Komunitas", "Analitik Media Sosial", "Komunikasi Publik"],
-      "majorsPreferred": ["Ilmu Gizi", "Ilmu Komunikasi", "Kesehatan Masyarakat"],
+      "salary": [
+        6000000,
+        8400000
+      ],
+      "skillsRequired": [
+        "Penulisan Konten Gizi",
+        "Manajemen Komunitas",
+        "Analitik Media Sosial",
+        "Komunikasi Publik"
+      ],
+      "majorsPreferred": [
+        "Ilmu Gizi",
+        "Ilmu Komunikasi",
+        "Kesehatan Masyarakat"
+      ],
       "description": "Mengelola program edukasi gaya hidup sehat berbasis komunitas di wilayah Kota Bogor.",
       "task": "Merancang materi kampanye gizi berbasis bukti, menyelenggarakan kegiatan komunitas, dan mengevaluasi keterlibatan peserta.",
       "applyUrl": "https://www.nutrifood.co.id/karir",
@@ -1852,9 +2644,20 @@
       "experience": "Kurang dari 1 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [4100000, 5400000],
-      "skillsRequired": ["Koding ICD-10", "SIMRS", "Ketelitian Data", "Kerahasiaan Medis"],
-      "majorsPreferred": ["Rekam Medis dan Informasi Kesehatan", "Manajemen Informasi Kesehatan"],
+      "salary": [
+        4100000,
+        5400000
+      ],
+      "skillsRequired": [
+        "Koding ICD-10",
+        "SIMRS",
+        "Ketelitian Data",
+        "Kerahasiaan Medis"
+      ],
+      "majorsPreferred": [
+        "Rekam Medis dan Informasi Kesehatan",
+        "Manajemen Informasi Kesehatan"
+      ],
       "description": "Mengelola pengkodean diagnosis dan kelengkapan dokumen rekam medis di RS Hermina Sukabumi.",
       "task": "Memverifikasi kode diagnosis klaim harian, menjaga kerapian arsip digital, dan menyusun laporan morbiditas bulanan.",
       "applyUrl": "https://herminahospitals.com/id/careers",
@@ -1872,9 +2675,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [4500000, 6100000],
-      "skillsRequired": ["Rekonsiliasi Kas", "Akuntansi Dasar", "Excel", "Pelaporan Keuangan"],
-      "majorsPreferred": ["Akuntansi", "Manajemen Keuangan", "Komputerisasi Akuntansi"],
+      "salary": [
+        4500000,
+        6100000
+      ],
+      "skillsRequired": [
+        "Rekonsiliasi Kas",
+        "Akuntansi Dasar",
+        "Excel",
+        "Pelaporan Keuangan"
+      ],
+      "majorsPreferred": [
+        "Akuntansi",
+        "Manajemen Keuangan",
+        "Komputerisasi Akuntansi"
+      ],
       "description": "Menjalankan rekonsiliasi transaksi pengiriman dan layanan pembayaran di Kantor Pos Kota Sukabumi.",
       "task": "Memeriksa kesesuaian setoran loket harian, menyusun jurnal penyesuaian, dan menyiapkan laporan bulanan cabang.",
       "applyUrl": "https://www.posindonesia.co.id/id/career",
@@ -1892,9 +2707,22 @@
       "experience": "1–3 tahun",
       "workMode": "Hybrid",
       "employmentType": "Full-time",
-      "salary": [8500000, 13000000],
-      "skillsRequired": ["SQL", "Python", "Visualisasi Data", "Excel"],
-      "majorsPreferred": ["Statistika", "Teknik Informatika", "Sistem Informasi", "Matematika"],
+      "salary": [
+        8500000,
+        13000000
+      ],
+      "skillsRequired": [
+        "SQL",
+        "Python",
+        "Visualisasi Data",
+        "Excel"
+      ],
+      "majorsPreferred": [
+        "Statistika",
+        "Teknik Informatika",
+        "Sistem Informasi",
+        "Matematika"
+      ],
       "description": "Mengolah data operasional layanan digital dan menyusun dasbor kinerja regional Jawa Barat.",
       "task": "Menyiapkan laporan mingguan, validasi kueri data, dan analisis tren keandalan layanan.",
       "applyUrl": "https://careers.telkom.co.id",
@@ -1912,9 +2740,22 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [8200000, 12000000],
-      "skillsRequired": ["Kultur Sel", "CPOB", "Bioreaktor", "Validasi Proses"],
-      "majorsPreferred": ["Bioteknologi", "Mikrobiologi", "Teknik Bioproses", "Farmasi"],
+      "salary": [
+        8200000,
+        12000000
+      ],
+      "skillsRequired": [
+        "Kultur Sel",
+        "CPOB",
+        "Bioreaktor",
+        "Validasi Proses"
+      ],
+      "majorsPreferred": [
+        "Bioteknologi",
+        "Mikrobiologi",
+        "Teknik Bioproses",
+        "Farmasi"
+      ],
       "description": "Mengoperasikan proses fermentasi dan purifikasi produk biologis steril di fasilitas Kota Bandung.",
       "task": "Memantau parameter bioreaktor, menjaga dokumentasi batch sesuai CPOB, dan menyiapkan sampel uji mutu.",
       "applyUrl": "https://www.biofarma.co.id/id/karir",
@@ -1932,9 +2773,21 @@
       "experience": "3–5 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [10500000, 15500000],
-      "skillsRequired": ["Finite Element Analysis", "NASTRAN/PATRAN", "CATIA", "Analisis Kelelahan Struktur"],
-      "majorsPreferred": ["Teknik Dirgantara", "Teknik Mesin", "Teknik Sipil Struktur"],
+      "salary": [
+        10500000,
+        15500000
+      ],
+      "skillsRequired": [
+        "Finite Element Analysis",
+        "NASTRAN/PATRAN",
+        "CATIA",
+        "Analisis Kelelahan Struktur"
+      ],
+      "majorsPreferred": [
+        "Teknik Dirgantara",
+        "Teknik Mesin",
+        "Teknik Sipil Struktur"
+      ],
       "description": "Melaksanakan analisis kekuatan struktur rangka pesawat dan komponen aerostruktur di Kota Bandung.",
       "task": "Membangun model elemen hingga, mengevaluasi margin keselamatan struktur, dan menyusun laporan sertifikasi.",
       "applyUrl": "https://www.indonesian-aerospace.com",
@@ -1952,9 +2805,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [5200000, 7200000],
-      "skillsRequired": ["Mesin CNC Milling/Lathe", "G-Code", "Pembacaan Gambar Teknik", "Alat Ukur Presisi"],
-      "majorsPreferred": ["Teknik Pemesinan", "Teknik Mekatronika", "Teknik Mesin"],
+      "salary": [
+        5200000,
+        7200000
+      ],
+      "skillsRequired": [
+        "Mesin CNC Milling/Lathe",
+        "G-Code",
+        "Pembacaan Gambar Teknik",
+        "Alat Ukur Presisi"
+      ],
+      "majorsPreferred": [
+        "Teknik Pemesinan",
+        "Teknik Mekatronika",
+        "Teknik Mesin"
+      ],
       "description": "Mengerjakan pemesinan komponen logam presisi tinggi pada bengkel produksi PT Pindad Bandung.",
       "task": "Menyiapkan fixture benda kerja, memverifikasi program CNC, dan mengukur toleransi dimensi dengan mikrometer.",
       "applyUrl": "https://pindad.com/career",
@@ -1972,9 +2837,21 @@
       "experience": "1–3 tahun",
       "workMode": "Remote",
       "employmentType": "Full-time",
-      "salary": [10000000, 16000000],
-      "skillsRequired": ["Go", "PostgreSQL", "REST API", "Docker"],
-      "majorsPreferred": ["Teknik Informatika", "Ilmu Komputer", "Sistem Informasi"],
+      "salary": [
+        10000000,
+        16000000
+      ],
+      "skillsRequired": [
+        "Go",
+        "PostgreSQL",
+        "REST API",
+        "Docker"
+      ],
+      "majorsPreferred": [
+        "Teknik Informatika",
+        "Ilmu Komputer",
+        "Sistem Informasi"
+      ],
       "description": "Mengembangkan layanan backend untuk ekosistem data budidaya dan transaksi mitra akuakultur.",
       "task": "Merancang endpoint API terukur, menulis unit test dan migrasi basis data, serta memantau latensi produksi.",
       "applyUrl": "https://jobs.lever.co/efishery",
@@ -1992,9 +2869,22 @@
       "experience": "1–3 tahun",
       "workMode": "Hybrid",
       "employmentType": "Full-time",
-      "salary": [9000000, 13500000],
-      "skillsRequired": ["SQL", "Analisis Operasional", "Looker/Tableau", "Pemecahan Masalah"],
-      "majorsPreferred": ["Teknik Industri", "Statistika", "Matematika", "Sistem Informasi"],
+      "salary": [
+        9000000,
+        13500000
+      ],
+      "skillsRequired": [
+        "SQL",
+        "Analisis Operasional",
+        "Looker/Tableau",
+        "Pemecahan Masalah"
+      ],
+      "majorsPreferred": [
+        "Teknik Industri",
+        "Statistika",
+        "Matematika",
+        "Sistem Informasi"
+      ],
       "description": "Menganalisis keseimbangan pasokan mitra pengemudi dan permintaan pesanan di area Bandung Raya.",
       "task": "Memantau metrik pemenuhan pesanan harian, menyusun eksperimen insentif wilayah, dan berkoordinasi dengan tim kota.",
       "applyUrl": "https://www.gotocompany.com/careers",
@@ -2012,9 +2902,20 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [4800000, 6600000],
-      "skillsRequired": ["Pemeriksaan Hematologi", "STR ATLM Aktif", "Kontrol Mutu Lab", "Flebotomi"],
-      "majorsPreferred": ["Teknologi Laboratorium Medis", "Analis Kesehatan"],
+      "salary": [
+        4800000,
+        6600000
+      ],
+      "skillsRequired": [
+        "Pemeriksaan Hematologi",
+        "STR ATLM Aktif",
+        "Kontrol Mutu Lab",
+        "Flebotomi"
+      ],
+      "majorsPreferred": [
+        "Teknologi Laboratorium Medis",
+        "Analis Kesehatan"
+      ],
       "description": "Menjalankan pemeriksaan sampel klinis pasien rujukan di laboratorium terpadu RSUP Dr. Hasan Sadikin.",
       "task": "Melakukan kalibrasi alat analyzer harian, memproses sampel darah dan cairan tubuh, serta memvalidasi hasil uji.",
       "applyUrl": "https://web.rshs.or.id",
@@ -2032,9 +2933,22 @@
       "experience": "Tanpa pengalaman",
       "workMode": "Hybrid",
       "employmentType": "Magang",
-      "salary": [3500000, 4200000],
-      "skillsRequired": ["Excel", "SQL Dasar", "Visualisasi Data", "Komunikasi Bisnis"],
-      "majorsPreferred": ["Statistika", "Matematika", "Manajemen", "Sistem Informasi"],
+      "salary": [
+        3500000,
+        4200000
+      ],
+      "skillsRequired": [
+        "Excel",
+        "SQL Dasar",
+        "Visualisasi Data",
+        "Komunikasi Bisnis"
+      ],
+      "majorsPreferred": [
+        "Statistika",
+        "Matematika",
+        "Manajemen",
+        "Sistem Informasi"
+      ],
       "description": "Program magang analitik kinerja transaksi cabang di Kantor Wilayah VI Jawa Barat, Bandung.",
       "task": "Membantu pembersihan data adopsi kanal digital, menyusun ringkasan mingguan cabang, dan menyiapkan dek evaluasi.",
       "applyUrl": "https://mandiricareer.co.id",
@@ -2052,9 +2966,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [6200000, 8800000],
-      "skillsRequired": ["Operasional Kepelabuhanan", "K3 Maritim", "Koordinasi Bongkar Muat", "Pelaporan"],
-      "majorsPreferred": ["Ketatalaksanaan Pelayaran Niaga", "Teknik Kelautan", "Manajemen Logistik"],
+      "salary": [
+        6200000,
+        8800000
+      ],
+      "skillsRequired": [
+        "Operasional Kepelabuhanan",
+        "K3 Maritim",
+        "Koordinasi Bongkar Muat",
+        "Pelaporan"
+      ],
+      "majorsPreferred": [
+        "Ketatalaksanaan Pelayaran Niaga",
+        "Teknik Kelautan",
+        "Manajemen Logistik"
+      ],
       "description": "Mengawasi kelancaran bongkar muat kargo curah dan petikemas di Terminal Pelabuhan Cirebon.",
       "task": "Mengatur jadwal sandar kapal, memverifikasi keselamatan alat angkat dermaga, dan mencatat produktivitas muatan.",
       "applyUrl": "https://www.pelindo.co.id/karir",
@@ -2072,9 +2998,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [5600000, 7600000],
-      "skillsRequired": ["Koordinasi Lintas", "Pengolahan Data Operasional", "Komunikasi Cepat", "Kerja Shift"],
-      "majorsPreferred": ["Manajemen Transportasi Perkeretaapian", "Teknik Sipil", "Teknik Industri"],
+      "salary": [
+        5600000,
+        7600000
+      ],
+      "skillsRequired": [
+        "Koordinasi Lintas",
+        "Pengolahan Data Operasional",
+        "Komunikasi Cepat",
+        "Kerja Shift"
+      ],
+      "majorsPreferred": [
+        "Manajemen Transportasi Perkeretaapian",
+        "Teknik Sipil",
+        "Teknik Industri"
+      ],
       "description": "Mendukung pemantauan ketepatan waktu perjalanan kereta di wilayah Daop 3 Kota Cirebon.",
       "task": "Mencatat realisasi jadwal perjalanan kereta, mengoordinasikan penyesuaian lintas, dan menyusun laporan harian.",
       "applyUrl": "https://e-recruitment.kai.id",
@@ -2092,9 +3030,21 @@
       "experience": "1–3 tahun",
       "workMode": "Remote",
       "employmentType": "Full-time",
-      "salary": [11000000, 16500000],
-      "skillsRequired": ["React", "TypeScript", "Pengujian Antarmuka", "Optimasi Web"],
-      "majorsPreferred": ["Teknik Informatika", "Ilmu Komputer", "Sistem Informasi"],
+      "salary": [
+        11000000,
+        16500000
+      ],
+      "skillsRequired": [
+        "React",
+        "TypeScript",
+        "Pengujian Antarmuka",
+        "Optimasi Web"
+      ],
+      "majorsPreferred": [
+        "Teknik Informatika",
+        "Ilmu Komputer",
+        "Sistem Informasi"
+      ],
       "description": "Membangun antarmuka pemesanan perjalanan yang cepat dan mudah diakses untuk pengguna di Indonesia.",
       "task": "Mengembangkan komponen UI TypeScript, menjaga aksesibilitas formulir, dan mengoptimalkan waktu muat halaman.",
       "applyUrl": "https://careers.tiket.com",
@@ -2112,9 +3062,21 @@
       "experience": "3–5 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [8500000, 12500000],
-      "skillsRequired": ["Pengawasan Proyek Sipil", "AutoCAD", "RAB Konstruksi", "K3 Konstruksi"],
-      "majorsPreferred": ["Teknik Sipil", "Arsitektur", "Manajemen Konstruksi"],
+      "salary": [
+        8500000,
+        12500000
+      ],
+      "skillsRequired": [
+        "Pengawasan Proyek Sipil",
+        "AutoCAD",
+        "RAB Konstruksi",
+        "K3 Konstruksi"
+      ],
+      "majorsPreferred": [
+        "Teknik Sipil",
+        "Arsitektur",
+        "Manajemen Konstruksi"
+      ],
       "description": "Mengawasi kualitas pekerjaan infrastruktur jalan, drainase, dan bangunan komersial di Summarecon Bekasi.",
       "task": "Memeriksa progres kontraktor harian, memverifikasi mutu beton dan struktur, serta menyusun berita acara lapangan.",
       "applyUrl": "https://www.summarecon.com/career",
@@ -2132,9 +3094,20 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [5400000, 7400000],
-      "skillsRequired": ["CT Scan & X-Ray", "STR Radiografer", "Proteksi Radiasi", "Pelayanan Pasien"],
-      "majorsPreferred": ["Teknik Radiodiagnostik dan Radioterapi", "Radiologi"],
+      "salary": [
+        5400000,
+        7400000
+      ],
+      "skillsRequired": [
+        "CT Scan & X-Ray",
+        "STR Radiografer",
+        "Proteksi Radiasi",
+        "Pelayanan Pasien"
+      ],
+      "majorsPreferred": [
+        "Teknik Radiodiagnostik dan Radioterapi",
+        "Radiologi"
+      ],
       "description": "Menjalankan pemeriksaan pencitraan diagnostik pasien di instalasi radiologi RS Mitra Keluarga Bekasi.",
       "task": "Mengoperasikan perangkat X-ray dan CT scan, memastikan proteksi radiasi pasien, dan mengirim citra ke dokter spesialis.",
       "applyUrl": "https://www.mitrakeluarga.com/karir",
@@ -2152,9 +3125,21 @@
       "experience": "Kurang dari 1 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [6500000, 9000000],
-      "skillsRequired": ["Manajemen Gudang", "SAP WMS", "Analisis Stok", "Koordinasi Pengiriman"],
-      "majorsPreferred": ["Teknik Industri", "Manajemen Logistik", "Manajemen"],
+      "salary": [
+        6500000,
+        9000000
+      ],
+      "skillsRequired": [
+        "Manajemen Gudang",
+        "SAP WMS",
+        "Analisis Stok",
+        "Koordinasi Pengiriman"
+      ],
+      "majorsPreferred": [
+        "Teknik Industri",
+        "Manajemen Logistik",
+        "Manajemen"
+      ],
       "description": "Mengelola akurasi stok dan ketepatan pengiriman produk kosmetik dari pusat distribusi ke gerai Jawa Barat.",
       "task": "Mengawasi proses picking dan packing, melaksanakan stock opname berkala, dan mengevaluasi ketepatan armada.",
       "applyUrl": "https://career.paragon-innovation.com",
@@ -2172,9 +3157,22 @@
       "experience": "1–3 tahun",
       "workMode": "Hybrid",
       "employmentType": "Full-time",
-      "salary": [6800000, 9500000],
-      "skillsRequired": ["Penyusunan Soal & Modul", "Pedagogi Matematika/IPA", "Evaluasi Belajar", "Penulisan Jelas"],
-      "majorsPreferred": ["Pendidikan Matematika", "Fisika", "Kimia", "Matematika"],
+      "salary": [
+        6800000,
+        9500000
+      ],
+      "skillsRequired": [
+        "Penyusunan Soal & Modul",
+        "Pedagogi Matematika/IPA",
+        "Evaluasi Belajar",
+        "Penulisan Jelas"
+      ],
+      "majorsPreferred": [
+        "Pendidikan Matematika",
+        "Fisika",
+        "Kimia",
+        "Matematika"
+      ],
       "description": "Merancang modul latihan soal dan materi ajar interaktif untuk jenjang SMA/SMK.",
       "task": "Menulis naskah pembahasan soal, meninjau kesesuaian kurikulum nasional, dan menguji kejelasan materi dengan siswa.",
       "applyUrl": "https://career.ruangguru.com",
@@ -2192,9 +3190,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [6200000, 8600000],
-      "skillsRequired": ["SQL", "Dukungan Sistem Rumah Sakit", "Troubleshooting", "Dokumentasi Teknis"],
-      "majorsPreferred": ["Sistem Informasi", "Teknik Informatika", "Manajemen Informasi Kesehatan"],
+      "salary": [
+        6200000,
+        8600000
+      ],
+      "skillsRequired": [
+        "SQL",
+        "Dukungan Sistem Rumah Sakit",
+        "Troubleshooting",
+        "Dokumentasi Teknis"
+      ],
+      "majorsPreferred": [
+        "Sistem Informasi",
+        "Teknik Informatika",
+        "Manajemen Informasi Kesehatan"
+      ],
       "description": "Mendukung operasional Sistem Informasi Manajemen Rumah Sakit dan integrasi layanan pasien di RSUI Depok.",
       "task": "Menangani tiket kendala unit klinis, memverifikasi kueri laporan layanan, dan mendampingi pelatihan pengguna baru.",
       "applyUrl": "https://rs.ui.ac.id",
@@ -2212,9 +3222,22 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [5800000, 8000000],
-      "skillsRequired": ["Kualifikasi Mesin Farmasi", "Kalibrasi Instrumen", "CPOB", "Penulisan Protokol"],
-      "majorsPreferred": ["Teknik Fisika", "Teknik Elektro", "Farmasi", "Teknik Kimia"],
+      "salary": [
+        5800000,
+        8000000
+      ],
+      "skillsRequired": [
+        "Kualifikasi Mesin Farmasi",
+        "Kalibrasi Instrumen",
+        "CPOB",
+        "Penulisan Protokol"
+      ],
+      "majorsPreferred": [
+        "Teknik Fisika",
+        "Teknik Elektro",
+        "Farmasi",
+        "Teknik Kimia"
+      ],
       "description": "Melaksanakan kualifikasi peralatan produksi dan kalibrasi instrumen mutu di pabrik PT Meprofarm Cimahi.",
       "task": "Menyusun protokol IQ/OQ/PQ, mengeksekusi pengujian suhu dan tekanan ruang produksi, serta merangkum laporan validasi.",
       "applyUrl": "https://www.meprofarm.co.id",
@@ -2232,9 +3255,21 @@
       "experience": "Kurang dari 1 tahun",
       "workMode": "Hybrid",
       "employmentType": "Kontrak",
-      "salary": [4600000, 6200000],
-      "skillsRequired": ["SolidWorks", "AutoCAD", "Gambar Kerja Manufaktur", "Toleransi Geometri"],
-      "majorsPreferred": ["Teknik Perancangan Manufaktur", "Teknik Mesin", "Teknik Gambar Mesin"],
+      "salary": [
+        4600000,
+        6200000
+      ],
+      "skillsRequired": [
+        "SolidWorks",
+        "AutoCAD",
+        "Gambar Kerja Manufaktur",
+        "Toleransi Geometri"
+      ],
+      "majorsPreferred": [
+        "Teknik Perancangan Manufaktur",
+        "Teknik Mesin",
+        "Teknik Gambar Mesin"
+      ],
       "description": "Menyiapkan gambar kerja komponen mekanik untuk mitra bengkel manufaktur di kawasan Cimahi.",
       "task": "Membuat model 3D komponen, menerbitkan gambar 2D dengan toleransi lengkap, dan memperbarui revisi desain.",
       "applyUrl": "https://pindad.com/career",
@@ -2252,9 +3287,20 @@
       "experience": "Kurang dari 1 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [3900000, 5000000],
-      "skillsRequired": ["Pelayanan Resep", "STRTTK Aktif", "Pengelolaan Obat", "Ketelitian"],
-      "majorsPreferred": ["Farmasi", "Analisis Farmasi dan Makanan"],
+      "salary": [
+        3900000,
+        5000000
+      ],
+      "skillsRequired": [
+        "Pelayanan Resep",
+        "STRTTK Aktif",
+        "Pengelolaan Obat",
+        "Ketelitian"
+      ],
+      "majorsPreferred": [
+        "Farmasi",
+        "Analisis Farmasi dan Makanan"
+      ],
       "description": "Menyiapkan peracikan dan penyerahan obat pasien rawat jalan maupun rawat inap di RS Jasa Kartini.",
       "task": "Memeriksa kesesuaian etiket obat, memantau tanggal kedaluwarsa rak, dan mencatat transaksi harian farmasi.",
       "applyUrl": "https://rsjasakartini.com",
@@ -2272,9 +3318,21 @@
       "experience": "1–3 tahun",
       "workMode": "Hybrid",
       "employmentType": "Full-time",
-      "salary": [5500000, 7800000],
-      "skillsRequired": ["Penjualan B2B", "Presentasi Solusi Digital", "Pengelolaan Akun", "Negosiasi"],
-      "majorsPreferred": ["Manajemen", "Ilmu Komunikasi", "Sistem Informasi"],
+      "salary": [
+        5500000,
+        7800000
+      ],
+      "skillsRequired": [
+        "Penjualan B2B",
+        "Presentasi Solusi Digital",
+        "Pengelolaan Akun",
+        "Negosiasi"
+      ],
+      "majorsPreferred": [
+        "Manajemen",
+        "Ilmu Komunikasi",
+        "Sistem Informasi"
+      ],
       "description": "Memasarkan layanan konektivitas dan kasir digital bagi pelaku bisnis di Kota Tasikmalaya.",
       "task": "Memetakan prospek segmen bisnis lokal, melakukan presentasi produk, dan mengawal aktivasi layanan pelanggan.",
       "applyUrl": "https://careers.telkom.co.id",
@@ -2292,9 +3350,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [4200000, 5800000],
-      "skillsRequired": ["Dokumen Ekspor (PEB/SVLK)", "Koordinasi Kontainer", "Bahasa Inggris", "Excel"],
-      "majorsPreferred": ["Administrasi Bisnis", "Manajemen Logistik", "Perdagangan Internasional"],
+      "salary": [
+        4200000,
+        5800000
+      ],
+      "skillsRequired": [
+        "Dokumen Ekspor (PEB/SVLK)",
+        "Koordinasi Kontainer",
+        "Bahasa Inggris",
+        "Excel"
+      ],
+      "majorsPreferred": [
+        "Administrasi Bisnis",
+        "Manajemen Logistik",
+        "Perdagangan Internasional"
+      ],
       "description": "Mengurus kelengkapan dokumen pengapalan kayu olahan ekspor di pabrik PT Albasi Priangan Lestari, Banjar.",
       "task": "Menyiapkan invoice dan packing list ekspor, memverifikasi sertifikat legalitas kayu, dan memantau jadwal stuffing.",
       "applyUrl": "https://albasipriangan.co.id",
@@ -2312,9 +3382,21 @@
       "experience": "1–3 tahun",
       "workMode": "Onsite",
       "employmentType": "Full-time",
-      "salary": [5000000, 6800000],
-      "skillsRequired": ["Operasional Perbankan", "Pengendalian Internal", "Analisis Dokumen", "Akuntansi"],
-      "majorsPreferred": ["Akuntansi", "Manajemen", "Hukum"],
+      "salary": [
+        5000000,
+        6800000
+      ],
+      "skillsRequired": [
+        "Operasional Perbankan",
+        "Pengendalian Internal",
+        "Analisis Dokumen",
+        "Akuntansi"
+      ],
+      "majorsPreferred": [
+        "Akuntansi",
+        "Manajemen",
+        "Hukum"
+      ],
       "description": "Menjaga ketertiban administrasi transaksi dan kepatuhan prosedur operasional di Bank BJB Kota Banjar.",
       "task": "Melakukan pemeriksaan silang dokumen pembukaan rekening, memantau rekonsiliasi kas, dan menyusun laporan audit internal.",
       "applyUrl": "https://www.bankbjb.co.id/karir",
