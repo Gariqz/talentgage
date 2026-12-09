@@ -3,7 +3,7 @@ use std::path::{Component, Path as StdPath, PathBuf};
 use std::sync::atomic::Ordering;
 
 use axum::extract::{Path, Query, Request, State};
-use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE, HOST, ORIGIN};
+use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE, HOST, ORIGIN, REFERER};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
@@ -11,6 +11,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::Utc;
 use serde::Deserialize;
+use url::Url;
 
 use crate::ai;
 use crate::auth::{self, extract_cookie_token, extract_guest_client_actor, ApiError};
@@ -531,6 +532,46 @@ fn is_allowed_local_origin(origin: &str, port: u16) -> bool {
     false
 }
 
+fn is_allowed_mutating_headers(
+    origin: Option<&str>,
+    referer: Option<&str>,
+    sec_fetch_site: Option<&str>,
+    custom_req_header: Option<&str>,
+    port: u16,
+) -> bool {
+    if let Some(site) = sec_fetch_site.map(str::trim).filter(|s| !s.is_empty()) {
+        let lower = site.to_ascii_lowercase();
+        if lower != "same-origin" && lower != "none" {
+            return false;
+        }
+    }
+
+    if let Some(raw_origin) = origin.map(str::trim).filter(|o| !o.is_empty()) {
+        if !raw_origin.eq_ignore_ascii_case("null") {
+            return is_allowed_local_origin(raw_origin, port);
+        }
+    }
+
+    if let Some(raw_referer) = referer.map(str::trim).filter(|r| !r.is_empty()) {
+        let Some(parsed) = Url::parse(raw_referer).ok() else {
+            return false;
+        };
+        let ref_origin = parsed.origin().ascii_serialization();
+        if !is_allowed_local_origin(&ref_origin, port) {
+            return false;
+        }
+    }
+
+    let sec_same_origin = sec_fetch_site
+        .map(|s| s.trim().eq_ignore_ascii_case("same-origin"))
+        .unwrap_or(false);
+    let has_custom_header = custom_req_header
+        .map(|v| v.trim() == "1")
+        .unwrap_or(false);
+
+    sec_same_origin || has_custom_header
+}
+
 pub async fn host_and_origin_guard(
     State(state): State<AppState>,
     req: Request,
@@ -556,20 +597,28 @@ pub async fn host_and_origin_guard(
         || *method == Method::PATCH
         || *method == Method::DELETE
     {
-        let origin_val = req
+        let origin_val = req.headers().get(ORIGIN).and_then(|v| v.to_str().ok());
+        let referer_val = req.headers().get(REFERER).and_then(|v| v.to_str().ok());
+        let sec_fetch_site = req
             .headers()
-            .get(ORIGIN)
-            .and_then(|v| v.to_str().ok())
-            .map(str::trim);
+            .get("sec-fetch-site")
+            .and_then(|v| v.to_str().ok());
+        let custom_req = req
+            .headers()
+            .get("x-talentgage-request")
+            .and_then(|v| v.to_str().ok());
 
-        match origin_val {
-            Some(origin) if is_allowed_local_origin(origin, state.port) => {}
-            _ => {
-                return ApiError::forbidden(
-                    "Asal permintaan tidak sesuai dengan alamat server lokal.",
-                )
-                .into_response();
-            }
+        if !is_allowed_mutating_headers(
+            origin_val,
+            referer_val,
+            sec_fetch_site,
+            custom_req,
+            state.port,
+        ) {
+            return ApiError::forbidden(
+                "Asal permintaan tidak sesuai dengan alamat server lokal.",
+            )
+            .into_response();
         }
     }
 
@@ -585,7 +634,7 @@ pub async fn security_headers_middleware(req: Request, next: Next) -> Response {
         HeaderValue::from_static("nosniff"),
     );
     headers.insert("X-Frame-Options", HeaderValue::from_static("DENY"));
-    headers.insert("Referrer-Policy", HeaderValue::from_static("no-referrer"));
+    headers.insert("Referrer-Policy", HeaderValue::from_static("same-origin"));
     headers.insert(
         "Content-Security-Policy",
         HeaderValue::from_static(
@@ -788,6 +837,60 @@ mod tests {
         assert!(is_allowed_local_origin("http://127.0.0.1:5173", 8765));
         assert!(is_allowed_local_origin("http://[::1]", 80));
         assert!(!is_allowed_local_origin("http://[::1]:9999", 8765));
+    }
+
+    #[test]
+    fn mutating_header_guard_handles_browser_origin_quirks_safely() {
+        assert!(is_allowed_mutating_headers(
+            Some("http://localhost:8765"),
+            None,
+            None,
+            None,
+            8765
+        ));
+        assert!(!is_allowed_mutating_headers(
+            Some("https://evil.example"),
+            None,
+            None,
+            None,
+            8765
+        ));
+        assert!(is_allowed_mutating_headers(
+            Some("null"),
+            None,
+            None,
+            Some("1"),
+            8765
+        ));
+        assert!(is_allowed_mutating_headers(
+            None,
+            None,
+            Some("same-origin"),
+            None,
+            8765
+        ));
+        assert!(!is_allowed_mutating_headers(
+            None,
+            None,
+            Some("cross-site"),
+            Some("1"),
+            8765
+        ));
+        assert!(!is_allowed_mutating_headers(None, None, None, None, 8765));
+        assert!(!is_allowed_mutating_headers(
+            Some("null"),
+            Some("https://evil.example/x"),
+            None,
+            Some("1"),
+            8765
+        ));
+        assert!(!is_allowed_mutating_headers(
+            Some("null"),
+            Some("http://localhost:8765@evil.example/x"),
+            None,
+            Some("1"),
+            8765
+        ));
     }
 
     #[test]
