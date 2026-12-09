@@ -332,6 +332,23 @@ assert.deepEqual(readHashRoute('#/subscription?paket=pro_karier'), {
   path: '/subscription?paket=pro_karier',
 });
 
+// 5e. Team hash routes and ai=1 query preservation
+for (const teamHash of ['#/tim', '#/tentang-tim', '#/pengembang']) {
+  assert.deepEqual(readHashRoute(teamHash), {
+    kind: 'team',
+    path: '/tim',
+  });
+}
+
+const aiSeekerRoute = readHashRoute('#/lowongan?q=Analis&ai=1');
+assert.equal(aiSeekerRoute.kind, 'portal');
+if (aiSeekerRoute.kind === 'portal') {
+  assert.equal(aiSeekerRoute.view, 'lowongan');
+  assert.equal(aiSeekerRoute.query, 'Analis');
+  assert.equal(aiSeekerRoute.path, '/lowongan?q=Analis&ai=1');
+  assert.equal(new URLSearchParams(aiSeekerRoute.path.split('?')[1] ?? '').get('ai'), '1');
+}
+
 const { encodeQrMatrix } = await import('../frontend/src/components/QrMatrix.tsx');
 assert.deepEqual(encodeQrMatrix('   '), []);
 
@@ -458,6 +475,78 @@ for (const job of realCatalog.jobs) {
     realCompanyIds.has(job.companyId),
     `Real job ${job.id} references unknown company ${job.companyId}`,
   );
+}
+
+// 8. Anti-em-dash checks across key source files + asset checks for team portraits & icons
+const antiEmDashFiles = [
+  'frontend/src/PublicApp.tsx',
+  'frontend/src/TeamPage.tsx',
+  'frontend/src/team.css',
+  'frontend/src/components/GagiChatWidget.tsx',
+  'frontend/src/WorkerExplorer.tsx',
+  'data/portal/real_companies_jabar.json',
+  'scripts/start_public_demo.sh',
+  'tests/test_portal_logic.ts',
+];
+
+for (const relativePath of antiEmDashFiles) {
+  const fullPath = path.join(rootDir, relativePath);
+  assert.equal(fs.existsSync(fullPath), true, `Expected file to exist: ${relativePath}`);
+  const content = fs.readFileSync(fullPath, 'utf8');
+  assert.equal(
+    content.includes('\u2014'),
+    false,
+    `${relativePath} must not contain em-dashes (U+2014)`,
+  );
+}
+
+const teamPortraits = [
+  'dr-muh-asriadi.jpg',
+  'juan-rezel.jpg',
+  'ghassan-ariq.jpg',
+  'mursyid-daniswara.jpg',
+];
+for (const portrait of teamPortraits) {
+  const portraitPath = path.join(rootDir, 'frontend', 'public', 'team', portrait);
+  assert.equal(fs.existsSync(portraitPath), true, `Missing team portrait: ${portrait}`);
+  const stat = fs.statSync(portraitPath);
+  assert.ok(
+    stat.size > 0 && stat.size < 250 * 1024,
+    `Team portrait ${portrait} size ${stat.size} must be > 0 and < ${250 * 1024} bytes`,
+  );
+}
+
+const aiIcons = [
+  'antigravity.svg',
+  'claude.svg',
+  'deepseek.svg',
+  'gemini.svg',
+  'openai.svg',
+  'openrouter.svg',
+];
+for (const icon of aiIcons) {
+  const iconPath = path.join(rootDir, 'frontend', 'public', 'icons', 'ai', icon);
+  assert.equal(fs.existsSync(iconPath), true, `Missing AI SVG icon: ${icon}`);
+}
+
+const paymentIcons = [
+  'bca.svg',
+  'bjb.svg',
+  'bni.svg',
+  'bri.svg',
+  'dana.svg',
+  'gopay.svg',
+  'mandiri.svg',
+  'mastercard.svg',
+  'ovo.svg',
+  'permata.svg',
+  'qris.svg',
+  'shopeepay.svg',
+  'visa.svg',
+];
+for (const icon of paymentIcons) {
+  const iconPath = path.join(rootDir, 'frontend', 'public', 'icons', 'payments', icon);
+  assert.equal(fs.existsSync(iconPath), true, `Missing payment SVG icon: ${icon}`);
 }
 
 console.log(

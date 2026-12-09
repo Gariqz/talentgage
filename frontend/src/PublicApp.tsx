@@ -4,6 +4,7 @@ import AuthenticatedHome from './AuthenticatedHome';
 import Account from './Account';
 import Portal from './Portal';
 import Subscription from './Subscription';
+import TeamPage from './TeamPage';
 import GagiChatWidget from './components/GagiChatWidget';
 import {
   CareerPortalIcon,
@@ -209,7 +210,9 @@ export default function PublicApp() {
             ? `${ACCOUNT_TITLES[route.accountView]} | TalentGage`
             : route.kind === 'subscription'
               ? 'Langganan | TalentGage'
-              : 'Halaman tidak ditemukan | TalentGage';
+              : route.kind === 'team'
+                ? 'Tim Pengembang | TalentGage'
+                : 'Halaman tidak ditemukan | TalentGage';
 
     const old = prior.current;
     prior.current = route;
@@ -274,6 +277,11 @@ export default function PublicApp() {
   const activeSection = route.kind === 'portal' ? route.view : undefined;
   const isSignedIn = Boolean(session?.user);
   const isVerified = Boolean(session?.user?.verified);
+  const isPro = Boolean(session?.user?.subscription?.isPro);
+  const autoAiSeeker =
+    route.kind === 'portal' &&
+    route.view === 'lowongan' &&
+    new URLSearchParams(route.path.split('?')[1] ?? '').get('ai') === '1';
   const savedJobs = session?.user?.savedJobs ?? [];
   const savedCount = savedJobs.length;
   const signedInUser = session?.user ?? null;
@@ -357,9 +365,15 @@ export default function PublicApp() {
               aria-current={route.kind === 'subscription' ? 'page' : undefined}
             >
               <span>Langganan</span>
-              {session?.user?.subscription?.isPro && (
+              {isPro && (
                 <span className="tg-nav-pro-badge">Pro</span>
               )}
+            </a>
+            <a
+              href="#/tim"
+              aria-current={route.kind === 'team' ? 'page' : undefined}
+            >
+              Tim
             </a>
           </nav>
           <nav className="public-account-nav" aria-label="Akun">
@@ -528,6 +542,8 @@ export default function PublicApp() {
           userProfile={session?.user?.profile ?? null}
           age={route.usia}
           gender={route.jenisKelamin}
+          isPro={isPro}
+          autoAiSeeker={autoAiSeeker}
           onToggleSaved={handleToggleSaved}
         />
       ) : route.kind === 'subscription' ? (
@@ -539,6 +555,8 @@ export default function PublicApp() {
           onSessionRefresh={refreshSession}
           onOpenChat={() => setChatOpenTrigger(c => c + 1)}
         />
+      ) : route.kind === 'team' ? (
+        <TeamPage navigate={navigate} />
       ) : route.kind === 'not-found' ? (
         <main id="main-content" className="tg-not-found" lang="id">
           <h1 tabIndex={-1}>Halaman tidak ditemukan</h1>
@@ -556,6 +574,7 @@ export default function PublicApp() {
           capabilities={session.capabilities}
           onToggleSaved={isVerified ? handleToggleSaved : undefined}
           onSessionChange={setSession}
+          isPro={isPro}
           navigate={navigate}
         />
       ) : (
@@ -563,6 +582,7 @@ export default function PublicApp() {
           navigate={navigate}
           csrf={session?.csrf}
           savedJobs={savedJobs}
+          isPro={isPro}
           onToggleSaved={isVerified ? handleToggleSaved : undefined}
         />
       )}
@@ -570,7 +590,21 @@ export default function PublicApp() {
       <footer className="public-footer">
         <strong>TalentGage</strong>
         <p>Informasi lowongan dan data tenaga kerja Jawa Barat.</p>
-        <a href="https://jabar.bps.go.id/">Sumber data: BPS Jawa Barat</a>
+        <span
+          style={{
+            marginInlineStart: 'auto',
+            display: 'inline-flex',
+            flexWrap: 'wrap',
+            gap: '0.35rem 1.25rem',
+          }}
+        >
+          <a href="#/tim" style={{ marginInlineStart: 0 }}>
+            Tim Pengembang
+          </a>
+          <a href="https://jabar.bps.go.id/" style={{ marginInlineStart: 0 }}>
+            Sumber data: BPS Jawa Barat
+          </a>
+        </span>
       </footer>
 
       <GagiChatWidget

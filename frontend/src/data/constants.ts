@@ -288,6 +288,7 @@ export type HashRoute =
     }
   | { kind: 'account'; path: string; accountView: AccountView }
   | { kind: 'subscription'; plan?: string; path: string }
+  | { kind: 'team'; path: '/tim' }
   | { kind: 'not-found'; path: string };
 
 const JOB_SORTS = new Set<string>([
@@ -362,6 +363,10 @@ export function readHashRoute(hash: string): HashRoute {
       plan: rawPlan || undefined,
       path,
     };
+  }
+
+  if (/^\/(tim|tentang-tim|pengembang)\/?$/.test(rawPath)) {
+    return { kind: 'team', path: '/tim' };
   }
 
   const accountKey = /^\/([a-z-]+)\/?$/.exec(rawPath)?.[1];
