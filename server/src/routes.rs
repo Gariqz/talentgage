@@ -15,6 +15,7 @@ use url::Url;
 
 use crate::ai;
 use crate::auth::{self, extract_cookie_token, extract_guest_client_actor, ApiError};
+use crate::chat;
 use crate::learning;
 use crate::logos;
 use crate::models::{
@@ -26,6 +27,7 @@ use crate::r_bridge::{
     compute_match_breakdown, compute_trends_and_chance, edu_rank, estimate_chance_fast_with_context,
     estimate_chance_fast_with_profile, extract_explicit_max_age, ChanceContext,
 };
+use crate::subscription;
 use crate::sync;
 
 #[derive(Debug, Default, Deserialize)]
@@ -795,7 +797,31 @@ pub fn build_router(state: AppState) -> Router {
             post(ai::openrouter_exchange_handler),
         )
         .route("/api/ai/match", post(ai::ai_match_handler))
-        .route("/api/ai/cv", post(ai::ai_cv_handler));
+        .route("/api/ai/cv", post(ai::ai_cv_handler))
+        .route("/api/subscription/plans", get(subscription::plans_handler))
+        .route("/api/subscription/me", get(subscription::me_handler))
+        .route(
+            "/api/subscription/checkout",
+            post(subscription::checkout_handler),
+        )
+        .route(
+            "/api/subscription/confirm",
+            post(subscription::confirm_demo_handler),
+        )
+        .route(
+            "/api/subscription/confirm-demo",
+            post(subscription::confirm_demo_handler),
+        )
+        .route(
+            "/api/subscription/cancel",
+            post(subscription::cancel_handler),
+        )
+        .route(
+            "/api/chat/messages",
+            get(chat::messages_handler).delete(chat::clear_handler),
+        )
+        .route("/api/chat/send", post(chat::send_handler))
+        .route("/api/chat/pin", post(chat::pin_handler));
 
     api_router
         .fallback(static_fallback_handler)

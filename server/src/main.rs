@@ -1,5 +1,6 @@
 mod ai;
 mod auth;
+mod chat;
 mod crypto;
 mod db;
 mod learning;
@@ -9,6 +10,7 @@ mod r_bridge;
 mod routes;
 mod scheduler;
 mod sources;
+mod subscription;
 mod sync;
 
 use std::path::{Path, PathBuf};
