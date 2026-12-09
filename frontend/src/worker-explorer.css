@@ -165,6 +165,38 @@
   cursor: default;
   opacity: .7;
 }
+.tg-worker-map-controls button.tg-worker-logos-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  border-radius: 999px;
+  padding-inline: .75rem;
+}
+.tg-worker-logos-dot {
+  width: .5rem;
+  height: .5rem;
+  border-radius: 999px;
+  background: var(--tg-control);
+  flex: none;
+}
+.tg-worker-map-controls button.tg-worker-logos-toggle[aria-pressed="true"] {
+  background: var(--tg-accent);
+  border-color: var(--tg-accent);
+  color: #fff;
+}
+.tg-worker-map-controls button.tg-worker-logos-toggle[aria-pressed="true"] .tg-worker-logos-dot {
+  background: #fff;
+}
+.tg-worker-map-controls button.tg-worker-logos-toggle[aria-pressed="true"]:hover {
+  background: #105653;
+  border-color: #105653;
+  color: #fff;
+}
+.tg-worker-map-controls button.tg-worker-logos-toggle[aria-pressed="true"]:active {
+  background: #0d4542;
+  border-color: #0d4542;
+  color: #fff;
+}
 .tg-worker-map-controls svg { width: .95rem; height: .95rem; fill: none; stroke: currentColor; stroke-width: 2; }
 
 .tg-worker-map { display: block; width: 100%; height: auto; }
@@ -173,6 +205,15 @@
 .tg-worker-map-labels .is-active text { stroke: none; }
 .tg-worker-map-labels rect { fill: #fff; stroke: var(--tg-control); vector-effect: non-scaling-stroke; }
 .tg-worker-map-labels circle { fill: var(--tg-ink); stroke: #fff; vector-effect: non-scaling-stroke; }
+
+.tg-map-company-pin { cursor: pointer; transition: opacity .15s ease; }
+.tg-map-company-pin.is-dimmed { opacity: .25; }
+.tg-map-pin-bg { fill: #fff; stroke: #176b68; }
+.tg-map-company-pin.is-selected .tg-map-pin-bg,
+.tg-map-company-pin.is-hovered .tg-map-pin-bg,
+.tg-map-company-pin:hover .tg-map-pin-bg { stroke: #b86b15; }
+.tg-map-pin-count rect { fill: #154e45; stroke: #fff; }
+.tg-map-pin-count text { fill: #fff; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
 
 .tg-worker-map [role="button"] { cursor: pointer; stroke: #fff; stroke-width: 1; stroke-linejoin: round; transition: opacity .15s ease; }
 .tg-worker-map [role="button"].is-dimmed { opacity: .25; }
@@ -192,15 +233,15 @@
 .tg-worker-reading {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: .75rem;
+  justify-content: flex-start;
+  gap: .875rem;
   padding: clamp(.875rem, 2.5vw, 1.25rem);
   border-inline-start: 1px solid var(--tg-line);
   background: #fff;
 }
 
-.tg-worker-reading :is(h3, h4) { margin-top: .25rem; font-size: 1.125rem; line-height: 1.3; }
-.tg-worker-pinned { display: grid; gap: .5rem; }
+.tg-worker-reading > div:first-child :is(h3, h4) { margin-top: .25rem; font-size: 1.125rem; line-height: 1.3; }
+.tg-worker-pinned { display: grid; gap: .5rem; margin-top: auto; }
 .tg-worker-compare-field { margin-top: .25rem; }
 .tg-worker-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
 .tg-worker-search { color: #fff; background: var(--tg-accent); border-color: var(--tg-accent); }
@@ -232,6 +273,131 @@
 .tg-worker-reading-label:first-child { font-weight: 650; }
 .tg-worker-no-value { margin-top: .375rem; }
 .tg-worker-value { margin: .4rem 0 .1rem; font-size: clamp(1.5rem, 1.25rem + 1vw, 2.125rem); font-weight: 700; line-height: 1.2; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+
+.tg-worker-companies-summary {
+  margin-top: .625rem;
+  color: var(--tg-ink);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+.tg-worker-region-companies {
+  display: grid;
+  gap: .5rem;
+  padding-top: .625rem;
+  border-top: 1px solid var(--tg-line);
+}
+
+.tg-worker-region-companies-heading {
+  margin: 0;
+  color: var(--tg-ink);
+  font-size: .875rem;
+  font-weight: 680;
+  line-height: 1.35;
+}
+
+.tg-worker-company-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tg-worker-company-item {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .55rem;
+  padding-block: .45rem;
+  border-top: 1px solid var(--tg-line);
+}
+
+.tg-worker-company-item:first-child {
+  border-top: 0;
+  padding-top: .15rem;
+}
+
+.tg-worker-company-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--tg-line);
+  background: #fff;
+  object-fit: contain;
+  padding: 2px;
+  flex: none;
+}
+
+.tg-worker-company-meta {
+  display: grid;
+  min-width: 0;
+  gap: .05rem;
+}
+
+.tg-worker-company-name {
+  color: var(--tg-ink);
+  font-size: .875rem;
+  font-weight: 650;
+  line-height: 1.3;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tg-worker-company-name:hover {
+  color: var(--tg-accent);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.tg-worker-company-sector {
+  color: var(--tg-muted);
+  font-size: .75rem;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tg-worker-company-badge {
+  padding: .18rem .48rem;
+  border-radius: 999px;
+  border: 1px solid var(--tg-line);
+  background: var(--tg-soft);
+  color: var(--tg-ink);
+  font-size: .75rem;
+  font-weight: 650;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tg-worker-region-jobs-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: .45rem .75rem;
+  border: 1px solid var(--tg-accent);
+  border-radius: .375rem;
+  background: var(--tg-soft);
+  color: var(--tg-accent);
+  font-size: .8125rem;
+  font-weight: 680;
+  text-decoration: none;
+  text-align: center;
+}
+
+.tg-worker-region-jobs-link:hover {
+  background: var(--tg-accent);
+  color: #fff;
+}
+
+.tg-worker-region-jobs-link:active {
+  background: #105653;
+  border-color: #105653;
+  color: #fff;
+}
 
 .tg-worker-compare {
   margin-top: 1rem;
@@ -385,4 +551,9 @@
   .tg-worker-map-labels text { fill: CanvasText; stroke: Canvas; }
   .tg-worker-map-labels rect { fill: Canvas; stroke: CanvasText; }
   .tg-worker-map-labels circle { fill: CanvasText; stroke: Canvas; }
+  .tg-map-pin-bg { fill: Canvas; stroke: CanvasText; }
+  .tg-map-company-pin.is-selected .tg-map-pin-bg,
+  .tg-map-company-pin.is-hovered .tg-map-pin-bg { stroke: Highlight; }
+  .tg-map-pin-count rect { fill: Highlight; stroke: Canvas; }
+  .tg-map-pin-count text { fill: HighlightText; }
 }
