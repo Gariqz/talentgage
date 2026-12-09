@@ -1,6 +1,9 @@
 .gagi-scene {
   --gagi-left-fold: 8deg;
   --gagi-right-fold: -8deg;
+  --gagi-trail-offset: 0;
+  --gagi-tilt-x: 1deg;
+  --gagi-tilt-y: -4deg;
   container-type: inline-size;
   color: #14372d;
 }
@@ -34,7 +37,7 @@
 .gagi-scene__terrain > g { opacity: .7; }
 .gagi-scene__trail-base, .gagi-scene__trail { fill: none; stroke-width: 2.5; stroke-linecap: round; }
 .gagi-scene__trail-base { stroke: #7e9b82; stroke-dasharray: 2 5; }
-.gagi-scene__trail { stroke: #985037; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.gagi-scene__trail { stroke: #985037; stroke-dasharray: 1; stroke-dashoffset: var(--gagi-trail-offset); }
 .gagi-scene__waypoint { fill: #985037; stroke: #fbf1d3; stroke-width: 2; }
 
 .gagi-scene__shadow {
@@ -52,7 +55,7 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transform: rotateX(4deg) rotateY(-13deg) rotateZ(-4deg);
+  transform: rotateX(var(--gagi-tilt-x)) rotateY(var(--gagi-tilt-y)) rotateZ(-4deg);
   transform-origin: 46% 58%;
 }
 
@@ -141,7 +144,23 @@
 
 .gagi-scene__guide { margin-top: .5rem; }
 .gagi-scene__caption { color: #536958; font-size: .875rem; }
-.gagi-scene__bubble { margin-top: .5rem; padding: .55rem .85rem .2rem; border: 1px solid #9db39b; border-radius: .5rem; background: #fffbec; }
+.gagi-scene__bubble {
+  margin-top: .5rem;
+  padding: .55rem .85rem .2rem;
+  border: 1px solid #9db39b;
+  border-radius: .5rem;
+  background: #fffbec;
+  box-shadow: 0 6px 16px rgba(20, 55, 45, .08);
+  transform-origin: top left;
+  will-change: transform, opacity;
+}
+.gagi-scene__bubble[hidden] {
+  display: none;
+}
 .gagi-scene__bubble p { margin: .1rem 0 0; font-weight: 750; }
 .gagi-scene__bubble a { display: inline-flex; align-items: center; min-height: 44px; margin-inline-end: .9rem; color: #165a4b; font-size: .9rem; font-weight: 650; text-decoration: underline; }
 .gagi-scene__trigger:focus-visible, .gagi-scene__bubble a:focus-visible { outline: 3px solid #9b4b1e; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gagi-scene__bubble { will-change: auto; }
+}

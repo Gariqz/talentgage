@@ -68,9 +68,30 @@
   text-align: start;
 }
 
-.tg-cv button:hover:not(:disabled) { background: #105653; }
-.tg-cv button + button { background: #fff; color: var(--teal, #176b68); }
-.tg-cv button + button:hover:not(:disabled) { background: var(--soft, #edf5f2); }
+.tg-cv button:hover:not(:disabled) {
+  background: #105653;
+  border-color: #105653;
+  color: #fff;
+}
+.tg-cv button:active:not(:disabled) {
+  background: #0d4542;
+  border-color: #0d4542;
+  color: #fff;
+}
+.tg-cv button + button {
+  background: #fff;
+  color: var(--teal, #176b68);
+}
+.tg-cv button + button:hover:not(:disabled) {
+  background: var(--soft, #edf5f2);
+  border-color: #105653;
+  color: #105653;
+}
+.tg-cv button + button:active:not(:disabled) {
+  background: #dbece5;
+  border-color: #0d4542;
+  color: #0d4542;
+}
 .tg-cv button:disabled { background: var(--soft, #edf5f2); border-color: #7c9990; color: var(--muted, #4f6268); cursor: default; }
 .tg-cv-review { border-block-start: 1px solid var(--line, #d7e2de); padding-block-start: 1rem; }
 .tg-cv-review h3 { margin-block: 0 .25rem; font-size: 1.125rem; }
