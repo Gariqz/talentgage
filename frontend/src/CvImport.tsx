@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { SAMPLE_PROFILES } from './account/sampleProfiles';
 import { extractCvWithAi, fetchSession } from './account/session';
 import './cv-import.css';
 
@@ -15,6 +16,7 @@ export type CvFields = {
   certifications?: string[];
   bio?: string;
   roles?: string[];
+  cvText?: string;
 };
 
 type CvImportProps = {
@@ -167,8 +169,17 @@ export default function CvImport({ onApply, csrf }: CvImportProps) {
       ...(preview.certifications.length ? { certifications: preview.certifications } : {}),
       ...(preview.bio ? { bio: preview.bio } : {}),
       ...(preview.roles.length ? { roles: preview.roles } : {}),
+      ...(text.trim() ? { cvText: text.trim() } : {}),
     });
-    clear('Data dari CV dimasukkan ke formulir. Periksa kembali sebelum menyimpan.');
+    clear('Data dan teks CV dimasukkan ke formulir. Periksa kembali sebelum menyimpan.');
+  }
+
+  function applySampleCv(sampleCvText: string, label: string) {
+    setText(sampleCvText);
+    setPreview(null);
+    setError('');
+    setNotice(`Contoh CV "${label}" dimuat. Klik Ambil data dari CV untuk mengekstrak.`);
+    excerpt.current?.focus();
   }
 
   return (
@@ -181,8 +192,22 @@ export default function CvImport({ onApply, csrf }: CvImportProps) {
       <summary>Isi otomatis dari CV (opsional)</summary>
       <div className="tg-cv-content">
         <p id={`${id}-privacy`}>
-          Tempel bagian keahlian, pengalaman kerja, pendidikan, atau jurusan dari CV-mu (tanpa nama atau kontak pribadi).
+          Tempelkan teks CV lengkapmu (pengalaman kerja, pendidikan, keahlian, dan sertifikasi) untuk mengisi profil secara otomatis.
         </p>
+        <div className="tg-preset-bar" role="group" aria-label="Isi Contoh CV">
+          <span className="tg-preset-label">Isi Contoh CV:</span>
+          {SAMPLE_PROFILES.map(preset => (
+            <button
+              key={preset.id}
+              type="button"
+              className="tg-preset-btn"
+              disabled={busy}
+              onClick={() => applySampleCv(preset.profile.cvText, preset.label)}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
         <label htmlFor={`${id}-excerpt`}>Teks CV</label>
         <textarea
           ref={excerpt}

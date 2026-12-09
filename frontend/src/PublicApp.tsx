@@ -1,7 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Landing from './Landing';
+import AuthenticatedHome from './AuthenticatedHome';
 import Account from './Account';
 import Portal from './Portal';
+import {
+  CareerPortalIcon,
+  LogoutIcon,
+  SettingsGearIcon,
+  UserProfileIcon,
+} from './components/BrandIcons';
 import { ACCOUNT_TITLES, buildJobsUrl, readHashRoute, type HashRoute } from './data/constants';
 import {
   exchangeOpenRouterCode,
@@ -12,6 +19,19 @@ import {
 } from './account/session';
 import { scrollInstant, useLenisScroll } from './motion/useMotion';
 import './public.css';
+
+function getInitials(name: string, email: string): string {
+  const cleanName = name.trim();
+  if (cleanName) {
+    const parts = cleanName.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
+    }
+    return cleanName.slice(0, 2).toUpperCase();
+  }
+  const prefix = email.split('@')[0]?.trim() ?? '';
+  return prefix ? prefix.slice(0, 2).toUpperCase() : 'TG';
+}
 
 const sections = [
   ['lowongan', 'Lowongan'],
@@ -30,12 +50,15 @@ export default function PublicApp() {
   const [sessionError, setSessionError] = useState('');
   const [sessionVersion, setSessionVersion] = useState(0);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const prior = useRef<HashRoute>(route);
   const saved = useRef<{ path: string; href: string; y: number } | null>(null);
   const mountedRef = useRef(true);
   const handledOAuthCode = useRef<string | null>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const profileTriggerRef = useRef<HTMLButtonElement>(null);
 
   useLenisScroll(true);
 
@@ -81,7 +104,7 @@ export default function PublicApp() {
 
     void exchangeOpenRouterCode(code, session.csrf)
       .then(async () => {
-        window.history.replaceState({}, '', `${window.location.pathname}#/dashboard`);
+        window.history.replaceState({}, '', `${window.location.pathname}#/pengaturan`);
         const refreshed = await fetchSession();
         if (!mountedRef.current) return;
         setSession(refreshed);
@@ -89,13 +112,13 @@ export default function PublicApp() {
           message: 'OpenRouter berhasil terhubung ke akunmu.',
           tone: 'success',
         });
-        navigate('/dashboard');
+        navigate('/pengaturan');
       })
       .catch((error: unknown) => {
         window.history.replaceState(
           {},
           '',
-          `${window.location.pathname}${window.location.hash || '#/dashboard'}`,
+          `${window.location.pathname}${window.location.hash || '#/pengaturan'}`,
         );
         if (!mountedRef.current) return;
         setToast({
@@ -107,6 +130,31 @@ export default function PublicApp() {
         });
       });
   }, [session?.csrf]);
+
+  useEffect(() => {
+    setProfileMenuOpen(false);
+  }, [route.path]);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setProfileMenuOpen(false);
+        profileTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [profileMenuOpen]);
 
   useEffect(() => {
     if (!toast) return;
@@ -212,6 +260,12 @@ export default function PublicApp() {
   const isVerified = Boolean(session?.user?.verified);
   const savedJobs = session?.user?.savedJobs ?? [];
   const savedCount = savedJobs.length;
+  const signedInUser = session?.user ?? null;
+  const userDisplayName =
+    signedInUser?.name?.trim() || signedInUser?.email?.split('@')[0] || 'Akun Saya';
+  const userInitials = signedInUser
+    ? getInitials(signedInUser.name, signedInUser.email)
+    : 'TG';
 
   let backTo: string | undefined;
   if (route.kind === 'portal' && route.detailId) {
@@ -265,6 +319,14 @@ export default function PublicApp() {
             TalentGage
           </a>
           <nav aria-label="Navigasi utama">
+            {isSignedIn && (
+              <a
+                href="#/"
+                aria-current={route.kind === 'landing' ? 'page' : undefined}
+              >
+                Beranda
+              </a>
+            )}
             {sections.map(([key, label]) => (
               <a
                 key={key}
@@ -276,27 +338,69 @@ export default function PublicApp() {
             ))}
           </nav>
           <nav className="public-account-nav" aria-label="Akun">
-            {isSignedIn ? (
-              <>
-                <a
-                  href="#/dashboard"
-                  aria-current={
-                    route.kind === 'account' && route.accountView === 'dashboard'
-                      ? 'page'
-                      : undefined
-                  }
-                >
-                  Dasbor{savedCount > 0 ? ` (${savedCount})` : ''}
-                </a>
+            {isSignedIn && signedInUser ? (
+              <div className="tg-profile-menu" ref={profileMenuRef}>
                 <button
+                  ref={profileTriggerRef}
                   type="button"
-                  className="public-logout"
-                  disabled={loggingOut}
-                  onClick={handleLogout}
+                  className="tg-profile-trigger"
+                  aria-expanded={profileMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setProfileMenuOpen(open => !open)}
                 >
-                  Keluar
+                  <span className="tg-profile-avatar" aria-hidden="true">
+                    {userInitials}
+                  </span>
+                  <span className="tg-profile-name">{userDisplayName}</span>
                 </button>
-              </>
+                {profileMenuOpen && (
+                  <div className="tg-profile-dropdown" role="menu" aria-label="Menu akun">
+                    <a
+                      href="#/dashboard"
+                      role="menuitem"
+                      className="tg-profile-item"
+                      onClick={() => setProfileMenuOpen(false)}
+                    >
+                      <CareerPortalIcon size={16} />
+                      <span>Dasbor &amp; Tersimpan</span>
+                      {savedCount > 0 && (
+                        <span className="tg-profile-badge">{savedCount}</span>
+                      )}
+                    </a>
+                    <a
+                      href="#/profil"
+                      role="menuitem"
+                      className="tg-profile-item"
+                      onClick={() => setProfileMenuOpen(false)}
+                    >
+                      <UserProfileIcon size={16} />
+                      <span>Edit Profil &amp; CV</span>
+                    </a>
+                    <a
+                      href="#/pengaturan"
+                      role="menuitem"
+                      className="tg-profile-item"
+                      onClick={() => setProfileMenuOpen(false)}
+                    >
+                      <SettingsGearIcon size={16} />
+                      <span>Pengaturan &amp; Hub AI</span>
+                    </a>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="tg-profile-item tg-profile-item--danger"
+                      disabled={loggingOut}
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        void handleLogout();
+                      }}
+                    >
+                      <LogoutIcon size={16} />
+                      <span>{loggingOut ? 'Keluar…' : 'Keluar'}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <>
                 <a
@@ -379,6 +483,9 @@ export default function PublicApp() {
           loggedIn={isVerified}
           savedJobs={savedJobs}
           csrf={session?.csrf}
+          userProfile={session?.user?.profile ?? null}
+          age={route.usia}
+          gender={route.jenisKelamin}
           onToggleSaved={handleToggleSaved}
         />
       ) : route.kind === 'not-found' ? (
@@ -391,6 +498,15 @@ export default function PublicApp() {
             <a href="#/data-tenaga-kerja">Lihat data tenaga kerja</a>
           </div>
         </main>
+      ) : isSignedIn && session?.user ? (
+        <AuthenticatedHome
+          user={session.user}
+          csrf={session.csrf}
+          capabilities={session.capabilities}
+          onToggleSaved={isVerified ? handleToggleSaved : undefined}
+          onSessionChange={setSession}
+          navigate={navigate}
+        />
       ) : (
         <Landing
           navigate={navigate}

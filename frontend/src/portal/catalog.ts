@@ -20,6 +20,17 @@ export type EnrichedCompany = {
   careerUrl: string;
   socials: CompanySocials;
   jobCount: number;
+  address: string;
+  email: string;
+  phone: string;
+  companySize: string;
+  industry: string;
+  applicantTotal: number;
+  totalQuota: number;
+  estimatedAcceptanceRate: number;
+  acceptanceChance: number;
+  competitionLevel: string;
+  trends?: TrendsData;
 };
 
 export type EnrichedJob = {
@@ -89,6 +100,7 @@ export type JobsQueryParams = {
   q?: string;
   regionId?: string;
   education?: string;
+  educationMode?: string;
   experience?: string;
   workMode?: string;
   employmentType?: string;
@@ -97,6 +109,8 @@ export type JobsQueryParams = {
   source?: string;
   salaryMin?: number;
   salaryMax?: number;
+  age?: number | string;
+  gender?: string;
   sort?: string;
   page?: number;
   limit?: number;
@@ -121,6 +135,7 @@ export type CompanyDetailResponse = {
   company: EnrichedCompany;
   jobs: EnrichedJob[];
   atsPlatforms: string[];
+  trends: TrendsData;
 };
 
 export type SyncRunRecord = {
@@ -348,6 +363,79 @@ async function requestJson<T>(
   return data as T;
 }
 
+function asText(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+function asNumber(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function normalizeTrendPoints(raw: unknown): TrendPoint[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(isRecord)
+    .map(point => ({
+      label: asText(point.label),
+      applicants: Math.max(0, Math.round(asNumber(point.applicants))),
+      acceptedEstimate: Math.max(0, Math.round(asNumber(point.acceptedEstimate))),
+    }));
+}
+
+function normalizeTrendsData(raw: unknown): TrendsData {
+  if (!isRecord(raw)) {
+    return { daily: [], weekly: [], monthly: [] };
+  }
+  return {
+    daily: normalizeTrendPoints(raw.daily),
+    weekly: normalizeTrendPoints(raw.weekly),
+    monthly: normalizeTrendPoints(raw.monthly),
+  };
+}
+
+function normalizeCompanySocials(raw: unknown): CompanySocials {
+  if (!isRecord(raw)) {
+    return { linkedin: null, instagram: null, tiktok: null, x: null, youtube: null };
+  }
+  const optStr = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  return {
+    linkedin: optStr(raw.linkedin),
+    instagram: optStr(raw.instagram),
+    tiktok: optStr(raw.tiktok),
+    x: optStr(raw.x),
+    youtube: optStr(raw.youtube),
+  };
+}
+
+export function normalizeEnrichedCompany(raw: unknown): EnrichedCompany {
+  const rec = isRecord(raw) ? raw : {};
+  const trends = isRecord(rec.trends) ? normalizeTrendsData(rec.trends) : undefined;
+  return {
+    id: asText(rec.id),
+    name: asText(rec.name),
+    city: asText(rec.city),
+    regionId: asText(rec.regionId),
+    sector: asText(rec.sector),
+    description: asText(rec.description),
+    logoUrl: asText(rec.logoUrl),
+    websiteUrl: asText(rec.websiteUrl),
+    careerUrl: asText(rec.careerUrl),
+    socials: normalizeCompanySocials(rec.socials),
+    jobCount: Math.max(0, Math.round(asNumber(rec.jobCount))),
+    address: asText(rec.address),
+    email: asText(rec.email),
+    phone: asText(rec.phone),
+    companySize: asText(rec.companySize),
+    industry: asText(rec.industry),
+    applicantTotal: Math.max(0, Math.round(asNumber(rec.applicantTotal))),
+    totalQuota: Math.max(0, Math.round(asNumber(rec.totalQuota))),
+    estimatedAcceptanceRate: Math.max(0, asNumber(rec.estimatedAcceptanceRate)),
+    acceptanceChance: Math.max(0, Math.min(100, Math.round(asNumber(rec.acceptanceChance)))),
+    competitionLevel: asText(rec.competitionLevel),
+    ...(trends ? { trends } : {}),
+  };
+}
+
 export async function fetchJobs(
   params: JobsQueryParams = {},
   signal?: AbortSignal,
@@ -356,6 +444,7 @@ export async function fetchJobs(
   if (params.q) search.set('q', params.q);
   if (params.regionId) search.set('regionId', params.regionId);
   if (params.education) search.set('education', params.education);
+  if (params.educationMode) search.set('educationMode', params.educationMode);
   if (params.experience) search.set('experience', params.experience);
   if (params.workMode) search.set('workMode', params.workMode);
   if (params.employmentType) search.set('employmentType', params.employmentType);
@@ -367,6 +456,15 @@ export async function fetchJobs(
   }
   if (params.salaryMax !== undefined && Number.isFinite(params.salaryMax)) {
     search.set('salaryMax', String(Math.max(0, Math.floor(params.salaryMax))));
+  }
+  if (params.age !== undefined && params.age !== '') {
+    const parsedAge = typeof params.age === 'number' ? params.age : Number(String(params.age).trim());
+    if (Number.isFinite(parsedAge) && parsedAge >= 15 && parsedAge <= 100) {
+      search.set('age', String(Math.floor(parsedAge)));
+    }
+  }
+  if (params.gender && params.gender.trim()) {
+    search.set('gender', params.gender.trim());
   }
   if (params.sort) search.set('sort', params.sort);
   if (params.page !== undefined && Number.isInteger(params.page) && params.page >= 1) {
@@ -389,11 +487,16 @@ export async function fetchJobDetail(
   id: string,
   signal?: AbortSignal,
 ): Promise<JobDetailResponse> {
-  return requestJson<JobDetailResponse>(
+  const data = await requestJson<JobDetailResponse>(
     `/api/jobs/${encodeURIComponent(id)}`,
     { method: 'GET', signal, headers: apiHeaders() },
     'Detail lowongan belum dapat dimuat. Silakan coba lagi.',
   );
+  return {
+    ...data,
+    company: normalizeEnrichedCompany(data.company),
+    trends: normalizeTrendsData(data.trends),
+  };
 }
 
 export async function fetchCompanies(
@@ -406,22 +509,35 @@ export async function fetchCompanies(
   if (params?.city) search.set('city', params.city);
   const query = search.toString();
   const url = `/api/companies${query ? `?${query}` : ''}`;
-  return requestJson<CompaniesResponse>(
+  const data = await requestJson<CompaniesResponse>(
     url,
     { method: 'GET', signal, headers: apiHeaders() },
     'Daftar perusahaan belum dapat dimuat. Silakan coba lagi.',
   );
+  const companies = Array.isArray(data.companies)
+    ? data.companies.map(normalizeEnrichedCompany)
+    : [];
+  return {
+    companies,
+    total: typeof data.total === 'number' ? data.total : companies.length,
+  };
 }
 
 export async function fetchCompanyDetail(
   id: string,
   signal?: AbortSignal,
 ): Promise<CompanyDetailResponse> {
-  return requestJson<CompanyDetailResponse>(
+  const data = await requestJson<CompanyDetailResponse>(
     `/api/companies/${encodeURIComponent(id)}`,
     { method: 'GET', signal, headers: apiHeaders() },
     'Detail perusahaan belum dapat dimuat. Silakan coba lagi.',
   );
+  return {
+    company: normalizeEnrichedCompany(data.company),
+    jobs: Array.isArray(data.jobs) ? data.jobs : [],
+    atsPlatforms: Array.isArray(data.atsPlatforms) ? data.atsPlatforms : [],
+    trends: normalizeTrendsData(data.trends),
+  };
 }
 
 export async function fetchSyncStatus(signal?: AbortSignal): Promise<SyncStatusResponse> {

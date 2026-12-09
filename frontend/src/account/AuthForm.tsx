@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
+  PASSWORD_ERROR_MESSAGE,
   loginAccount,
+  passwordValidationError,
   registerAccount,
   validPassword,
   type Session,
@@ -52,7 +54,7 @@ export function AccountLink({
 export function validatePassword(field: Element | RadioNodeList | null, password: string): boolean {
   if (validPassword(password)) return true;
   if (field instanceof HTMLInputElement) {
-    field.setCustomValidity('Kata sandi harus terdiri dari 12 hingga 72 karakter.');
+    field.setCustomValidity(PASSWORD_ERROR_MESSAGE);
     field.reportValidity();
   }
   return false;
@@ -78,6 +80,10 @@ export default function AuthForm({
   const config = AUTH_CONFIG[view];
   const isRegister = view === 'daftar';
   const [busy, setBusy] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const pending = useRef<AbortController | null>(null);
 
   useEffect(() => () => {
@@ -93,14 +99,46 @@ export default function AuthForm({
     const currentEmail = String(inputs.get('email') ?? '').trim();
     const password = String(inputs.get('password') ?? '');
     const name = String(inputs.get('name') ?? '').trim();
-    const passwordField = form.elements.namedItem('password');
 
-    if (passwordField && !validatePassword(passwordField, password)) return;
+    setEmailError('');
+    setPasswordError('');
+    onError('');
+
+    if (!currentEmail) {
+      const message = 'Email wajib diisi.';
+      setEmailError(message);
+      onError(message);
+      emailRef.current?.focus();
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(currentEmail)) {
+      const message = 'Masukkan alamat email yang valid.';
+      setEmailError(message);
+      onError(message);
+      emailRef.current?.focus();
+      return;
+    }
+
+    if (isRegister) {
+      const pwError = passwordValidationError(password);
+      if (pwError) {
+        setPasswordError(pwError);
+        onError(pwError);
+        passwordRef.current?.focus();
+        return;
+      }
+    } else if (!password.trim()) {
+      const message = 'Kata sandi wajib diisi.';
+      setPasswordError(message);
+      onError(message);
+      passwordRef.current?.focus();
+      return;
+    }
 
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
-    onError('');
 
     try {
       const next = isRegister
@@ -141,10 +179,11 @@ export default function AuthForm({
 
   return (
     <>
-      <form className="tg-account-form" onSubmit={submit}>
+      <form className="tg-account-form" onSubmit={submit} noValidate>
         <div className="tg-account-field">
           <label htmlFor="tg-account-email">Email</label>
           <input
+            ref={emailRef}
             id="tg-account-email"
             name="email"
             type="email"
@@ -155,7 +194,17 @@ export default function AuthForm({
             maxLength={254}
             placeholder="nama@email.com"
             required
+            aria-invalid={emailError ? true : undefined}
+            aria-describedby={emailError ? 'tg-account-email-error' : undefined}
+            onInput={() => {
+              if (emailError) setEmailError('');
+            }}
           />
+          {emailError && (
+            <small id="tg-account-email-error" style={{ color: 'var(--account-danger)' }}>
+              {emailError}
+            </small>
+          )}
         </div>
 
         {isRegister && (
@@ -175,18 +224,34 @@ export default function AuthForm({
         <div className="tg-account-field">
           <label htmlFor="tg-account-password">Kata sandi</label>
           <input
+            ref={passwordRef}
             id="tg-account-password"
             name="password"
             type="password"
             autoComplete={isRegister ? 'new-password' : 'current-password'}
             maxLength={72}
             required
-            aria-describedby={isRegister ? 'tg-account-password-help' : undefined}
-            onInput={event => event.currentTarget.setCustomValidity('')}
+            aria-invalid={passwordError ? true : undefined}
+            aria-describedby={
+              [
+                isRegister ? 'tg-account-password-help' : '',
+                passwordError ? 'tg-account-password-error' : '',
+              ]
+                .filter(Boolean)
+                .join(' ') || undefined
+            }
+            onInput={() => {
+              if (passwordError) setPasswordError('');
+            }}
           />
           {isRegister && (
             <small id="tg-account-password-help">
-              Kata sandi harus terdiri dari 12 hingga 72 karakter.
+              Minimal 8 karakter (hingga 72 karakter).
+            </small>
+          )}
+          {passwordError && (
+            <small id="tg-account-password-error" style={{ color: 'var(--account-danger)' }}>
+              {passwordError}
             </small>
           )}
         </div>

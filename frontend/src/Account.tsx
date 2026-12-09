@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import AuthForm, { AUTH_CONFIG, AccountLink } from './account/AuthForm';
 import Dashboard from './account/Dashboard';
 import ProfileForm from './account/ProfileForm';
+import SettingsView from './account/SettingsView';
 import type { AccountView, Session } from './account/session';
 import './account.css';
 
@@ -45,36 +46,37 @@ export default function Account({
     navigate(`/${to}`);
   }
 
-  function accountHome(next: Session): AccountView {
-    return next.user?.profile ? 'dashboard' : 'onboarding';
-  }
-
   function reportError(message: string) {
     setError(message ? { view, message } : undefined);
   }
 
   const user = session?.user;
-  const isProfile = view === 'onboarding' || view === 'dashboard';
-  const authConfig = isProfile ? undefined : AUTH_CONFIG[view];
+  const isAuthView = view === 'masuk' || view === 'daftar';
+  const isWideView = !isAuthView;
+  const authConfig = isAuthView ? AUTH_CONFIG[view] : undefined;
 
   const title =
     authConfig?.title ??
     (view === 'dashboard'
       ? 'Dasbor Saya'
-      : user?.profile
-        ? 'Edit profil kerja'
-        : 'Lengkapi profilmu');
+      : view === 'pengaturan'
+        ? 'Pengaturan & Hub AI'
+        : user?.profile
+          ? 'Edit Profil & CV'
+          : 'Lengkapi Profil & CV');
 
   const detail =
     authConfig?.detail ??
     (view === 'dashboard'
-      ? 'Kelola lowongan tersimpan, koneksi AI, rekomendasi, dan wilayah pilihanmu.'
-      : 'Lengkapi pendidikan, minat peran, dan keahlianmu untuk mendapat rekomendasi yang akurat.');
+      ? 'Kelola lowongan tersimpan, rekomendasi peran, dan wilayah tujuanmu.'
+      : view === 'pengaturan'
+        ? 'Kelola koneksi AI pribadi, informasi akun, dan sesi masuk.'
+        : 'Lengkapi data diri, domisili Jawa Barat, pendidikan, keahlian, dan teks CV untuk rekomendasi dan peluang diterima yang lebih akurat.');
 
   return (
     <main
       id="main-content"
-      className={`tg-account${isProfile ? ' tg-account-wide' : ' tg-account-narrow'}`}
+      className={`tg-account${isWideView ? ' tg-account-wide' : ' tg-account-narrow'}`}
     >
       <header className="tg-account-intro">
         <h1 tabIndex={-1}>{title}</h1>
@@ -108,12 +110,18 @@ export default function Account({
         </div>
       ) : !session ? (
         <p role="status">Memuat sesi akun…</p>
-      ) : isProfile ? (
+      ) : !isAuthView ? (
         user ? (
           view === 'dashboard' ? (
             <Dashboard
               profile={user.profile}
               savedJobs={user.savedJobs}
+              navigate={navigate}
+              onToggleSaved={onToggleSaved}
+            />
+          ) : view === 'pengaturan' ? (
+            <SettingsView
+              user={user}
               csrf={session.csrf}
               capabilities={session.capabilities}
               navigate={navigate}
@@ -123,7 +131,6 @@ export default function Account({
                 go('masuk', message);
               }}
               onError={reportError}
-              onToggleSaved={onToggleSaved}
             />
           ) : (
             <ProfileForm
@@ -151,8 +158,8 @@ export default function Account({
             {user ? (
               <>
                 <p>Kamu sudah masuk ke akun.</p>
-                <AccountLink to={`/${accountHome(session)}`} navigate={navigate}>
-                  Lanjut ke akun
+                <AccountLink to={user.profile ? '/' : '/profil'} navigate={navigate}>
+                  {user.profile ? 'Ke beranda' : 'Lengkapi profil'}
                 </AccountLink>
               </>
             ) : (
@@ -164,7 +171,13 @@ export default function Account({
                 onDone={(next, inputEmail) => {
                   setEmail(next.user?.email ?? inputEmail);
                   onSessionChange(next);
-                  go(accountHome(next));
+                  if (next.user?.profile) {
+                    setError(undefined);
+                    setNotice(undefined);
+                    navigate('/');
+                  } else {
+                    go('profil');
+                  }
                 }}
                 onError={reportError}
                 navigate={navigate}

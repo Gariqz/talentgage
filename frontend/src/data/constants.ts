@@ -26,6 +26,12 @@ export const EMPLOYMENT_TYPE_OPTIONS = ['Full-time', 'Magang', 'Kontrak', 'Part-
 
 export const EDUCATION_STATUS_OPTIONS = ['Lulus', 'Sedang kuliah', 'Sedang sekolah'] as const;
 
+export const GENDER_OPTIONS = [
+  'Laki-laki',
+  'Perempuan',
+  'Memilih tidak menyebutkan',
+] as const;
+
 export type RegionType = 'Kabupaten' | 'Kota';
 export type RegionEntry = { id: string; name: string; type: RegionType };
 
@@ -140,7 +146,34 @@ export function recommendRoles({ roles, skills }: { roles: string[]; skills: str
     .slice(0, 3);
 }
 
-export type JobSort = 'recommended' | 'newest' | 'default' | 'title' | 'salary-desc' | 'salary-asc';
+export type JobSort =
+  | 'recommended'
+  | 'chance'
+  | 'newest'
+  | 'default'
+  | 'title'
+  | 'salary-desc'
+  | 'salary-asc';
+
+export const JOB_SORT_LABELS: Record<JobSort, string> = {
+  recommended: 'Paling cocok',
+  chance: 'Peluang diterima tertinggi',
+  newest: 'Terbaru',
+  default: 'Bawaan',
+  title: 'Judul (A-Z)',
+  'salary-desc': 'Gaji tertinggi',
+  'salary-asc': 'Gaji terendah',
+};
+
+export const JOB_SORT_OPTIONS: readonly [JobSort, string][] = [
+  ['recommended', JOB_SORT_LABELS.recommended],
+  ['chance', JOB_SORT_LABELS.chance],
+  ['newest', JOB_SORT_LABELS.newest],
+  ['salary-desc', JOB_SORT_LABELS['salary-desc']],
+  ['salary-asc', JOB_SORT_LABELS['salary-asc']],
+  ['title', JOB_SORT_LABELS.title],
+  ['default', JOB_SORT_LABELS.default],
+];
 
 export type JobUrlParams = {
   q?: string;
@@ -153,6 +186,8 @@ export type JobUrlParams = {
   gajiMin?: string;
   gajiMax?: string;
   tanpaGaji?: boolean | string;
+  usia?: string;
+  jenisKelamin?: string;
   urut?: string;
   tersimpan?: boolean | string;
   page?: number;
@@ -174,6 +209,8 @@ export function buildJobsUrl(params: JobUrlParams, detailId?: string): string {
   if (params.gajiMin) search.set('gajiMin', params.gajiMin);
   if (params.gajiMax) search.set('gajiMax', params.gajiMax);
   if (isTruthyFlag(params.tanpaGaji)) search.set('tanpaGaji', '1');
+  if (params.usia) search.set('usia', params.usia);
+  if (params.jenisKelamin) search.set('jenisKelamin', params.jenisKelamin);
   if (params.urut && params.urut !== 'default') search.set('urut', params.urut);
   if (isTruthyFlag(params.tersimpan)) search.set('tersimpan', '1');
   if (params.page && Number.isInteger(params.page) && params.page > 1) {
@@ -206,9 +243,19 @@ export const ACCOUNT_TITLES = {
   daftar: 'Daftar',
   onboarding: 'Profil kerja',
   dashboard: 'Dasbor',
+  profil: 'Edit profil & CV',
+  pengaturan: 'Pengaturan & Hub AI',
 } as const;
 
 export type AccountView = keyof typeof ACCOUNT_TITLES;
+export const ACCOUNT_VIEWS: readonly AccountView[] = [
+  'masuk',
+  'daftar',
+  'onboarding',
+  'dashboard',
+  'profil',
+  'pengaturan',
+];
 export type PortalView = 'lowongan' | 'perusahaan' | 'data-tenaga-kerja';
 export type WorkerIndicator = 'tpt' | 'employed';
 
@@ -229,6 +276,8 @@ export type HashRoute =
       min: string;
       max: string;
       includeUnknown: boolean;
+      usia?: string;
+      jenisKelamin?: string;
       sort: JobSort;
       savedOnly: boolean;
       page: number;
@@ -242,6 +291,7 @@ export type HashRoute =
 
 const JOB_SORTS = new Set<string>([
   'recommended',
+  'chance',
   'newest',
   'default',
   'title',
@@ -291,6 +341,8 @@ export function readHashRoute(hash: string): HashRoute {
       min: params.get('gajiMin')?.slice(0, 20) ?? '',
       max: params.get('gajiMax')?.slice(0, 20) ?? '',
       includeUnknown: params.get('tanpaGaji') === '1' || params.get('tanpaGaji') === 'true',
+      usia: params.get('usia')?.slice(0, 8) ?? '',
+      jenisKelamin: params.get('jenisKelamin')?.slice(0, 40) ?? '',
       sort,
       savedOnly: params.get('tersimpan') === '1' || params.get('tersimpan') === 'true',
       page,

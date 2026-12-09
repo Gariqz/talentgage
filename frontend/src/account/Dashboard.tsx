@@ -4,39 +4,23 @@ import { fetchRecommendations, type RecommendationResponse } from '../analytics/
 import { KARIRHUB_URL, REGION_NAMES, buildJobsUrl, rupiah } from '../data/constants';
 import { fetchJobDetail, fetchJobs, type EnrichedJob } from '../portal/catalog';
 import { useScrollRevealSections } from '../motion/useMotion';
-import AiSettings from './AiSettings';
-import { AccountLink, validatePassword } from './AuthForm';
+import { AccountLink } from './AuthForm';
 import { ProfileSummary, Recommendations } from './ProfileForm';
-import {
-  deleteAccount,
-  emptyProfile,
-  logoutAccount,
-  type Capabilities,
-  type FullProfile,
-  type Session,
-} from './session';
+import { emptyProfile, type FullProfile } from './session';
+
+const FALLBACK_LOGO = '/brand/talentgage-symbol.svg';
 
 type DashboardProps = {
   profile: FullProfile | null;
   savedJobs: string[];
-  csrf: string;
-  capabilities?: Capabilities;
   navigate: (path: string) => void;
-  onSessionChange: (next: Session) => void;
-  onExit: (message: string) => void;
-  onError: (message: string) => void;
   onToggleSaved: (jobId: string) => Promise<void> | void;
 };
 
 export default function Dashboard({
   profile,
   savedJobs,
-  csrf,
-  capabilities,
   navigate,
-  onSessionChange,
-  onExit,
-  onError,
   onToggleSaved,
 }: DashboardProps) {
   const [mapRegion, setMapRegion] = useState(profile?.regions[0] ?? '');
@@ -44,7 +28,6 @@ export default function Dashboard({
   const [savedJobsError, setSavedJobsError] = useState('');
   const [recs, setRecs] = useState<RecommendationResponse | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const dashRef = useRef<HTMLDivElement>(null);
 
   useScrollRevealSections(
@@ -125,34 +108,15 @@ export default function Dashboard({
     }
   }
 
-  async function handleLogout() {
-    if (busy) return;
-    setBusy(true);
-    onError('');
-    try {
-      const next = await logoutAccount(csrf);
-      onSessionChange(next);
-      onExit('Kamu telah keluar dari akun.');
-    } catch (err) {
-      onError(
-        err instanceof Error
-          ? err.message
-          : 'Gagal keluar dari sesi akun. Silakan coba lagi.',
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <>
       <div className="tg-account-actions">
-        <AccountLink to="/onboarding" navigate={navigate}>
-          {profile ? 'Edit profil' : 'Lengkapi profil'}
+        <AccountLink to="/profil" navigate={navigate}>
+          {profile ? 'Edit Profil & CV' : 'Lengkapi Profil & CV'}
         </AccountLink>
-        <button type="button" disabled={busy} onClick={() => void handleLogout()}>
-          Keluar
-        </button>
+        <AccountLink to="/pengaturan" navigate={navigate}>
+          Pengaturan &amp; Hub AI
+        </AccountLink>
       </div>
 
       <div ref={dashRef} className="tg-account-grid tg-account-dash-grid">
@@ -181,12 +145,20 @@ export default function Dashboard({
                       className="tg-account-saved-info"
                       style={{ display: 'flex', gap: '.75rem', alignItems: 'flex-start' }}
                     >
-                      {job?.companyLogoUrl && (
+                      {job && (
                         <img
-                          src={job.companyLogoUrl}
+                          className="tg-company-logo"
+                          src={job.companyLogoUrl || FALLBACK_LOGO}
                           alt=""
                           width={36}
                           height={36}
+                          loading="lazy"
+                          onError={event => {
+                            const img = event.currentTarget;
+                            if (!img.src.endsWith(FALLBACK_LOGO)) {
+                              img.src = FALLBACK_LOGO;
+                            }
+                          }}
                           style={{
                             borderRadius: '6px',
                             objectFit: 'contain',
@@ -224,10 +196,10 @@ export default function Dashboard({
                               }}
                             >
                               <span className="tg-ai-status">
-                                Kecocokan {job.fitScore}%
+                                Cocok {Math.round(job.fitScore)}%
                               </span>
                               <span className="tg-ai-status">
-                                Peluang {job.acceptanceChance}%
+                                Peluang diterima {Math.round(job.acceptanceChance)}%
                               </span>
                             </div>
                           </>
@@ -236,7 +208,7 @@ export default function Dashboard({
                     </div>
                     <button
                       type="button"
-                      disabled={busy || removingId === jobId}
+                      disabled={removingId === jobId}
                       aria-label={`Hapus ${job ? job.title : 'lowongan'} dari tersimpan`}
                       onClick={() => void removeSaved(jobId)}
                     >
@@ -263,7 +235,7 @@ export default function Dashboard({
                     <div className="tg-account-saved-info">
                       <a href={`#/lowongan/${job.id}`}>{job.title}</a>
                       <p className="tg-account-saved-meta">
-                        {job.companyName} · {job.city} · Kecocokan {job.fitScore}%
+                        {job.companyName} · {job.city} · Cocok {Math.round(job.fitScore)}% · Peluang {Math.round(job.acceptanceChance)}%
                       </p>
                     </div>
                   </li>
@@ -275,12 +247,6 @@ export default function Dashboard({
           <Recommendations profile={profile ?? emptyProfile} />
         </div>
       </div>
-
-      <AiSettings
-        csrf={csrf}
-        capabilities={capabilities}
-        onSessionChange={onSessionChange}
-      />
 
       <section className="tg-account-map" aria-labelledby="tg-account-map-heading">
         <h2 id="tg-account-map-heading">Wilayah pilihan</h2>
@@ -310,7 +276,12 @@ export default function Dashboard({
         className="tg-account-preview tg-account-profile-box"
         aria-labelledby="tg-account-profile-heading"
       >
-        <h2 id="tg-account-profile-heading">Profil kerja</h2>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '.5rem' }}>
+          <h2 id="tg-account-profile-heading">Profil kerja</h2>
+          <AccountLink to="/profil" navigate={navigate}>
+            Edit Profil &amp; CV
+          </AccountLink>
+        </div>
         {profile ? (
           <ProfileSummary profile={profile} />
         ) : (
@@ -322,55 +293,13 @@ export default function Dashboard({
         <p className="tg-account-karirhub">
           Cari lowongan resmi di <a href={KARIRHUB_URL}>Karirhub Kemnaker</a>.
         </p>
-
-        <details className="tg-account-delete">
-          <summary>Hapus akun</summary>
-          <form
-            className="tg-account-form"
-            onSubmit={async event => {
-              event.preventDefault();
-              if (busy) return;
-              const form = event.currentTarget;
-              const password = String(new FormData(form).get('password') ?? '');
-              if (!validatePassword(form.elements.namedItem('password'), password)) {
-                return;
-              }
-              setBusy(true);
-              onError('');
-              try {
-                const next = await deleteAccount(password, csrf);
-                onSessionChange(next);
-                onExit('Akun telah dihapus.');
-              } catch (err) {
-                onError(
-                  err instanceof Error
-                    ? err.message
-                    : 'Akun belum dapat dihapus saat ini.',
-                );
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <p>
-              Penghapusan akun dan profil tidak bisa dibatalkan. Masukkan kata sandi untuk mengonfirmasi.
-            </p>
-            <label className="tg-account-field">
-              Kata sandi
-              <input
-                type="password"
-                name="password"
-                autoComplete="current-password"
-                maxLength={72}
-                required
-                onInput={event => event.currentTarget.setCustomValidity('')}
-              />
-            </label>
-            <button className="tg-account-danger" type="submit" disabled={busy}>
-              Hapus akun permanen
-            </button>
-          </form>
-        </details>
+        <p className="tg-account-karirhub">
+          Kelola Hub AI dan pengaturan sesi di{' '}
+          <AccountLink to="/pengaturan" navigate={navigate}>
+            Pengaturan &amp; Hub AI
+          </AccountLink>
+          .
+        </p>
       </div>
     </>
   );

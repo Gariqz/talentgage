@@ -21,6 +21,11 @@ export type FullProfile = {
   portfolioUrl: string;
   bio: string;
   salary: number | null;
+  age: number | null;
+  gender: string;
+  domicileRegion: string;
+  phone: string;
+  cvText: string;
 };
 
 export type AiConnectionSummary = {
@@ -108,18 +113,32 @@ export const emptyProfile: FullProfile = {
   portfolioUrl: '',
   bio: '',
   salary: null,
+  age: null,
+  gender: '',
+  domicileRegion: '',
+  phone: '',
+  cvText: '',
 };
 
 const chars = (text: string) => [...text].length;
 const bytes = (value: string) => new TextEncoder().encode(value).length;
 
+export const PASSWORD_MIN_BYTES = 8;
+export const PASSWORD_MAX_BYTES = 72;
+export const PASSWORD_ERROR_MESSAGE =
+  'Kata sandi harus terdiri dari 8 hingga 72 karakter.';
+
 export function validPassword(password: string): boolean {
   return (
     !!password.trim() &&
-    bytes(password) >= 12 &&
-    bytes(password) <= 72 &&
+    bytes(password) >= PASSWORD_MIN_BYTES &&
+    bytes(password) <= PASSWORD_MAX_BYTES &&
     !/\p{Cc}/u.test(password)
   );
+}
+
+export function passwordValidationError(password: string): string {
+  return validPassword(password) ? '' : PASSWORD_ERROR_MESSAGE;
 }
 
 export function validLine(value: string): boolean {
@@ -171,6 +190,8 @@ export function normalizeProfile(raw: unknown): FullProfile {
     };
   }
 
+  const age = asNullableInteger(raw.age, 100);
+
   return {
     roles: asStringList(raw.roles),
     regions: asStringList(raw.regions),
@@ -189,6 +210,11 @@ export function normalizeProfile(raw: unknown): FullProfile {
     portfolioUrl: asString(raw.portfolioUrl),
     bio: typeof raw.bio === 'string' ? raw.bio.trim() : '',
     salary: asNullableInteger(raw.salary, 1_000_000_000),
+    age: age !== null && age >= 15 ? age : null,
+    gender: asString(raw.gender),
+    domicileRegion: asString(raw.domicileRegion),
+    phone: asString(raw.phone),
+    cvText: typeof raw.cvText === 'string' ? raw.cvText.trim() : '',
   };
 }
 

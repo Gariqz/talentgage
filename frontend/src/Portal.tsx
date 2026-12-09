@@ -1,9 +1,11 @@
 /// <reference types="vite/client" />
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
+  type ComponentType,
   type FormEvent,
   type KeyboardEvent,
   type MouseEvent,
@@ -15,6 +17,8 @@ import {
   EDUCATION_OPTIONS,
   EMPLOYMENT_TYPE_OPTIONS,
   EXPERIENCE_OPTIONS,
+  GENDER_OPTIONS,
+  JOB_SORT_OPTIONS,
   REGIONS,
   REGION_BY_NAME,
   REGION_NAMES,
@@ -43,7 +47,23 @@ import {
   type EnrichedJob,
   type JobDetailResponse,
   type JobsListResponse,
+  type TrendsData,
 } from './portal/catalog';
+import { type FullProfile } from './account/session';
+import {
+  CareerPortalIcon,
+  EmailIcon,
+  InstagramIcon,
+  LinkedInIcon,
+  LocationIcon,
+  PhoneIcon,
+  SourcePortalBadge,
+  TikTokIcon,
+  WebsiteIcon,
+  XIcon,
+  YouTubeIcon,
+  type BrandIconProps,
+} from './components/BrandIcons';
 import {
   fetchSearchSuggestions,
   trackEvent,
@@ -65,6 +85,8 @@ export type PortalProps = {
   min?: string;
   max?: string;
   includeUnknown?: boolean;
+  age?: string;
+  gender?: string;
   sort?: JobSort;
   savedOnly?: boolean;
   page?: number;
@@ -78,6 +100,7 @@ export type PortalProps = {
   accountsEnabled: boolean;
   loggedIn: boolean;
   savedJobs: string[];
+  userProfile?: FullProfile | null;
   csrf?: string;
   onToggleSaved?: (jobId: string) => Promise<void> | void;
 };
@@ -85,14 +108,40 @@ export type PortalProps = {
 type TrendPeriod = 'daily' | 'weekly' | 'monthly';
 
 const PAGE_LIMIT = 20;
+const FALLBACK_LOGO_SRC = '/brand/talentgage-symbol.svg';
 
-const SOCIAL_LABELS: readonly [keyof CompanySocials, string][] = [
-  ['linkedin', 'LinkedIn'],
-  ['instagram', 'Instagram'],
-  ['tiktok', 'TikTok'],
-  ['x', 'X'],
-  ['youtube', 'YouTube'],
+const SOCIAL_ITEMS: readonly {
+  key: keyof CompanySocials;
+  label: string;
+  Icon: ComponentType<BrandIconProps>;
+}[] = [
+  { key: 'linkedin', label: 'LinkedIn', Icon: LinkedInIcon },
+  { key: 'instagram', label: 'Instagram', Icon: InstagramIcon },
+  { key: 'tiktok', label: 'TikTok', Icon: TikTokIcon },
+  { key: 'x', label: 'X', Icon: XIcon },
+  { key: 'youtube', label: 'YouTube', Icon: YouTubeIcon },
 ];
+
+function cleanEmail(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed || /\s/.test(trimmed) || !trimmed.includes('@')) return null;
+  return trimmed;
+}
+
+function cleanPhoneHref(raw?: string | null): { label: string; href: string } | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const cleaned = trimmed.replace(/[^+\d]/g, '');
+  if (!cleaned) return null;
+  return { label: trimmed, href: `tel:${cleaned}` };
+}
+
+function handleLogoError(event: React.SyntheticEvent<HTMLImageElement>) {
+  event.currentTarget.onerror = null;
+  event.currentTarget.src = FALLBACK_LOGO_SRC;
+}
 
 const choices = (all: string, values: string[]): [string, string][] => [
   ['', all],
@@ -286,50 +335,270 @@ function CompanySocialRow({
   websiteUrl,
   careerUrl,
   socials,
+  email,
+  phone,
 }: {
   websiteUrl?: string;
   careerUrl?: string;
   socials: CompanySocials;
+  email?: string;
+  phone?: string;
 }) {
   const safeWebsite = safeExternalUrl(websiteUrl);
   const safeCareer = safeExternalUrl(careerUrl);
-  const socialEntries = SOCIAL_LABELS.flatMap(([key, label]) => {
+  const validEmail = cleanEmail(email);
+  const validPhone = cleanPhoneHref(phone);
+  const socialEntries = SOCIAL_ITEMS.flatMap(({ key, label, Icon }) => {
     const href = safeExternalUrl(socials[key]);
-    return href ? [{ key, label, href }] : [];
+    return href ? [{ key, label, href, Icon }] : [];
   });
 
-  if (!safeWebsite && !safeCareer && socialEntries.length === 0) {
+  if (
+    !safeWebsite &&
+    !safeCareer &&
+    socialEntries.length === 0 &&
+    !validEmail &&
+    !validPhone
+  ) {
     return null;
   }
 
   return (
-    <div className="tg-social-links" aria-label="Tautan resmi dan media sosial perusahaan">
+    <ul
+      className="tg-social-row tg-social-links"
+      style={{ listStyle: 'none', padding: 0, margin: '0.75rem 0 0' }}
+      aria-label="Tautan resmi, kontak, dan media sosial perusahaan"
+    >
       {safeWebsite && (
-        <a className="tg-social-link" href={safeWebsite} target="_blank" rel="noopener noreferrer">
-          Situs resmi <Arrow direction="out" />
-        </a>
+        <li>
+          <a className="tg-social-link" href={safeWebsite} target="_blank" rel="noopener noreferrer">
+            <WebsiteIcon size={16} />
+            <span>Situs Resmi</span>
+          </a>
+        </li>
       )}
       {safeCareer && safeCareer !== safeWebsite && (
-        <a className="tg-social-link" href={safeCareer} target="_blank" rel="noopener noreferrer">
-          Halaman karier <Arrow direction="out" />
-        </a>
+        <li>
+          <a className="tg-social-link" href={safeCareer} target="_blank" rel="noopener noreferrer">
+            <CareerPortalIcon size={16} />
+            <span>Portal Karier</span>
+          </a>
+        </li>
       )}
-      {socialEntries.map(({ key, label, href }) => (
-        <a key={key} className="tg-social-link" href={href} target="_blank" rel="noopener noreferrer">
-          {label} <Arrow direction="out" />
-        </a>
+      {socialEntries.map(({ key, label, href, Icon }) => (
+        <li key={key}>
+          <a className="tg-social-link" href={href} target="_blank" rel="noopener noreferrer">
+            <Icon size={16} />
+            <span>{label}</span>
+          </a>
+        </li>
       ))}
-    </div>
+      {validEmail && (
+        <li>
+          <a className="tg-social-link" href={`mailto:${validEmail}`}>
+            <EmailIcon size={16} />
+            <span>{validEmail}</span>
+          </a>
+        </li>
+      )}
+      {validPhone && (
+        <li>
+          <a className="tg-social-link" href={validPhone.href}>
+            <PhoneIcon size={16} />
+            <span>{validPhone.label}</span>
+          </a>
+        </li>
+      )}
+    </ul>
+  );
+}
+
+function CompanyContactGrid({ company }: { company: EnrichedCompany }) {
+  const validEmail = cleanEmail(company.email);
+  const validPhone = cleanPhoneHref(company.phone);
+  const industryLabel = company.industry.trim() || company.sector.trim();
+  const sizeLabel = company.companySize.trim();
+  const addressLabel = company.address.trim();
+
+  return (
+    <dl className="tg-company-contact-grid">
+      {industryLabel && (
+        <div>
+          <dt>Industri</dt>
+          <dd>{industryLabel}</dd>
+        </div>
+      )}
+      {sizeLabel && (
+        <div>
+          <dt>Skala perusahaan</dt>
+          <dd>{sizeLabel}</dd>
+        </div>
+      )}
+      <div>
+        <dt>Kota / Kabupaten</dt>
+        <dd>{company.city}</dd>
+      </div>
+      {addressLabel && (
+        <div>
+          <dt>Alamat resmi</dt>
+          <dd style={{ display: 'flex', alignItems: 'flex-start', gap: '0.35rem' }}>
+            <LocationIcon size={16} />
+            <span>{addressLabel}</span>
+          </dd>
+        </div>
+      )}
+      {validEmail && (
+        <div>
+          <dt>Email resmi</dt>
+          <dd>
+            <a
+              href={`mailto:${validEmail}`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+            >
+              <EmailIcon size={16} />
+              <span>{validEmail}</span>
+            </a>
+          </dd>
+        </div>
+      )}
+      {validPhone && (
+        <div>
+          <dt>Telepon resmi</dt>
+          <dd>
+            <a
+              href={validPhone.href}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+            >
+              <PhoneIcon size={16} />
+              <span>{validPhone.label}</span>
+            </a>
+          </dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+function ApplicantTrendSection({
+  title,
+  applicantTotal,
+  estimatedAcceptanceRate,
+  acceptanceChance,
+  chanceLabel,
+  competitionLevel,
+  trends,
+  emptyNote = 'Belum ada data aktivitas pelamar untuk periode ini.',
+}: {
+  title: string;
+  applicantTotal: number;
+  estimatedAcceptanceRate: number;
+  acceptanceChance: number;
+  chanceLabel?: string;
+  competitionLevel: string;
+  trends: TrendsData;
+  emptyNote?: string;
+}) {
+  const [trendPeriod, setTrendPeriod] = useState<TrendPeriod>('daily');
+  const headingId = useId();
+  const points = trends[trendPeriod] ?? [];
+  const maxApplicants = Math.max(1, ...points.map(point => point.applicants));
+
+  return (
+    <section className="tg-trend-card" aria-labelledby={headingId}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '0.75rem',
+        }}
+      >
+        <div>
+          <h2 id={headingId} style={{ fontSize: '1.125rem' }}>
+            {title}
+          </h2>
+          <p style={{ color: 'var(--tg-muted)', fontSize: '0.875rem', marginTop: '0.2rem' }}>
+            Total pelamar: <strong>{applicantTotal}</strong> | Estimasi rasio diterima:{' '}
+            <strong>{estimatedAcceptanceRate.toFixed(1)}%</strong>
+          </p>
+        </div>
+        <div className="tg-chips" style={{ marginTop: 0 }}>
+          <span className="tg-chance-pill">
+            {chanceLabel ?? `Estimasi Peluang Kamu: ${Math.round(acceptanceChance)}%`}
+          </span>
+          <span className={`tg-competition ${competitionTone(competitionLevel)}`}>
+            Persaingan {competitionLevel}
+          </span>
+        </div>
+      </div>
+
+      <div className="tg-trend-tabs" role="tablist" aria-label="Rentang waktu tren pelamar">
+        {(
+          [
+            ['daily', 'Harian'],
+            ['weekly', 'Mingguan'],
+            ['monthly', 'Bulanan'],
+          ] as const
+        ).map(([period, label]) => (
+          <button
+            key={period}
+            type="button"
+            role="tab"
+            aria-selected={trendPeriod === period}
+            onClick={() => setTrendPeriod(period)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {points.length > 0 ? (
+        <div className="tg-trend-bars" role="img" aria-label={`Grafik pelamar ${trendPeriod}`}>
+          {points.map(point => {
+            const heightPct = Math.max(6, Math.round((point.applicants / maxApplicants) * 100));
+            return (
+              <div key={point.label} className="tg-trend-bar">
+                <span>{point.applicants}</span>
+                <div
+                  style={{
+                    width: '100%',
+                    height: '5.5rem',
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <div
+                    className="tg-trend-bar-fill"
+                    style={{ height: `${heightPct}%` }}
+                    title={`${point.label}: ${point.applicants} pelamar (estimasi diterima ${point.acceptedEstimate})`}
+                  />
+                </div>
+                <span>{point.label}</span>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="tg-job-meta">{emptyNote}</p>
+      )}
+    </section>
   );
 }
 
 function JobBadges({ job }: { job: EnrichedJob }) {
   return (
-    <div className="tg-chips">
+    <div className="tg-chips tg-job-metrics">
+      <span className="tg-chance-pill">
+        Peluang diterima di {job.companyName}: {Math.round(job.acceptanceChance)}%
+      </span>
       <span className="tg-fit-badge">Cocok {Math.round(job.fitScore)}%</span>
-      <span className="tg-chance-badge">Peluang {Math.round(job.acceptanceChance)}%</span>
+      <span className="tg-chip">
+        {job.applicantTotal} pelamar | Rasio diterima {job.estimatedAcceptanceRate.toFixed(1)}%
+      </span>
       <span className={`tg-competition ${competitionTone(job.competitionLevel)}`}>
-        Persaingan {job.competitionLevel} ({job.applicantTotal} pelamar)
+        Persaingan {job.competitionLevel}
       </span>
     </div>
   );
@@ -359,11 +628,12 @@ function JobListItem({
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.875rem', minWidth: 0 }}>
         <img
           className="tg-company-logo"
-          src={job.companyLogoUrl || '/brand/talentgage-lab.svg'}
+          src={job.companyLogoUrl || FALLBACK_LOGO_SRC}
           alt=""
           width={48}
           height={48}
           loading="lazy"
+          onError={handleLogoError}
         />
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
@@ -374,8 +644,14 @@ function JobListItem({
             </h3>
             {job.freshnessLabel && <span className="tg-fresh-badge">{job.freshnessLabel}</span>}
           </div>
-          <p className="tg-job-meta">
-            {job.companyName} | {job.city}
+          <p
+            className="tg-job-meta"
+            style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}
+          >
+            <span>
+              {job.companyName} | {job.city}
+            </span>
+            <SourcePortalBadge source={job.source} />
           </p>
           <div className="tg-chips">
             <span className="tg-chip">{job.workMode}</span>
@@ -446,7 +722,6 @@ function JobDetail({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const [trendPeriod, setTrendPeriod] = useState<TrendPeriod>('daily');
   const [aiResult, setAiResult] = useState<AiMatchResponse | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
@@ -457,7 +732,7 @@ function JobDetail({
 
   useScrollRevealSections(
     detailRef,
-    '.tg-facts, .tg-trend-card, .tg-ai-match-panel, .tg-description',
+    '.tg-facts, .tg-trend-card, .tg-ai-match-panel, .tg-description, .tg-company-contact-card',
     detail?.job.id ?? '',
   );
 
@@ -563,8 +838,6 @@ function JobDetail({
 
   const { job, company, trends, matchBreakdown } = detail;
   const applyHref = safeExternalUrl(job.applyUrl) ?? safeExternalUrl(company.careerUrl) ?? '#';
-  const points = trends[trendPeriod] ?? [];
-  const maxApplicants = Math.max(1, ...points.map(point => point.applicants));
   const isSaved = savedSet.has(job.id);
 
   return (
@@ -577,23 +850,24 @@ function JobDetail({
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', minWidth: 0, flex: '1 1 22rem' }}>
           <img
             className="tg-company-logo tg-company-logo--lg"
-            src={company.logoUrl || job.companyLogoUrl || '/brand/talentgage-lab.svg'}
+            src={company.logoUrl || job.companyLogoUrl || FALLBACK_LOGO_SRC}
             alt=""
             width={56}
             height={56}
+            onError={handleLogoError}
           />
           <div style={{ minWidth: 0 }}>
             <h1 tabIndex={-1}>{job.title}</h1>
-            <p>
-              <PortalLink to={`/perusahaan/${company.id}`} navigate={navigate}>
-                {company.name}
-              </PortalLink>{' '}
-              | {job.city}
+            <p style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
+              <span>
+                <PortalLink to={`/perusahaan/${company.id}`} navigate={navigate}>
+                  {company.name}
+                </PortalLink>{' '}
+                | {job.city}
+              </span>
+              <SourcePortalBadge source={job.source} />
               {job.freshnessLabel ? (
-                <>
-                  {' '}
-                  <span className="tg-fresh-badge">{job.freshnessLabel}</span>
-                </>
+                <span className="tg-fresh-badge">{job.freshnessLabel}</span>
               ) : null}
             </p>
             <div className="tg-chips">
@@ -673,82 +947,21 @@ function JobDetail({
         </div>
         <div>
           <dt>Sumber lowongan</dt>
-          <dd>{job.source || 'Portal perusahaan'}</dd>
+          <dd>
+            <SourcePortalBadge source={job.source} />
+          </dd>
         </div>
       </dl>
 
-      <section className="tg-trend-card" aria-labelledby="tg-trend-heading">
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
-          <div>
-            <h2 id="tg-trend-heading" style={{ fontSize: '1.125rem' }}>
-              Tren pelamar dan peluang diterima
-            </h2>
-            <p style={{ color: 'var(--tg-muted)', fontSize: '0.875rem', marginTop: '0.2rem' }}>
-              Total pelamar: <strong>{job.applicantTotal}</strong> | Estimasi rasio diterima:{' '}
-              <strong>{job.estimatedAcceptanceRate.toFixed(1)}%</strong>
-            </p>
-          </div>
-          <div className="tg-chips" style={{ marginTop: 0 }}>
-            <span className="tg-chance-badge">
-              Estimasi Peluang Kamu: {Math.round(job.acceptanceChance)}%
-            </span>
-            <span className={`tg-competition ${competitionTone(job.competitionLevel)}`}>
-              Persaingan {job.competitionLevel}
-            </span>
-          </div>
-        </div>
-
-        <div className="tg-trend-tabs" role="tablist" aria-label="Rentang waktu tren pelamar">
-          {(
-            [
-              ['daily', 'Harian'],
-              ['weekly', 'Mingguan'],
-              ['monthly', 'Bulanan'],
-            ] as const
-          ).map(([period, label]) => (
-            <button
-              key={period}
-              type="button"
-              role="tab"
-              aria-selected={trendPeriod === period}
-              onClick={() => setTrendPeriod(period)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {points.length > 0 ? (
-          <div className="tg-trend-bars" role="img" aria-label={`Grafik pelamar ${trendPeriod}`}>
-            {points.map(point => {
-              const heightPct = Math.max(6, Math.round((point.applicants / maxApplicants) * 100));
-              return (
-                <div key={point.label} className="tg-trend-bar">
-                  <span>{point.applicants}</span>
-                  <div
-                    style={{
-                      width: '100%',
-                      height: '5.5rem',
-                      display: 'flex',
-                      alignItems: 'flex-end',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <div
-                      className="tg-trend-bar-fill"
-                      style={{ height: `${heightPct}%` }}
-                      title={`${point.label}: ${point.applicants} pelamar (estimasi diterima ${point.acceptedEstimate})`}
-                    />
-                  </div>
-                  <span>{point.label}</span>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="tg-job-meta">Belum ada data aktivitas pelamar untuk periode ini.</p>
-        )}
-      </section>
+      <ApplicantTrendSection
+        title="Tren pelamar dan peluang diterima"
+        applicantTotal={job.applicantTotal}
+        estimatedAcceptanceRate={job.estimatedAcceptanceRate}
+        acceptanceChance={job.acceptanceChance}
+        chanceLabel={`Estimasi Peluang Kamu: ${Math.round(job.acceptanceChance)}%`}
+        competitionLevel={job.competitionLevel}
+        trends={trends}
+      />
 
       <section className="tg-ai-match-panel" aria-labelledby="tg-match-heading">
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
@@ -963,7 +1176,7 @@ function JobDetail({
       </section>
 
       <section
-        className="tg-description"
+        className="tg-description tg-company-contact-card"
         aria-labelledby="tg-detail-company-heading"
         style={{ paddingTop: '1.25rem', borderTop: '1px solid var(--tg-line)' }}
       >
@@ -972,10 +1185,13 @@ function JobDetail({
           {company.sector} | {company.city}
         </p>
         <p>{company.description}</p>
+        <CompanyContactGrid company={company} />
         <CompanySocialRow
           websiteUrl={company.websiteUrl}
           careerUrl={company.careerUrl}
           socials={company.socials}
+          email={company.email}
+          phone={company.phone}
         />
         <PortalLink className="tg-inline-link" to={`/perusahaan/${company.id}`} navigate={navigate}>
           Lihat semua lowongan di {company.name} <Arrow />
@@ -996,6 +1212,8 @@ function JobCatalog({
   min: minText = '',
   max: maxText = '',
   includeUnknown = false,
+  age: ageText = '',
+  gender = '',
   sort = 'default',
   savedOnly = false,
   page = 1,
@@ -1005,6 +1223,7 @@ function JobCatalog({
   accountsEnabled,
   loggedIn,
   savedJobs,
+  userProfile = null,
   csrf,
   savingJobId,
   saveError,
@@ -1017,6 +1236,7 @@ function JobCatalog({
   const [keyword, setKeyword] = useState(query);
   const [minInput, setMinInput] = useState(minText);
   const [maxInput, setMaxInput] = useState(maxText);
+  const [ageInput, setAgeInput] = useState(ageText);
   const [companies, setCompanies] = useState<EnrichedCompany[]>([]);
   const [jobsData, setJobsData] = useState<JobsListResponse | null>(null);
   const [jobsLoading, setJobsLoading] = useState(false);
@@ -1041,6 +1261,10 @@ function JobCatalog({
   useEffect(() => {
     setMaxInput(maxText);
   }, [maxText]);
+
+  useEffect(() => {
+    setAgeInput(ageText);
+  }, [ageText]);
 
   const savedSet = useMemo(() => new Set(savedJobs), [savedJobs]);
   const dismissedSet = useMemo(() => new Set(dismissedIds), [dismissedIds]);
@@ -1071,6 +1295,8 @@ function JobCatalog({
       gajiMin: minInput.trim(),
       gajiMax: maxInput.trim(),
       tanpaGaji: includeUnknown,
+      usia: ageInput.trim(),
+      jenisKelamin: gender,
       urut: sort,
       tersimpan: savedOnly,
       page,
@@ -1087,7 +1313,8 @@ function JobCatalog({
     if (detailId) return;
     const nextMin = minInput.trim();
     const nextMax = maxInput.trim();
-    if (nextMin === minText && nextMax === maxText) return;
+    const nextAge = ageInput.trim();
+    if (nextMin === minText && nextMax === maxText && nextAge === ageText) return;
     const timer = window.setTimeout(() => {
       navigate(
         buildJobsUrl({
@@ -1101,6 +1328,8 @@ function JobCatalog({
           gajiMin: nextMin,
           gajiMax: nextMax,
           tanpaGaji: includeUnknown,
+          usia: nextAge,
+          jenisKelamin: gender,
           urut: sort,
           tersimpan: savedOnly,
           page: 1,
@@ -1114,6 +1343,8 @@ function JobCatalog({
     maxInput,
     minText,
     maxText,
+    ageInput,
+    ageText,
     keyword,
     placement,
     education,
@@ -1122,6 +1353,7 @@ function JobCatalog({
     workMode,
     employmentType,
     includeUnknown,
+    gender,
     sort,
     savedOnly,
     navigate,
@@ -1182,12 +1414,15 @@ function JobCatalog({
         q: query.trim() || undefined,
         regionId,
         education: education || undefined,
+        educationMode: education ? 'inclusive' : undefined,
         experience: experience || undefined,
         workMode: workMode || undefined,
         employmentType: employmentType || undefined,
         companyId: company || undefined,
         salaryMin: !clientSalaryMode && min !== null ? min : undefined,
         salaryMax: !clientSalaryMode && max !== null ? max : undefined,
+        age: ageText || undefined,
+        gender: gender || undefined,
         sort: apiSort,
         page: savedOnly || clientSalaryMode ? 1 : page,
         limit: savedOnly || clientSalaryMode ? 100 : PAGE_LIMIT,
@@ -1224,6 +1459,8 @@ function JobCatalog({
     max,
     includeUnknown,
     hasSalaryBounds,
+    ageText,
+    gender,
     sort,
     savedOnly,
     page,
@@ -1274,7 +1511,7 @@ function JobCatalog({
   }
 
   const locations: [string, string][] = [
-    ['', 'Semua kota'],
+    ['', 'Semua wilayah Jawa Barat'],
     ...REGIONS.map((region): [string, string] => [region.name, region.name]),
   ];
   if (placement && !locations.some(([value]) => value === placement)) {
@@ -1301,13 +1538,29 @@ function JobCatalog({
       minInput.trim() ||
       maxInput.trim() ||
       includeUnknown ||
+      ageInput.trim() ||
+      gender ||
       sort !== 'default' ||
       (loggedIn && savedOnly),
+  );
+
+  const hasSavedProfile = Boolean(
+    userProfile &&
+      (userProfile.domicileRegion ||
+        userProfile.regions.length > 0 ||
+        userProfile.education ||
+        userProfile.age !== null ||
+        userProfile.gender ||
+        userProfile.experience ||
+        userProfile.workModes.length > 0 ||
+        userProfile.employmentTypes.length > 0 ||
+        userProfile.salary !== null),
   );
 
   function resetFilters() {
     setMinInput('');
     setMaxInput('');
+    setAgeInput('');
     navigate(buildJobsUrl({ q: keyword.trim() || undefined }));
   }
 
@@ -1315,8 +1568,33 @@ function JobCatalog({
     setKeyword('');
     setMinInput('');
     setMaxInput('');
+    setAgeInput('');
     navigate(buildJobsUrl({}));
     keywordInput.current?.focus();
+  }
+
+  function applyProfileFilters() {
+    if (!loggedIn || !hasSavedProfile || !userProfile) {
+      navigate(loggedIn ? '/profil' : '/masuk');
+      return;
+    }
+    const rawRegion = userProfile.domicileRegion || userProfile.regions[0] || '';
+    const lokasiName = REGION_NAMES.get(rawRegion) ?? rawRegion;
+    const nextAge = userProfile.age ? String(userProfile.age) : '';
+    const nextMin = userProfile.salary ? String(userProfile.salary) : '';
+    setAgeInput(nextAge);
+    setMinInput(nextMin);
+    applyFilterChange({
+      lokasi: lokasiName,
+      pendidikan: userProfile.education || '',
+      usia: nextAge,
+      jenisKelamin: userProfile.gender || '',
+      pengalaman: userProfile.experience || '',
+      workMode: userProfile.workModes[0] || '',
+      employmentType: userProfile.employmentTypes[0] || '',
+      gajiMin: nextMin,
+      urut: 'chance',
+    });
   }
 
   function search(event: FormEvent<HTMLFormElement>) {
@@ -1493,7 +1771,7 @@ function JobCatalog({
 
       <div className="tg-catalog">
         <section aria-labelledby="tg-filter-heading" className="tg-filters">
-          <div className="tg-filter-head">
+          <div className="tg-filter-head" style={{ flexWrap: 'wrap' }}>
             <h2 id="tg-filter-heading">Filter</h2>
             <button
               className="tg-reset"
@@ -1503,13 +1781,55 @@ function JobCatalog({
             >
               Atur ulang filter
             </button>
+            <button
+              type="button"
+              className="tg-filter-profile-btn"
+              onClick={applyProfileFilters}
+            >
+              Terapkan Filter Profilku
+            </button>
           </div>
           <div className="tg-filter-grid">
             <FilterSelect
-              label="Lokasi penempatan"
+              label="Lokasi di Jawa Barat"
               value={placement}
               onChange={value => applyFilterChange({ lokasi: value })}
               options={locations}
+            />
+            <FilterSelect
+              label="Pendidikan terakhir"
+              value={education}
+              onChange={value => applyFilterChange({ pendidikan: value })}
+              options={[
+                ['', 'Semua pendidikan'],
+                ...EDUCATION_OPTIONS.map((value): [string, string] => [value, value]),
+              ]}
+            />
+            <label className="tg-field">
+              Usia (tahun)
+              <input
+                type="number"
+                min={15}
+                max={70}
+                value={ageInput}
+                onChange={event => setAgeInput(event.target.value)}
+                onBlur={() => {
+                  const nextAge = ageInput.trim();
+                  if (nextAge !== ageText) {
+                    applyFilterChange({ usia: nextAge });
+                  }
+                }}
+                placeholder="Contoh: 23"
+              />
+            </label>
+            <FilterSelect
+              label="Jenis kelamin"
+              value={gender}
+              onChange={value => applyFilterChange({ jenisKelamin: value })}
+              options={[
+                ['', 'Semua jenis kelamin'],
+                ...GENDER_OPTIONS.map((value): [string, string] => [value, value]),
+              ]}
             />
             <FilterSelect
               label="Mode kerja"
@@ -1527,15 +1847,6 @@ function JobCatalog({
               options={[
                 ['', 'Semua tipe kerja'],
                 ...EMPLOYMENT_TYPE_OPTIONS.map((value): [string, string] => [value, value]),
-              ]}
-            />
-            <FilterSelect
-              label="Pendidikan minimum"
-              value={education}
-              onChange={value => applyFilterChange({ pendidikan: value })}
-              options={[
-                ['', 'Semua pendidikan'],
-                ...EDUCATION_OPTIONS.map((value): [string, string] => [value, value]),
               ]}
             />
             <FilterSelect
@@ -1626,14 +1937,7 @@ function JobCatalog({
               label="Urutkan"
               value={sort}
               onChange={value => applyFilterChange({ urut: value })}
-              options={[
-                ['default', 'Paling relevan'],
-                ['recommended', 'Paling cocok'],
-                ['newest', 'Terbaru'],
-                ['title', 'Judul A-Z'],
-                ['salary-desc', 'Gaji tertinggi'],
-                ['salary-asc', 'Gaji terendah'],
-              ]}
+              options={[...JOB_SORT_OPTIONS]}
             />
           </header>
 
@@ -1747,7 +2051,7 @@ function CompanyDetail({
 
   useScrollRevealSections(
     detailRef,
-    '.tg-company-desc, .tg-company-jobs',
+    '.tg-company-contact-card, .tg-trend-card, .tg-company-desc, .tg-company-jobs',
     detail?.company.id ?? '',
   );
 
@@ -1817,10 +2121,11 @@ function CompanyDetail({
       <header className="tg-intro" style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem' }}>
         <img
           className="tg-company-logo tg-company-logo--lg"
-          src={company.logoUrl || '/brand/talentgage-lab.svg'}
+          src={company.logoUrl || FALLBACK_LOGO_SRC}
           alt=""
           width={56}
           height={56}
+          onError={handleLogoError}
         />
         <div>
           <h1 tabIndex={-1}>{company.name}</h1>
@@ -1830,12 +2135,32 @@ function CompanyDetail({
         </div>
       </header>
 
-      <p className="tg-company-desc">{company.description}</p>
-      <CompanySocialRow
-        websiteUrl={company.websiteUrl}
-        careerUrl={company.careerUrl}
-        socials={company.socials}
-      />
+      <section className="tg-company-contact-card" aria-labelledby="tg-company-about-heading">
+        <h2 id="tg-company-about-heading" style={{ fontSize: '1.125rem' }}>
+          Tentang Perusahaan &amp; Kontak Resmi
+        </h2>
+        <p className="tg-company-desc">{company.description}</p>
+        <CompanyContactGrid company={company} />
+        <CompanySocialRow
+          websiteUrl={company.websiteUrl}
+          careerUrl={company.careerUrl}
+          socials={company.socials}
+          email={company.email}
+          phone={company.phone}
+        />
+      </section>
+
+      {(company.jobCount > 0 || jobs.length > 0) && (
+        <ApplicantTrendSection
+          title="Matriks Pendaftar dan Peluang Diterima"
+          applicantTotal={company.applicantTotal}
+          estimatedAcceptanceRate={company.estimatedAcceptanceRate}
+          acceptanceChance={company.acceptanceChance}
+          chanceLabel={`Estimasi Peluang Kamu di ${company.name}: ${Math.round(company.acceptanceChance)}%`}
+          competitionLevel={company.competitionLevel}
+          trends={detail.trends}
+        />
+      )}
 
       <section className="tg-company-jobs" aria-labelledby="tg-company-jobs-heading">
         <h2 id="tg-company-jobs-heading">Lowongan terbuka ({jobs.length})</h2>
@@ -2011,53 +2336,108 @@ function CompanyCatalog({
 
         {!error && !loading && results.length > 0 && (
           <ul ref={listRef} className="tg-company-list">
-            {results.map(item => (
-              <li key={item.id}>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.875rem' }}>
-                  <img
-                    className="tg-company-logo"
-                    src={item.logoUrl || '/brand/talentgage-lab.svg'}
-                    alt=""
-                    width={48}
-                    height={48}
-                    loading="lazy"
-                  />
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                      }}
-                    >
-                      <h3>
-                        <PortalLink to={`/perusahaan/${item.id}`} navigate={navigate}>
-                          {item.name}
-                        </PortalLink>
-                      </h3>
-                      <span className="tg-chip">{item.jobCount} lowongan</span>
-                    </div>
-                    <p className="tg-job-meta">
-                      {item.sector} | {item.city}
-                    </p>
-                    <p>{item.description}</p>
-                    <CompanySocialRow
-                      websiteUrl={item.websiteUrl}
-                      careerUrl={item.careerUrl}
-                      socials={item.socials}
+            {results.map(item => {
+              const itemEmail = cleanEmail(item.email);
+              const itemPhone = cleanPhoneHref(item.phone);
+              const itemAddress = item.address.trim();
+
+              return (
+                <li key={item.id}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.875rem' }}>
+                    <img
+                      className="tg-company-logo"
+                      src={item.logoUrl || FALLBACK_LOGO_SRC}
+                      alt=""
+                      width={48}
+                      height={48}
+                      loading="lazy"
+                      onError={handleLogoError}
                     />
-                    <PortalLink
-                      className="tg-inline-link"
-                      to={`/perusahaan/${item.id}`}
-                      navigate={navigate}
-                    >
-                      Lihat profil &amp; lowongan <Arrow />
-                    </PortalLink>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                        }}
+                      >
+                        <h3>
+                          <PortalLink to={`/perusahaan/${item.id}`} navigate={navigate}>
+                            {item.name}
+                          </PortalLink>
+                        </h3>
+                        <span className="tg-chip">{item.jobCount} lowongan</span>
+                      </div>
+                      <p className="tg-job-meta">
+                        {item.industry.trim() || item.sector}
+                        {item.companySize.trim() ? ` | ${item.companySize.trim()}` : ''} | {item.city}
+                      </p>
+                      {item.jobCount > 0 && (
+                        <div className="tg-company-card-metrics">
+                          <span className="tg-chance-pill">
+                            Peluang kamu {Math.round(item.acceptanceChance)}%
+                          </span>
+                          <span className="tg-chip">
+                            {item.applicantTotal} pelamar | Rasio diterima{' '}
+                            {item.estimatedAcceptanceRate.toFixed(1)}%
+                          </span>
+                          <span className={`tg-competition ${competitionTone(item.competitionLevel)}`}>
+                            Persaingan {item.competitionLevel}
+                          </span>
+                        </div>
+                      )}
+                      <p>{item.description}</p>
+                      {(itemAddress || itemEmail || itemPhone) && (
+                        <p
+                          className="tg-job-meta"
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            gap: '0.35rem 0.9rem',
+                            marginTop: '0.4rem',
+                          }}
+                        >
+                          {itemAddress && (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                              <LocationIcon size={14} />
+                              <span>{itemAddress}</span>
+                            </span>
+                          )}
+                          {itemEmail && (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                              <EmailIcon size={14} />
+                              <a href={`mailto:${itemEmail}`}>{itemEmail}</a>
+                            </span>
+                          )}
+                          {itemPhone && (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                              <PhoneIcon size={14} />
+                              <a href={itemPhone.href}>{itemPhone.label}</a>
+                            </span>
+                          )}
+                        </p>
+                      )}
+                      <CompanySocialRow
+                        websiteUrl={item.websiteUrl}
+                        careerUrl={item.careerUrl}
+                        socials={item.socials}
+                        email={item.email}
+                        phone={item.phone}
+                      />
+                      <PortalLink
+                        className="tg-inline-link"
+                        to={`/perusahaan/${item.id}`}
+                        navigate={navigate}
+                      >
+                        Lihat profil &amp; lowongan <Arrow />
+                      </PortalLink>
+                    </div>
                   </div>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         )}
 
