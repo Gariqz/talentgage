@@ -20,3 +20,4 @@ server/target/
 .master.key
 .talentgage-data/
 data/cache/
+data/logs/

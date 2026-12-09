@@ -13,6 +13,7 @@
     "build:react": "npm --prefix frontend run build",
     "build:server": "cargo build --release --manifest-path server/Cargo.toml",
     "rebuild": "npm run build:react && npm run build:server",
+    "setup": "npm run rebuild && npm run sync:jobs && bash scripts/install_daily_sync.sh",
     "start": "node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('frontend/dist/index.html'))cp.execSync('npm run build:react',{stdio:'inherit'});if(!fs.existsSync('server/target/release/talentgage-server'))cp.execSync('npm run build:server',{stdio:'inherit'});\" && ./server/target/release/talentgage-server",
     "sync:jobs": "cargo run --release --manifest-path server/Cargo.toml --bin sync-jobs",
     "dev:api": "cargo run --manifest-path server/Cargo.toml --bin talentgage-server",
