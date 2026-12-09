@@ -144,12 +144,14 @@
   color: var(--ink);
   margin-inline-end: .25rem;
 }
-.tg-account .tg-preset-btn {
+.tg-account .tg-preset-btn,
+.tg-account .tg-preset-bar .tg-preset-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: .35rem;
   min-height: 44px;
+  min-block-size: 44px;
   padding: .4rem .85rem;
   border: 1px solid var(--account-control);
   border-radius: 999px;
@@ -157,29 +159,75 @@
   color: var(--ink);
   font-size: .875rem;
   font-weight: 650;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
 }
-.tg-account .tg-preset-btn:hover:not(:disabled) {
+.tg-account .tg-preset-btn:hover:not(:disabled),
+.tg-account .tg-preset-bar .tg-preset-btn:hover:not(:disabled) {
   background: #e3ece5;
   border-color: var(--teal);
   color: #105653;
 }
-.tg-account .tg-preset-btn:active:not(:disabled) {
+.tg-account .tg-preset-btn:active:not(:disabled),
+.tg-account .tg-preset-bar .tg-preset-btn:active:not(:disabled) {
   background: #dbece5;
   border-color: #105653;
   color: #0d4542;
 }
 .tg-account .tg-preset-btn[aria-pressed="true"],
-.tg-account .tg-preset-btn.is-active {
+.tg-account .tg-preset-btn.is-active,
+.tg-account .tg-preset-bar .tg-preset-btn[aria-pressed="true"],
+.tg-account .tg-preset-bar .tg-preset-btn.is-active {
   background: var(--teal);
   border-color: var(--teal);
   color: #fff;
 }
 .tg-account .tg-preset-btn[aria-pressed="true"]:hover:not(:disabled),
-.tg-account .tg-preset-btn.is-active:hover:not(:disabled) {
+.tg-account .tg-preset-btn.is-active:hover:not(:disabled),
+.tg-account .tg-preset-bar .tg-preset-btn[aria-pressed="true"]:hover:not(:disabled),
+.tg-account .tg-preset-bar .tg-preset-btn.is-active:hover:not(:disabled) {
   background: #105653;
   border-color: #105653;
   color: #fff;
+}
+.tg-account .tg-preset-cancel,
+.tg-account .tg-preset-clear,
+.tg-account .tg-preset-bar .tg-preset-cancel,
+.tg-account .tg-preset-bar .tg-preset-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  min-block-size: 40px;
+  padding: .35rem .85rem;
+  border: 1px solid var(--account-control);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tg-account .tg-preset-cancel:hover:not(:disabled),
+.tg-account .tg-preset-clear:hover:not(:disabled),
+.tg-account .tg-preset-bar .tg-preset-cancel:hover:not(:disabled),
+.tg-account .tg-preset-bar .tg-preset-clear:hover:not(:disabled) {
+  background: #fdf4f1;
+  border-color: #c98f82;
+  color: #752218;
+}
+.tg-account .tg-preset-cancel:active:not(:disabled),
+.tg-account .tg-preset-clear:active:not(:disabled),
+.tg-account .tg-preset-bar .tg-preset-cancel:active:not(:disabled),
+.tg-account .tg-preset-bar .tg-preset-clear:active:not(:disabled) {
+  background: #fbe6da;
+  border-color: var(--account-danger);
+  color: #752218;
 }
 .tg-account-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin-top: .45rem; }
 .tg-account-choices label {

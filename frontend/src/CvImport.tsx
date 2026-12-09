@@ -47,8 +47,10 @@ export default function CvImport({ onApply, csrf }: CvImportProps) {
   const excerpt = useRef<HTMLTextAreaElement>(null);
   const review = useRef<HTMLHeadingElement>(null);
   const current = useRef<AbortController | null>(null);
+  const prePresetTextRef = useRef<string | null>(null);
 
   const [text, setText] = useState('');
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [preview, setPreview] = useState<ExtractedPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -146,8 +148,10 @@ export default function CvImport({ onApply, csrf }: CvImportProps) {
     const pending = current.current;
     current.current = null;
     pending?.abort();
+    prePresetTextRef.current = null;
     setBusy(false);
     setText('');
+    setActivePresetId(null);
     setPreview(null);
     setError('');
     setNotice(message);
@@ -174,10 +178,29 @@ export default function CvImport({ onApply, csrf }: CvImportProps) {
     clear('Data dan teks CV dimasukkan ke formulir. Periksa kembali sebelum menyimpan.');
   }
 
-  function applySampleCv(sampleCvText: string, label: string) {
+  function cancelSampleCv() {
+    const restored = prePresetTextRef.current ?? '';
+    prePresetTextRef.current = null;
+    setText(restored);
+    setPreview(null);
+    setError('');
+    setActivePresetId(null);
+    setNotice('Contoh CV dibatalkan.');
+    excerpt.current?.focus();
+  }
+
+  function applySampleCv(presetId: string, sampleCvText: string, label: string) {
+    if (activePresetId === presetId) {
+      cancelSampleCv();
+      return;
+    }
+    if (activePresetId === null) {
+      prePresetTextRef.current = text;
+    }
     setText(sampleCvText);
     setPreview(null);
     setError('');
+    setActivePresetId(presetId);
     setNotice(`Contoh CV "${label}" dimuat. Klik Ambil data dari CV untuk mengekstrak.`);
     excerpt.current?.focus();
   }
@@ -200,13 +223,34 @@ export default function CvImport({ onApply, csrf }: CvImportProps) {
             <button
               key={preset.id}
               type="button"
-              className="tg-preset-btn"
+              className={`tg-preset-btn${activePresetId === preset.id ? ' is-active' : ''}`}
+              aria-pressed={activePresetId === preset.id}
               disabled={busy}
-              onClick={() => applySampleCv(preset.profile.cvText, preset.label)}
+              onClick={() => applySampleCv(preset.id, preset.profile.cvText, preset.label)}
             >
               {preset.label}
             </button>
           ))}
+          {activePresetId !== null && (
+            <button
+              type="button"
+              className="tg-preset-cancel"
+              disabled={busy}
+              onClick={cancelSampleCv}
+            >
+              Batalkan contoh
+            </button>
+          )}
+          {text && (
+            <button
+              type="button"
+              className="tg-preset-clear"
+              disabled={busy}
+              onClick={() => clear('Teks dan hasil ekstraksi CV dibuang.')}
+            >
+              Bersihkan
+            </button>
+          )}
         </div>
         <label htmlFor={`${id}-excerpt`}>Teks CV</label>
         <textarea

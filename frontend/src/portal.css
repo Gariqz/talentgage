@@ -35,12 +35,27 @@
   gap: .4em;
   max-width: 100%;
   min-height: 44px;
-  color: var(--tg-accent);
+  color: #114b47;
   font-weight: 680;
-  text-decoration: underline;
-  text-underline-offset: .2em;
+  text-decoration: none;
 }
-.tg-inline-link:hover { text-decoration-thickness: 2px; }
+.tg-job h3 a,
+.tg-company-card h3 a,
+.tg-company-link,
+.tg-inline-link {
+  color: #114b47;
+  text-decoration: none;
+}
+.tg-job h3 a:is(:hover, :focus-visible),
+.tg-company-card h3 a:is(:hover, :focus-visible),
+.tg-company-link:is(:hover, :focus-visible),
+.tg-inline-link:is(:hover, :focus-visible) {
+  color: var(--tg-accent);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  text-decoration-thickness: 1.5px;
+  text-decoration-skip-ink: none;
+}
 .tg-inline-link svg { flex: none; width: 1.15em; height: 1.15em; }
 
 .tg-search {
@@ -197,6 +212,33 @@
 .tg-portal .tg-save-button.is-saved { background: var(--tg-soft); border-color: var(--tg-accent); color: var(--tg-accent); }
 .tg-portal .tg-save-button.is-saved:hover:not(:disabled) { background: #dcebe6; border-color: #105653; color: #105653; }
 .tg-portal .tg-save-button:disabled { background: #f3f5f4; border-color: #d5ddda; color: #687571; opacity: .65; cursor: not-allowed; }
+.tg-portal .tg-dismiss-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .45rem .85rem;
+  border: 1px solid var(--tg-control);
+  border-radius: .375rem;
+  background: #fff;
+  color: var(--tg-ink);
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.tg-portal .tg-dismiss-btn:hover:not(:disabled) {
+  background: #fdf4f1;
+  border-color: #c98f82;
+  color: #752218;
+}
+.tg-portal .tg-dismiss-btn:active:not(:disabled) {
+  background: #fbe6da;
+  border-color: #912f22;
+  color: #752218;
+}
 .tg-save-error { margin-bottom: .75rem; color: #8b3123; font-size: .9rem; font-weight: 600; }
 
 .tg-empty { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .75rem 1rem; padding: 1.25rem; border: 1px solid var(--tg-line); border-radius: .5rem; background: #f5f8f6; }
@@ -227,8 +269,14 @@
 .tg-company-results > p { margin: .25rem 0 1rem; color: var(--tg-muted); }
 .tg-company-list li { padding-block: 1rem .625rem; border-bottom: 1px solid var(--tg-line); }
 .tg-company-list h3 { font-size: 1.1875rem; }
-.tg-company-list h3 a { color: var(--tg-ink); text-decoration: none; }
-.tg-company-list h3 a:hover { color: var(--tg-accent); text-decoration: underline; }
+.tg-company-list h3 a { color: #114b47; text-decoration: none; }
+.tg-company-list h3 a:is(:hover, :focus-visible) {
+  color: var(--tg-accent);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  text-decoration-thickness: 1.5px;
+  text-decoration-skip-ink: none;
+}
 .tg-company-list .tg-job-meta { margin-bottom: .4rem; }
 .tg-company-list .tg-inline-link { margin-top: .375rem; }
 .tg-company-desc { margin-top: 1rem; color: var(--tg-muted); }
@@ -378,25 +426,42 @@
   display: block;
 }
 
-.tg-company-card-metrics {
+.tg-company-card-metrics,
+.tg-company-metrics-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .4rem .65rem;
+  gap: .25rem .45rem;
   margin-top: .5rem;
-  padding: .45rem .7rem;
-  border: 1px solid var(--tg-line);
-  border-radius: .5rem;
-  background: #f5f8f6;
-  color: var(--tg-ink);
+  margin-bottom: .35rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--tg-muted);
   font-size: .8125rem;
   font-variant-numeric: tabular-nums;
 }
 .tg-company-card-metrics > span,
-.tg-company-card-metrics > div {
+.tg-company-card-metrics > div,
+.tg-company-metrics-line > span {
   display: inline-flex;
   align-items: center;
   gap: .3rem;
+}
+.tg-company-metrics-line .tg-metrics-dot {
+  color: var(--tg-control);
+  font-weight: 700;
+}
+.tg-company-metrics-line .tg-competition-text {
+  font-weight: 650;
+  color: #114b47;
+}
+.tg-company-metrics-line .tg-competition-text.is-mid {
+  color: #713b20;
+}
+.tg-company-metrics-line .tg-competition-text.is-high {
+  color: #8b2b1e;
 }
 
 .tg-company-contact-card {
@@ -456,8 +521,17 @@
   color: #fff;
   font-size: .9375rem;
   font-weight: 700;
+  line-height: 1.2;
   text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
+}
+.tg-portal .tg-apply-cta svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  display: block;
 }
 .tg-portal .tg-apply-cta:hover:not(:disabled) {
   background: #105653;
@@ -488,14 +562,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: .4rem;
-  min-height: 44px;
-  padding: .35rem .85rem;
+  gap: .35rem;
+  min-height: 36px;
+  padding: .28rem .72rem;
   border: 1px solid var(--tg-control);
   border-radius: 999px;
   background: #fff;
   color: #114b47;
-  font-size: .875rem;
+  font-size: .8125rem;
   font-weight: 650;
   line-height: 1.2;
   text-decoration: none;
@@ -698,7 +772,6 @@
   .tg-company-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tg-company-search > :first-child { grid-column: 1 / -1; }
   .tg-company-contact-grid { grid-template-columns: minmax(0, 1fr); }
-  .tg-company-card-metrics { padding: .5rem .6rem; }
 }
 
 @media (max-width: 25rem) {

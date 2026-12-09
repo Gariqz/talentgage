@@ -394,6 +394,13 @@ export default function AuthenticatedHome({
           </strong>
           <a href={`#${buildJobsUrl({ urut: 'chance' })}`}>Urutkan peluang tertinggi</a>
         </article>
+        <article className="tg-home-stat">
+          <span className="tg-home-stat-label">Paket Langganan</span>
+          <strong className="tg-home-stat-value">{user.subscription.planName}</strong>
+          <a href="#/langganan">
+            {user.subscription.isPro ? 'Paket Pro Aktif' : 'Upgrade ke Pro'}
+          </a>
+        </article>
       </section>
 
       <section className="tg-home-recs" aria-labelledby="tg-home-recs-title">
@@ -494,7 +501,7 @@ export default function AuthenticatedHome({
                     )}
                     <button
                       type="button"
-                      className="tg-rec-dismiss"
+                      className="tg-dismiss-btn"
                       onClick={() => handleDismissJob(job)}
                     >
                       Kurang cocok

@@ -582,7 +582,7 @@ export default function Landing({
                     )}
                     <button
                       type="button"
-                      className="tg-rec-dismiss"
+                      className="tg-dismiss-btn"
                       onClick={() => handleDismissJob(job)}
                     >
                       Kurang cocok

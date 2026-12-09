@@ -237,6 +237,8 @@ function Arrow({ direction = 'right' }: { direction?: 'right' | 'left' | 'out' }
   return (
     <svg
       aria-hidden="true"
+      width="16"
+      height="16"
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
@@ -337,17 +339,19 @@ function CompanySocialRow({
   socials,
   email,
   phone,
+  includeContacts = true,
 }: {
   websiteUrl?: string;
   careerUrl?: string;
   socials: CompanySocials;
   email?: string;
   phone?: string;
+  includeContacts?: boolean;
 }) {
   const safeWebsite = safeExternalUrl(websiteUrl);
   const safeCareer = safeExternalUrl(careerUrl);
-  const validEmail = cleanEmail(email);
-  const validPhone = cleanPhoneHref(phone);
+  const validEmail = includeContacts ? cleanEmail(email) : null;
+  const validPhone = includeContacts ? cleanPhoneHref(phone) : null;
   const socialEntries = SOCIAL_ITEMS.flatMap(({ key, label, Icon }) => {
     const href = safeExternalUrl(socials[key]);
     return href ? [{ key, label, href, Icon }] : [];
@@ -367,7 +371,11 @@ function CompanySocialRow({
     <ul
       className="tg-social-row tg-social-links"
       style={{ listStyle: 'none', padding: 0, margin: '0.75rem 0 0' }}
-      aria-label="Tautan resmi, kontak, dan media sosial perusahaan"
+      aria-label={
+        includeContacts
+          ? 'Tautan resmi, kontak, dan media sosial perusahaan'
+          : 'Tautan resmi dan media sosial perusahaan'
+      }
     >
       {safeWebsite && (
         <li>
@@ -673,7 +681,7 @@ function JobListItem({
             flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'flex-end',
-            gap: '0.35rem',
+            gap: '0.45rem',
           }}
         >
           {loggedIn && onToggleSaved && (
@@ -682,7 +690,7 @@ function JobListItem({
           {onDismiss && (
             <button
               type="button"
-              className="tg-reset"
+              className="tg-dismiss-btn"
               onClick={() => onDismiss(job)}
               aria-label={`Kurang cocok dengan ${job.title}`}
             >
@@ -2374,15 +2382,16 @@ function CompanyCatalog({
                         {item.companySize.trim() ? ` | ${item.companySize.trim()}` : ''} | {item.city}
                       </p>
                       {item.jobCount > 0 && (
-                        <div className="tg-company-card-metrics">
+                        <div className="tg-company-card-metrics tg-company-metrics-line">
                           <span className="tg-chance-pill">
                             Peluang kamu {Math.round(item.acceptanceChance)}%
                           </span>
-                          <span className="tg-chip">
-                            {item.applicantTotal} pelamar | Rasio diterima{' '}
-                            {item.estimatedAcceptanceRate.toFixed(1)}%
-                          </span>
-                          <span className={`tg-competition ${competitionTone(item.competitionLevel)}`}>
+                          <span aria-hidden="true" className="tg-metrics-dot">·</span>
+                          <span>{item.applicantTotal} pelamar</span>
+                          <span aria-hidden="true" className="tg-metrics-dot">·</span>
+                          <span>Rasio diterima {item.estimatedAcceptanceRate.toFixed(1)}%</span>
+                          <span aria-hidden="true" className="tg-metrics-dot">·</span>
+                          <span className={`tg-competition-text ${competitionTone(item.competitionLevel)}`}>
                             Persaingan {item.competitionLevel}
                           </span>
                         </div>
@@ -2425,6 +2434,7 @@ function CompanyCatalog({
                         socials={item.socials}
                         email={item.email}
                         phone={item.phone}
+                        includeContacts={false}
                       />
                       <PortalLink
                         className="tg-inline-link"

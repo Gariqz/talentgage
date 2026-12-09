@@ -9,8 +9,21 @@
 .public-brand { display: inline-flex; gap: .5rem; align-items: center; font-weight: 750; font-size: 1.55rem; letter-spacing: -.055em; color: #143330; min-height: 44px; text-decoration: none; }
 .public-brand img { display: block; }
 .public-header nav { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem clamp(.8rem, 3vw, 2.25rem); }
-.public-header nav a { display: inline-flex; align-items: center; min-height: 44px; color: #365552; font-size: .94rem; text-decoration: none; }
+.public-header nav a { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; color: #365552; font-size: .94rem; text-decoration: none; }
 .public-header nav a[aria-current='page'], .public-header nav a:hover { color: #154e45; text-decoration: underline; text-decoration-thickness: 2px; }
+.tg-nav-pro-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: .1rem .45rem;
+  border-radius: 999px;
+  border: 1px solid #9dc9bc;
+  background: #edf5f2;
+  color: #114b47;
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+}
 .public-header .public-account-nav { gap: clamp(.55rem, 1.6vw, 1.25rem); }
 .public-account-nav a:last-of-type { font-weight: 700; }
 .public-logout { min-height: 44px; padding: .35rem .8rem; font-size: .875rem; border: 1px solid #9db4ad; border-radius: 7px; background: transparent; color: #365552; }
@@ -183,6 +196,25 @@
   background: #fbe6da;
   color: #631b12;
   text-decoration: none;
+}
+.tg-profile-badge {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  padding: .15rem .5rem;
+  border-radius: 999px;
+  border: 1px solid #c5d4ce;
+  background: #f3f7f5;
+  color: #365552;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.tg-profile-badge.is-pro {
+  border-color: #9dc9bc;
+  background: #edf5f2;
+  color: #114b47;
 }
 
 /* Authenticated Home Layout */
@@ -391,9 +423,14 @@
   text-decoration: none;
 }
 .tg-home-company-card h3 a:hover,
-.tg-rec-card h3 a:hover {
+.tg-home-company-card h3 a:focus-visible,
+.tg-rec-card h3 a:hover,
+.tg-rec-card h3 a:focus-visible {
   color: var(--forest);
   text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: .18em;
+  text-decoration-skip-ink: none;
 }
 .tg-home-company-card p {
   color: var(--muted);
@@ -405,27 +442,133 @@
   color: var(--muted);
   font-size: .875rem;
 }
-.tg-rec-dismiss {
-  justify-self: end;
-  min-width: 44px;
+.tg-dismiss-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
-  padding: .35rem .65rem;
-  border: 1px solid transparent;
-  border-radius: .35rem;
-  background: transparent;
-  color: var(--muted);
-  font-size: .8125rem;
+  padding: .45rem .85rem;
+  border: 1px solid #9db4ad;
+  border-radius: .375rem;
+  background: #fff;
+  color: var(--ink);
+  font-size: .875rem;
   font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
 }
-.tg-rec-dismiss:hover:not(:disabled) {
-  background: #e1eadc;
-  border-color: #96ab9b;
-  color: var(--dark);
+.tg-dismiss-btn:hover:not(:disabled) {
+  background: #fdf4f1;
+  border-color: #c98f82;
+  color: #752218;
 }
-.tg-rec-dismiss:active:not(:disabled) {
-  background: #d3e1cc;
-  border-color: var(--forest);
-  color: var(--forest);
+.tg-dismiss-btn:active:not(:disabled) {
+  background: #fbe6da;
+  border-color: #912f22;
+  color: #752218;
+}
+
+/* Settings: Subscription & Demo Orders */
+.tg-settings-subscription-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+}
+.tg-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: .25rem .7rem;
+  border-radius: 999px;
+  border: 1px solid #c5d4ce;
+  background: #f3f7f5;
+  color: #365552;
+  font-size: .8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tg-plan-badge.is-pro {
+  border-color: #9dc9bc;
+  background: #edf5f2;
+  color: #114b47;
+}
+.tg-account .tg-settings-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .5rem 1rem;
+  border: 1px solid var(--teal);
+  border-radius: 7px;
+  background: var(--teal);
+  color: #fff;
+  font-size: .9375rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.tg-account .tg-settings-cta:hover {
+  border-color: #105653;
+  background: #105653;
+  color: #fff;
+  text-decoration: none;
+}
+.tg-settings-orders {
+  display: grid;
+  gap: .55rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--line);
+}
+.tg-settings-orders h3 {
+  font-size: 1rem;
+  color: var(--ink);
+}
+.tg-settings-orders-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.tg-settings-orders-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .875rem;
+  text-align: left;
+}
+.tg-settings-orders-table th,
+.tg-settings-orders-table td {
+  padding: .55rem .65rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.tg-settings-orders-table th {
+  color: var(--muted);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.tg-order-status {
+  display: inline-flex;
+  align-items: center;
+  padding: .15rem .5rem;
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tg-order-status.is-paid {
+  background: #edf5f2;
+  color: #114b47;
+  border: 1px solid #9dc9bc;
+}
+.tg-order-status.is-pending {
+  background: #fff6ed;
+  color: #713b20;
+  border: 1px solid #d5a98e;
+}
+.tg-order-status.is-muted {
+  background: #f3f5f4;
+  color: #4f6268;
+  border: 1px solid #d5ddda;
 }
 @media (max-width: 720px) {
   .tg-home-hero {

@@ -277,11 +277,11 @@ export default function ProfileForm({
   onError,
 }: ProfileFormProps) {
   const [profile, setProfile] = useState<FullProfile>(() =>
-    initial ? normalizeSampleProfile(initial) : emptyProfile,
+    initial ? normalizeSampleProfile(initial) : structuredClone(emptyProfile),
   );
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [activePresetId, setActivePresetId] = useState('');
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
 
   const [customRole, setCustomRole] = useState('');
   const [skill, setSkill] = useState('');
@@ -301,6 +301,7 @@ export default function ProfileForm({
   const skillInput = useRef<HTMLInputElement>(null);
   const certInput = useRef<HTMLInputElement>(null);
   const pending = useRef<AbortController | null>(null);
+  const prePresetSnapshotRef = useRef<FullProfile | null>(null);
 
   const update = <K extends keyof FullProfile>(key: K, value: FullProfile[K]) =>
     setProfile(prior => ({ ...prior, [key]: value }));
@@ -320,19 +321,85 @@ export default function ProfileForm({
     setStep(to);
   }
 
-  function applySamplePreset(presetId: string) {
-    const preset = SAMPLE_PROFILES.find(item => item.id === presetId);
-    if (!preset) return;
-    const normalized = normalizeSampleProfile(preset.profile);
-    setProfile(normalized);
-    setAgeInput(normalized.age !== null ? String(normalized.age) : '');
-    setSalary(normalized.salary !== null ? String(normalized.salary) : '');
+  function syncInputsFromProfile(next: FullProfile) {
+    setAgeInput(next.age !== null ? String(next.age) : '');
+    setSalary(next.salary !== null ? String(next.salary) : '');
     setExpYears(
-      normalized.experienceYears !== null ? String(normalized.experienceYears) : '',
+      next.experienceYears !== null && next.experienceYears !== undefined
+        ? String(next.experienceYears)
+        : '',
     );
     setCustomRole('');
     setSkill('');
     setCertification('');
+  }
+
+  function hasProfileContent(p: FullProfile): boolean {
+    return (
+      p.roles.length > 0 ||
+      p.regions.length > 0 ||
+      p.skills.length > 0 ||
+      p.workModes.length > 0 ||
+      p.employmentTypes.length > 0 ||
+      p.certifications.length > 0 ||
+      p.age !== null ||
+      p.salary !== null ||
+      p.experienceYears !== null ||
+      Boolean(
+        p.experience.trim() ||
+          p.education.trim() ||
+          p.educationStatus.trim() ||
+          p.institution.trim() ||
+          p.major.trim() ||
+          p.semesterOrGradYear.trim() ||
+          p.gpa.trim() ||
+          p.portfolioUrl.trim() ||
+          p.bio.trim() ||
+          p.gender.trim() ||
+          p.domicileRegion.trim() ||
+          p.phone.trim() ||
+          p.cvText.trim(),
+      )
+    );
+  }
+
+  function cancelSamplePreset() {
+    const restored = prePresetSnapshotRef.current
+      ? structuredClone(prePresetSnapshotRef.current)
+      : initial
+        ? normalizeSampleProfile(initial)
+        : structuredClone(emptyProfile);
+    prePresetSnapshotRef.current = null;
+    setProfile(restored);
+    syncInputsFromProfile(restored);
+    setActivePresetId(null);
+    onError('');
+    setStatus('Isian contoh profil dibatalkan.');
+  }
+
+  function clearProfileForm() {
+    const blank = structuredClone(emptyProfile);
+    prePresetSnapshotRef.current = null;
+    setProfile(blank);
+    syncInputsFromProfile(blank);
+    setActivePresetId(null);
+    onError('');
+    setStatus('Isian formulir profil dikosongkan.');
+  }
+
+  function applySamplePreset(presetId: string) {
+    if (activePresetId === presetId) {
+      cancelSamplePreset();
+      return;
+    }
+    const preset = SAMPLE_PROFILES.find(item => item.id === presetId);
+    if (!preset) return;
+    if (activePresetId === null) {
+      prePresetSnapshotRef.current = structuredClone(profile);
+    }
+    const normalized = normalizeSampleProfile(preset.profile);
+    setProfile(normalized);
+    syncInputsFromProfile(normalized);
     setActivePresetId(preset.id);
     onError('');
     setStatus(
@@ -538,6 +605,26 @@ export default function ProfileForm({
                 {preset.label}
               </button>
             ))}
+            {activePresetId !== null && (
+              <button
+                type="button"
+                className="tg-preset-cancel"
+                disabled={busy}
+                onClick={cancelSamplePreset}
+              >
+                Batalkan contoh
+              </button>
+            )}
+            {hasProfileContent(profile) && (
+              <button
+                type="button"
+                className="tg-preset-clear"
+                disabled={busy}
+                onClick={clearProfileForm}
+              >
+                Kosongkan form
+              </button>
+            )}
           </div>
 
           <h2 id="tg-account-stage-heading" tabIndex={-1} ref={heading}>
