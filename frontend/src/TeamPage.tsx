@@ -213,64 +213,65 @@ export function TeamPage(_props: TeamPageProps) {
         <ul className="tg-team-grid">
           {DEVELOPERS.map(member => (
             <li key={member.id} className="tg-dev-card">
-              <div className="tg-dev-backdrop" aria-hidden="true">
+              <div className="tg-dev-depth-back" aria-hidden="true">
                 <div className="tg-dev-backdrop-glow" />
-                {member.models.map((modelId, index) => {
+                {member.models.slice(0, 2).map((modelId, index) => {
                   const model = AI_MODELS[modelId];
                   return (
-                    <img
-                      key={`${member.id}-bg-${model.id}`}
-                      src={model.src}
-                      alt=""
-                      loading="eager"
-                      decoding="async"
-                      className={`tg-dev-backdrop-icon tg-dev-backdrop-icon--slot-${index}`}
-                    />
+                    <span
+                      key={`${member.id}-back-${model.id}`}
+                      className={`tg-dev-back-emblem tg-dev-back-emblem--pos-${index}`}
+                    >
+                      <img
+                        src={model.src}
+                        alt=""
+                        loading="eager"
+                        decoding="async"
+                      />
+                    </span>
                   );
                 })}
               </div>
 
-              <div className="tg-dev-foreground">
-                <div className="tg-dev-portrait-stage">
-                  <figure className="tg-dev-portrait-frame">
-                    <img
-                      src={member.photo}
-                      alt={member.name}
-                      loading="eager"
-                      decoding="async"
-                      className="tg-dev-portrait-img"
-                    />
-                  </figure>
-                </div>
+              <div className="tg-dev-card-shell">
+                <figure className="tg-dev-portrait-frame">
+                  <img
+                    src={member.photo}
+                    alt={member.name}
+                    loading="eager"
+                    decoding="async"
+                    className="tg-dev-portrait-img"
+                  />
+                </figure>
 
                 <div className="tg-dev-identity">
                   <h2 className="tg-dev-name">{member.name}</h2>
                   <p className="tg-dev-role">{member.role}</p>
                 </div>
+              </div>
 
-                <div className="tg-dev-ai-strip" aria-label={`Model AI yang digunakan ${member.name}`}>
-                  {member.models.map(modelId => {
-                    const model = AI_MODELS[modelId];
-                    return (
-                      <span
-                        key={`${member.id}-badge-${model.id}`}
-                        className="tg-dev-ai-chip"
-                        title={model.title}
-                        data-tooltip={model.title}
-                      >
-                        <img
-                          src={model.src}
-                          alt={model.alt}
-                          title={model.title}
-                          loading="eager"
-                          decoding="async"
-                          width={18}
-                          height={18}
-                        />
-                      </span>
-                    );
-                  })}
-                </div>
+              <div className="tg-dev-float-layer" aria-label={`Model AI yang digunakan ${member.name}`}>
+                {member.models.map((modelId, index) => {
+                  const model = AI_MODELS[modelId];
+                  return (
+                    <span
+                      key={`${member.id}-float-${model.id}`}
+                      className={`tg-dev-float-badge tg-dev-float-badge--slot-${index}`}
+                      title={model.title}
+                      data-tooltip={model.title}
+                      aria-label={model.title}
+                    >
+                      <img
+                        src={model.src}
+                        alt={model.alt}
+                        loading="eager"
+                        decoding="async"
+                        width={24}
+                        height={24}
+                      />
+                    </span>
+                  );
+                })}
               </div>
             </li>
           ))}

@@ -50,147 +50,117 @@
 .tg-team-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(1rem, 2vw, 1.5rem);
+  gap: clamp(1.65rem, 3vw, 2.35rem);
   margin: 0;
-  padding: 0;
+  padding: 0.9rem 0.65rem 0.5rem;
   list-style: none;
 }
 
 .tg-dev-card {
   position: relative;
-  border: 1px solid #c7d3c3;
-  border-radius: 1rem;
-  background: var(--team-surface);
-  box-shadow:
-    0 12px 28px rgba(20, 51, 48, 0.06),
-    0 1px 0 rgba(255, 255, 255, 0.85) inset;
-  transition:
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 240ms ease,
-    border-color 200ms ease;
+  isolation: isolate;
+  overflow: visible;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tg-dev-card:hover {
   transform: translateY(-4px);
-  border-color: #96ab9b;
-  box-shadow:
-    0 20px 40px rgba(20, 51, 48, 0.11),
-    0 0 0 1px rgba(21, 78, 69, 0.08);
 }
 
-/* Ambient frosted AI watermark backdrop behind card and portrait */
-.tg-dev-backdrop {
+/* Layer 1 (z-index: 1): larger crisp AI model accents peeking behind the card rim */
+.tg-dev-depth-back {
   position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  border-radius: inherit;
+  inset: -0.9rem;
+  z-index: 1;
   pointer-events: none;
 }
 
 .tg-dev-backdrop-glow {
   position: absolute;
-  inset: -15% -10% 25%;
+  inset: 6% 4% 14%;
+  border-radius: 1.5rem;
   background:
-    radial-gradient(circle at 20% 18%, rgba(23, 107, 104, 0.12), transparent 54%),
-    radial-gradient(circle at 82% 24%, rgba(212, 162, 56, 0.11), transparent 50%),
-    radial-gradient(circle at 50% 62%, rgba(21, 78, 69, 0.08), transparent 62%);
+    radial-gradient(circle at 18% 14%, rgba(23, 107, 104, 0.16), transparent 52%),
+    radial-gradient(circle at 86% 24%, rgba(212, 162, 56, 0.14), transparent 48%),
+    radial-gradient(circle at 50% 72%, rgba(21, 78, 69, 0.1), transparent 60%);
 }
 
-.tg-dev-backdrop-icon {
+.tg-dev-back-emblem {
   position: absolute;
-  width: 5.5rem;
-  height: 5.5rem;
-  object-fit: contain;
-  opacity: 0.15;
-  filter: saturate(1.05) blur(0.45px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.15rem;
+  height: 4.15rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(199, 211, 195, 0.85);
+  background: rgba(255, 253, 247, 0.92);
+  box-shadow:
+    0 14px 28px rgba(20, 51, 48, 0.1),
+    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+  opacity: 0.48;
   transition:
-    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 320ms ease;
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms ease;
 }
 
-.tg-dev-backdrop-icon--slot-0 {
-  top: -0.65rem;
-  left: -0.5rem;
-  width: 6.25rem;
-  height: 6.25rem;
-  transform: rotate(-14deg);
+.tg-dev-back-emblem img {
+  display: block;
+  width: 2.35rem;
+  height: 2.35rem;
+  object-fit: contain;
 }
 
-.tg-dev-backdrop-icon--slot-1 {
-  top: 0.6rem;
-  right: -0.85rem;
-  width: 5.75rem;
-  height: 5.75rem;
-  transform: rotate(16deg);
+.tg-dev-back-emblem--pos-0 {
+  top: 0.15rem;
+  left: -0.35rem;
+  transform: rotate(-13deg);
 }
 
-.tg-dev-backdrop-icon--slot-2 {
-  top: 42%;
-  left: -1rem;
-  width: 4.85rem;
-  height: 4.85rem;
-  transform: rotate(11deg);
+.tg-dev-back-emblem--pos-1 {
+  top: 26%;
+  right: -0.35rem;
+  transform: rotate(14deg);
 }
 
-.tg-dev-backdrop-icon--slot-3 {
-  top: 46%;
-  right: -0.65rem;
-  width: 4.75rem;
-  height: 4.75rem;
-  transform: rotate(-12deg);
+.tg-dev-card:hover .tg-dev-back-emblem {
+  opacity: 0.72;
 }
 
-.tg-dev-card:hover .tg-dev-backdrop-icon {
-  opacity: 0.24;
+.tg-dev-card:hover .tg-dev-back-emblem--pos-0 {
+  transform: rotate(-18deg) translate3d(-6px, -6px, 0) scale(1.05);
 }
 
-.tg-dev-card:hover .tg-dev-backdrop-icon--slot-0 {
-  transform: rotate(-8deg) translate3d(4px, 3px, 0) scale(1.05);
+.tg-dev-card:hover .tg-dev-back-emblem--pos-1 {
+  transform: rotate(19deg) translate3d(7px, -4px, 0) scale(1.05);
 }
 
-.tg-dev-card:hover .tg-dev-backdrop-icon--slot-1 {
-  transform: rotate(10deg) translate3d(-4px, 4px, 0) scale(1.05);
-}
-
-.tg-dev-card:hover .tg-dev-backdrop-icon--slot-2 {
-  transform: rotate(5deg) translate3d(5px, -3px, 0) scale(1.04);
-}
-
-.tg-dev-card:hover .tg-dev-backdrop-icon--slot-3 {
-  transform: rotate(-6deg) translate3d(-4px, -3px, 0) scale(1.04);
-}
-
-.tg-dev-foreground {
+/* Layer 2 (z-index: 2): clean single ivory card shell with crisp frame */
+.tg-dev-card-shell {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 1rem;
+  grid-template-rows: auto 1fr;
+  gap: 0.95rem;
   height: 100%;
-  padding: 1.15rem;
-  border-radius: inherit;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 253, 247, 0.56) 0%,
-    rgba(255, 253, 247, 0.86) 58%,
-    rgba(255, 253, 247, 0.96) 100%
-  );
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  padding: 1.05rem 1.05rem 1.2rem;
+  border: 1px solid #c7d3c3;
+  border-radius: 1.05rem;
+  overflow: hidden;
+  background: var(--team-surface);
+  box-shadow:
+    0 14px 32px rgba(20, 51, 48, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+  transition:
+    box-shadow 260ms ease,
+    border-color 220ms ease;
 }
 
-.tg-dev-portrait-stage {
-  position: relative;
-  padding: 0.25rem;
-  border-radius: 0.85rem;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.72),
-    rgba(232, 238, 229, 0.45)
-  );
-  border: 1px solid rgba(20, 51, 48, 0.1);
-  box-shadow: 0 8px 20px rgba(20, 51, 48, 0.08);
+.tg-dev-card:hover .tg-dev-card-shell {
+  border-color: #93aa99;
+  box-shadow:
+    0 24px 44px rgba(20, 51, 48, 0.13),
+    0 0 0 1px rgba(21, 78, 69, 0.08);
 }
 
 .tg-dev-portrait-frame {
@@ -198,7 +168,7 @@
   width: 100%;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  border-radius: 0.68rem;
+  border-radius: 0.72rem;
   background: #eae4d6;
 }
 
@@ -209,7 +179,7 @@
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.05) 0%,
     transparent 35%,
     rgba(20, 51, 48, 0.14) 100%
   );
@@ -250,54 +220,115 @@
   line-height: 1.4;
 }
 
-.tg-dev-ai-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding-top: 0.8rem;
-  border-top: 1px solid #e1e8de;
+/* Layer 3 (z-index: 3): elevated floating glassmorphic AI badges around corners & rims */
+.tg-dev-float-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
 }
 
-.tg-dev-ai-chip {
-  position: relative;
+.tg-dev-float-badge {
+  position: absolute;
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 0.6rem;
-  border: 1px solid #d4dfd5;
-  background: #ffffff;
-  color: var(--team-ink);
-  box-shadow: 0 2px 6px rgba(20, 51, 48, 0.05);
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(20, 51, 48, 0.15);
+  background: rgba(255, 253, 247, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    0 14px 26px rgba(15, 41, 37, 0.16),
+    0 4px 10px rgba(212, 162, 56, 0.14),
+    0 1px 0 rgba(255, 255, 255, 0.95) inset;
+  transform: rotate(var(--float-rot, 0deg));
+  animation: tg-ai-float var(--float-dur, 5.5s) ease-in-out var(--float-delay, 0s) infinite;
   transition:
-    transform 160ms ease,
-    border-color 160ms ease,
-    box-shadow 160ms ease;
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 220ms ease;
 }
 
-.tg-dev-ai-chip img {
+.tg-dev-float-badge img {
   display: block;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 1.6rem;
+  height: 1.6rem;
   object-fit: contain;
 }
 
-.tg-dev-ai-chip:hover {
-  transform: translateY(-2px);
-  border-color: var(--team-forest);
-  box-shadow: 0 6px 14px rgba(20, 51, 48, 0.12);
+.tg-dev-float-badge--slot-0 {
+  top: -14px;
+  left: -14px;
+  --float-rot: -9deg;
+  --float-dur: 5.2s;
+  --float-delay: 0s;
 }
 
-.tg-dev-ai-chip::after {
+.tg-dev-float-badge--slot-1 {
+  top: 14px;
+  right: -16px;
+  --float-rot: 10deg;
+  --float-dur: 5.9s;
+  --float-delay: -1.6s;
+}
+
+.tg-dev-float-badge--slot-2 {
+  bottom: 24%;
+  right: -16px;
+  --float-rot: -7deg;
+  --float-dur: 4.8s;
+  --float-delay: -2.8s;
+}
+
+.tg-dev-float-badge--slot-3 {
+  bottom: 33%;
+  left: -16px;
+  --float-rot: 8deg;
+  --float-dur: 6.3s;
+  --float-delay: -0.9s;
+}
+
+.tg-dev-card:hover .tg-dev-float-badge {
+  border-color: rgba(21, 78, 69, 0.34);
+  box-shadow:
+    0 18px 34px rgba(15, 41, 37, 0.22),
+    0 6px 14px rgba(212, 162, 56, 0.2),
+    0 1px 0 rgba(255, 255, 255, 1) inset;
+}
+
+.tg-dev-card:hover .tg-dev-float-badge--slot-0 {
+  transform: translate3d(-4px, -5px, 0) rotate(-11deg) scale(1.07);
+}
+
+.tg-dev-card:hover .tg-dev-float-badge--slot-1 {
+  transform: translate3d(5px, -4px, 0) rotate(12deg) scale(1.07);
+}
+
+.tg-dev-card:hover .tg-dev-float-badge--slot-2 {
+  transform: translate3d(5px, 2px, 0) rotate(-9deg) scale(1.07);
+}
+
+.tg-dev-card:hover .tg-dev-float-badge--slot-3 {
+  transform: translate3d(-5px, 2px, 0) rotate(10deg) scale(1.07);
+}
+
+.tg-dev-float-badge:hover {
+  z-index: 6;
+  border-color: var(--team-forest);
+}
+
+.tg-dev-float-badge::after {
   content: attr(data-tooltip);
   position: absolute;
-  bottom: calc(100% + 0.45rem);
+  bottom: calc(100% + 0.5rem);
   left: 50%;
   transform: translateX(-50%) translateY(4px);
-  padding: 0.24rem 0.55rem;
-  border-radius: 0.4rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.42rem;
   background: #143330;
   color: #fffdf7;
   font-size: 0.72rem;
@@ -306,20 +337,30 @@
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  box-shadow: 0 6px 14px rgba(10, 28, 25, 0.22);
+  box-shadow: 0 8px 18px rgba(10, 28, 25, 0.24);
   transition:
     opacity 150ms ease,
     transform 150ms ease;
-  z-index: 5;
+  z-index: 8;
 }
 
-.tg-dev-ai-chip:hover::after {
+.tg-dev-float-badge:hover::after {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
 
+@keyframes tg-ai-float {
+  0%,
+  100% {
+    margin-top: 0;
+  }
+  50% {
+    margin-top: -5px;
+  }
+}
+
 @media (hover: none), (pointer: coarse) {
-  .tg-dev-ai-chip::after {
+  .tg-dev-float-badge::after {
     display: none;
   }
 }
@@ -815,6 +856,42 @@
 @media (max-width: 640px) {
   .tg-team-grid {
     grid-template-columns: minmax(0, 1fr);
+    padding: 0.65rem 0.35rem 0.4rem;
+  }
+
+  .tg-dev-float-badge {
+    width: 2.55rem;
+    height: 2.55rem;
+    border-radius: 0.75rem;
+  }
+
+  .tg-dev-float-badge img {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+
+  .tg-dev-float-badge--slot-0 {
+    top: -8px;
+    left: -4px;
+  }
+
+  .tg-dev-float-badge--slot-1 {
+    top: 10px;
+    right: -4px;
+  }
+
+  .tg-dev-float-badge--slot-2 {
+    bottom: 24%;
+    right: -4px;
+  }
+
+  .tg-dev-float-badge--slot-3 {
+    bottom: 32%;
+    left: -4px;
+  }
+
+  .tg-dev-back-emblem {
+    display: none;
   }
 
   .tg-lecturer-stage {
@@ -850,16 +927,21 @@
 @media (prefers-reduced-motion: reduce) {
   .tg-dev-card,
   .tg-dev-card:hover,
-  .tg-dev-backdrop-icon,
-  .tg-dev-card:hover .tg-dev-backdrop-icon,
+  .tg-dev-back-emblem,
+  .tg-dev-card:hover .tg-dev-back-emblem,
   .tg-dev-portrait-img,
   .tg-dev-card:hover .tg-dev-portrait-img,
-  .tg-dev-ai-chip,
-  .tg-dev-ai-chip:hover,
+  .tg-dev-float-badge,
+  .tg-dev-card:hover .tg-dev-float-badge,
   .tg-lecturer-stage,
   .tg-lecturer-stage[data-pointer-active='true'] {
     transform: none !important;
     transition: none !important;
+    animation: none !important;
+  }
+
+  .tg-dev-float-badge {
+    transform: rotate(var(--float-rot, 0deg)) !important;
   }
 
   .tg-lecturer-bezel,
