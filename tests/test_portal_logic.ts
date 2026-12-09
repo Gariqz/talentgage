@@ -1,9 +1,9 @@
 // Run: node --experimental-strip-types tests/test_portal_logic.ts
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { registerHooks } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   ACCOUNT_TITLES,
   EDUCATION_STATUS_OPTIONS,
@@ -40,8 +40,26 @@ assert.equal(ACCOUNT_TITLES.profil, 'Edit profil & CV');
 assert.equal(ACCOUNT_TITLES.pengaturan, 'Pengaturan & Hub AI');
 
 // 1c. validPassword from session.ts accepts >= 8 bytes and rejects < 8 bytes
+const testRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const nodeRequire = createRequire(import.meta.url);
+const tsCompiler = nodeRequire(
+  path.join(testRootDir, 'frontend', 'node_modules', 'typescript', 'lib', 'typescript.js'),
+) as typeof import('typescript');
+const reactModuleUrl = pathToFileURL(
+  nodeRequire.resolve('react', { paths: [path.join(testRootDir, 'frontend')] }),
+).href;
+const reactJsxRuntimeUrl = pathToFileURL(
+  nodeRequire.resolve('react/jsx-runtime', { paths: [path.join(testRootDir, 'frontend')] }),
+).href;
+
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === 'react') {
+      return { url: reactModuleUrl, shortCircuit: true };
+    }
+    if (specifier === 'react/jsx-runtime') {
+      return { url: reactJsxRuntimeUrl, shortCircuit: true };
+    }
     if (
       (specifier.startsWith('./') || specifier.startsWith('../')) &&
       !/\.[a-z0-9]+$/i.test(specifier) &&
@@ -53,6 +71,20 @@ registerHooks({
       }
     }
     return nextResolve(specifier, context);
+  },
+  load(url, context, nextLoad) {
+    if (url.endsWith('.tsx')) {
+      const sourceText = fs.readFileSync(fileURLToPath(url), 'utf8');
+      const { outputText } = tsCompiler.transpileModule(sourceText, {
+        compilerOptions: {
+          module: tsCompiler.ModuleKind.ESNext,
+          target: tsCompiler.ScriptTarget.ES2022,
+          jsx: tsCompiler.JsxEmit.ReactJSX,
+        },
+      });
+      return { format: 'module', source: outputText, shortCircuit: true };
+    }
+    return nextLoad(url, context);
   },
 });
 
@@ -287,6 +319,49 @@ assert.deepEqual(readHashRoute('#/pengaturan'), {
   path: '/pengaturan',
   accountView: 'pengaturan',
 });
+
+// 5d. Subscription hash routes & QrMatrix ISO finder-pattern verification
+assert.deepEqual(readHashRoute('#/langganan'), {
+  kind: 'subscription',
+  plan: undefined,
+  path: '/langganan',
+});
+assert.deepEqual(readHashRoute('#/subscription?paket=pro_karier'), {
+  kind: 'subscription',
+  plan: 'pro_karier',
+  path: '/subscription?paket=pro_karier',
+});
+
+const { encodeQrMatrix } = await import('../frontend/src/components/QrMatrix.tsx');
+assert.deepEqual(encodeQrMatrix('   '), []);
+
+const demoQrisPayload = '00020101021226580016ID.CO.TALENTGAGE.WWW011893600000000000000153033605405543905802ID5910TALENTGAGE6007BANDUNG6304ABCD';
+const qrMatrix = encodeQrMatrix(demoQrisPayload);
+const qrSize = qrMatrix.length;
+assert.ok(qrSize >= 25, `Expected QR size >= 25, got ${qrSize}`);
+assert.equal((qrSize - 17) % 4, 0, `QR size ${qrSize} must match 4*V + 17`);
+for (const row of qrMatrix) {
+  assert.equal(row.length, qrSize, 'QR matrix must be square');
+}
+
+function assertFinderPattern(matrix: boolean[][], topRow: number, leftCol: number) {
+  for (let dr = 0; dr < 7; dr++) {
+    for (let dc = 0; dc < 7; dc++) {
+      const isOuter = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+      const isCenter = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+      const expected = isOuter || isCenter;
+      assert.equal(
+        matrix[topRow + dr][leftCol + dc],
+        expected,
+        `Finder mismatch at (${topRow + dr}, ${leftCol + dc})`,
+      );
+    }
+  }
+}
+
+assertFinderPattern(qrMatrix, 0, 0);
+assertFinderPattern(qrMatrix, 0, qrSize - 7);
+assertFinderPattern(qrMatrix, qrSize - 7, 0);
 
 // 6. Verify portal-catalog.json coverage and referential integrity
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

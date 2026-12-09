@@ -3,10 +3,13 @@ import Landing from './Landing';
 import AuthenticatedHome from './AuthenticatedHome';
 import Account from './Account';
 import Portal from './Portal';
+import Subscription from './Subscription';
+import GagiChatWidget from './components/GagiChatWidget';
 import {
   CareerPortalIcon,
   LogoutIcon,
   SettingsGearIcon,
+  SparkleAiIcon,
   UserProfileIcon,
 } from './components/BrandIcons';
 import { ACCOUNT_TITLES, buildJobsUrl, readHashRoute, type HashRoute } from './data/constants';
@@ -52,6 +55,7 @@ export default function PublicApp() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [chatOpenTrigger, setChatOpenTrigger] = useState(0);
 
   const prior = useRef<HashRoute>(route);
   const saved = useRef<{ path: string; href: string; y: number } | null>(null);
@@ -64,6 +68,13 @@ export default function PublicApp() {
 
   function navigate(url: string) {
     location.hash = url.replace(/^#/, '');
+  }
+
+  async function refreshSession() {
+    const next = await fetchSession();
+    if (mountedRef.current) {
+      setSession(next);
+    }
   }
 
   function focusPage() {
@@ -196,7 +207,9 @@ export default function PublicApp() {
           ? `${sectionLabel} | TalentGage`
           : route.kind === 'account'
             ? `${ACCOUNT_TITLES[route.accountView]} | TalentGage`
-            : 'Halaman tidak ditemukan | TalentGage';
+            : route.kind === 'subscription'
+              ? 'Langganan | TalentGage'
+              : 'Halaman tidak ditemukan | TalentGage';
 
     const old = prior.current;
     prior.current = route;
@@ -227,6 +240,9 @@ export default function PublicApp() {
       (route.kind === 'account' &&
         old.kind === 'account' &&
         old.accountView !== route.accountView) ||
+      (route.kind === 'subscription' &&
+        old.kind === 'subscription' &&
+        old.plan !== route.plan) ||
       (route.kind === 'not-found' && old.kind === 'not-found' && old.path !== route.path);
 
     if (viewChanged) {
@@ -336,6 +352,15 @@ export default function PublicApp() {
                 {label}
               </a>
             ))}
+            <a
+              href="#/langganan"
+              aria-current={route.kind === 'subscription' ? 'page' : undefined}
+            >
+              <span>Langganan</span>
+              {session?.user?.subscription?.isPro && (
+                <span className="tg-nav-pro-badge">Pro</span>
+              )}
+            </a>
           </nav>
           <nav className="public-account-nav" aria-label="Akun">
             {isSignedIn && signedInUser ? (
@@ -384,6 +409,23 @@ export default function PublicApp() {
                     >
                       <SettingsGearIcon size={16} />
                       <span>Pengaturan &amp; Hub AI</span>
+                    </a>
+                    <a
+                      href="#/langganan"
+                      role="menuitem"
+                      className="tg-profile-item"
+                      aria-current={route.kind === 'subscription' ? 'page' : undefined}
+                      onClick={() => setProfileMenuOpen(false)}
+                    >
+                      <SparkleAiIcon size={16} />
+                      <span>Langganan</span>
+                      <span
+                        className={`tg-profile-badge${
+                          signedInUser.subscription.isPro ? ' is-pro' : ''
+                        }`}
+                      >
+                        {signedInUser.subscription.planName}
+                      </span>
                     </a>
                     <button
                       type="button"
@@ -488,6 +530,15 @@ export default function PublicApp() {
           gender={route.jenisKelamin}
           onToggleSaved={handleToggleSaved}
         />
+      ) : route.kind === 'subscription' ? (
+        <Subscription
+          user={session?.user ?? null}
+          csrf={session?.csrf ?? ''}
+          initialPlan={route.plan}
+          navigate={navigate}
+          onSessionRefresh={refreshSession}
+          onOpenChat={() => setChatOpenTrigger(c => c + 1)}
+        />
       ) : route.kind === 'not-found' ? (
         <main id="main-content" className="tg-not-found" lang="id">
           <h1 tabIndex={-1}>Halaman tidak ditemukan</h1>
@@ -521,6 +572,13 @@ export default function PublicApp() {
         <p>Informasi lowongan dan data tenaga kerja Jawa Barat.</p>
         <a href="https://jabar.bps.go.id/">Sumber data: BPS Jawa Barat</a>
       </footer>
+
+      <GagiChatWidget
+        user={session?.user ?? null}
+        csrf={session?.csrf ?? ''}
+        navigate={navigate}
+        openTrigger={chatOpenTrigger}
+      />
     </div>
   );
 }
