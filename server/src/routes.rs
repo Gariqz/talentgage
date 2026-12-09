@@ -1,0 +1,611 @@
+use std::collections::HashSet;
+use std::path::{Component, Path as StdPath, PathBuf};
+use std::sync::atomic::Ordering;
+
+use axum::extract::{Path, Query, Request, State};
+use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE, HOST, ORIGIN};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use chrono::Utc;
+use serde::Deserialize;
+
+use crate::ai;
+use crate::auth::{self, extract_cookie_token, extract_guest_client_actor, ApiError};
+use crate::learning;
+use crate::logos;
+use crate::models::{
+    AppState, CompaniesResponse, CompanyDetailResponse, EnrichedJob, FullProfile,
+    JobDetailResponse, JobsListResponse, JobsQuery, SyncStatusResponse,
+};
+use crate::r_bridge::{
+    build_enriched_company, build_enriched_job, compute_trends_and_chance, estimate_chance_fast,
+};
+use crate::sync;
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CompaniesQuery {
+    pub q: Option<String>,
+    pub sector: Option<String>,
+    pub region_id: Option<String>,
+}
+
+fn read_optional_actor_profile(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> (Option<FullProfile>, Vec<crate::models::AffinityEntry>, Vec<String>) {
+    let mut user_id: Option<String> = None;
+    let mut actor_id: Option<String> = None;
+
+    if let Some(token) = extract_cookie_token(headers) {
+        if let Ok(Some(sess)) = state.db.get_session(&token) {
+            if let Some(uid) = sess.user_id {
+                actor_id = Some(format!("user:{}", uid));
+                user_id = Some(uid);
+            } else {
+                let prefix = &sess.token[..16.min(sess.token.len())];
+                actor_id = Some(format!("sess:{}", prefix));
+            }
+        }
+    }
+
+    if actor_id.is_none() {
+        actor_id = extract_guest_client_actor(headers);
+    }
+
+    let profile = user_id
+        .as_deref()
+        .and_then(|uid| state.db.get_profile(uid).ok().flatten());
+
+    let (affinity, dismissed) = if let Some(ref aid) = actor_id {
+        (
+            state.db.get_affinity(aid).unwrap_or_default(),
+            state.db.get_dismissed_jobs(aid).unwrap_or_default(),
+        )
+    } else {
+        (Vec::new(), Vec::new())
+    };
+
+    (profile, affinity, dismissed)
+}
+
+pub async fn jobs_list_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<JobsQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    let pairs = state
+        .db
+        .list_jobs(&query)
+        .map_err(|_| ApiError::internal("Daftar lowongan tidak dapat dimuat saat ini."))?;
+
+    let (profile, affinity, dismissed) = read_optional_actor_profile(&state, &headers);
+    let dismissed_set: HashSet<&str> = dismissed.iter().map(String::as_str).collect();
+    let now_ts = Utc::now().timestamp();
+
+    let mut enriched: Vec<EnrichedJob> = pairs
+        .into_iter()
+        .filter(|(job, _)| !dismissed_set.contains(job.id.as_str()))
+        .map(|(job, company)| {
+            let mut item = build_enriched_job(&job, &company, profile.as_ref(), &state.region_tpt);
+            if !affinity.is_empty() {
+                let personalized_fit = learning::score_job_with_affinity(
+                    &job,
+                    &company,
+                    profile.as_ref(),
+                    &affinity,
+                    &state.region_tpt,
+                    now_ts,
+                );
+                let tpt_pct = state.region_tpt.get(&job.region_id).copied().unwrap_or(6.67);
+                let (chance, level, total_app, rate) =
+                    estimate_chance_fast(&job, personalized_fit, tpt_pct);
+                item.fit_score = personalized_fit;
+                item.acceptance_chance = chance;
+                item.competition_level = level;
+                item.applicant_total = total_app;
+                item.estimated_acceptance_rate = rate;
+            }
+            item
+        })
+        .collect();
+
+    match query.sort.as_deref().unwrap_or("default") {
+        "fit" => enriched.sort_by(|a, b| {
+            b.fit_score
+                .cmp(&a.fit_score)
+                .then_with(|| b.posted_at.cmp(&a.posted_at))
+        }),
+        "chance" => enriched.sort_by(|a, b| {
+            b.acceptance_chance
+                .cmp(&a.acceptance_chance)
+                .then_with(|| b.fit_score.cmp(&a.fit_score))
+        }),
+        "salary-desc" => enriched.sort_by(|a, b| {
+            let sa = a.salary.map(|s| s[1]).unwrap_or(0);
+            let sb = b.salary.map(|s| s[1]).unwrap_or(0);
+            sb.cmp(&sa).then_with(|| b.posted_at.cmp(&a.posted_at))
+        }),
+        "salary-asc" => enriched.sort_by(|a, b| {
+            let sa = a.salary.map(|s| s[0]).unwrap_or(u64::MAX);
+            let sb = b.salary.map(|s| s[0]).unwrap_or(u64::MAX);
+            sa.cmp(&sb).then_with(|| b.posted_at.cmp(&a.posted_at))
+        }),
+        "title" => enriched.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase())),
+        _ => {
+            // Default already ordered by posted_at DESC, updated_at DESC from SQLite.
+        }
+    }
+
+    let total = enriched.len();
+    let limit = query.limit.unwrap_or(24).clamp(1, 100);
+    let total_pages = if total == 0 {
+        1
+    } else {
+        (total + limit - 1) / limit
+    };
+    let page = query.page.unwrap_or(1).clamp(1, total_pages);
+    let start = (page - 1) * limit;
+    let paged: Vec<EnrichedJob> = enriched.into_iter().skip(start).take(limit).collect();
+
+    let sources = state.db.list_distinct_sources().unwrap_or_default();
+    let synced_at = state
+        .db
+        .get_latest_sync()
+        .ok()
+        .flatten()
+        .and_then(|s| s.finished_at.or(Some(s.started_at)));
+
+    Ok((
+        StatusCode::OK,
+        Json(JobsListResponse {
+            jobs: paged,
+            total,
+            page,
+            limit,
+            total_pages,
+            synced_at,
+            sources,
+        }),
+    ))
+}
+
+pub async fn job_detail_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    let job_id = id.trim();
+    if job_id.is_empty() || job_id.len() > 128 || job_id.chars().any(|c| c.is_control()) {
+        return Err(ApiError::bad_request("Identitas lowongan tidak valid."));
+    }
+
+    let Some((job, company)) = state
+        .db
+        .get_job_and_company(job_id)
+        .map_err(|_| ApiError::internal("Detail lowongan tidak dapat dimuat."))?
+    else {
+        return Err(ApiError::not_found("Lowongan tidak ditemukan."));
+    };
+
+    let (profile, _affinity, _dismissed) = read_optional_actor_profile(&state, &headers);
+    let activity = state.db.get_job_activity_daily(job_id, 30).unwrap_or_default();
+
+    let (trends, match_breakdown, acceptance_chance, competition_level, applicant_total, est_rate) =
+        compute_trends_and_chance(
+            &state.root,
+            state.r_available,
+            &job,
+            &company,
+            profile.as_ref(),
+            &activity,
+            &state.region_tpt,
+        )
+        .await;
+
+    let mut enriched_job = build_enriched_job(&job, &company, profile.as_ref(), &state.region_tpt);
+    enriched_job.fit_score = match_breakdown.overall;
+    enriched_job.acceptance_chance = acceptance_chance;
+    enriched_job.competition_level = competition_level;
+    enriched_job.applicant_total = applicant_total;
+    enriched_job.estimated_acceptance_rate = est_rate;
+
+    let (_, job_count) = state
+        .db
+        .get_company_with_jobs(&company.id)
+        .ok()
+        .flatten()
+        .map(|(_, jobs)| ((), jobs.len() as i64))
+        .unwrap_or(((), 1));
+    let enriched_company = build_enriched_company(&company, job_count);
+
+    Ok((
+        StatusCode::OK,
+        Json(JobDetailResponse {
+            job: enriched_job,
+            company: enriched_company,
+            trends,
+            match_breakdown,
+        }),
+    ))
+}
+
+pub async fn companies_list_handler(
+    State(state): State<AppState>,
+    Query(query): Query<CompaniesQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    let rows = state
+        .db
+        .list_companies(
+            query.q.as_deref(),
+            query.sector.as_deref(),
+            query.region_id.as_deref(),
+        )
+        .map_err(|_| ApiError::internal("Daftar perusahaan tidak dapat dimuat."))?;
+
+    let companies: Vec<_> = rows
+        .into_iter()
+        .map(|(company, count)| build_enriched_company(&company, count))
+        .collect();
+    let total = companies.len();
+
+    Ok((
+        StatusCode::OK,
+        Json(CompaniesResponse { companies, total }),
+    ))
+}
+
+pub async fn company_detail_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    let company_id = id.trim();
+    if company_id.is_empty() || company_id.len() > 128 || company_id.chars().any(|c| c.is_control()) {
+        return Err(ApiError::bad_request("Identitas perusahaan tidak valid."));
+    }
+
+    let Some((company, jobs)) = state
+        .db
+        .get_company_with_jobs(company_id)
+        .map_err(|_| ApiError::internal("Profil perusahaan tidak dapat dimuat."))?
+    else {
+        return Err(ApiError::not_found("Perusahaan tidak ditemukan."));
+    };
+
+    let (profile, _affinity, _dismissed) = read_optional_actor_profile(&state, &headers);
+    let enriched_company = build_enriched_company(&company, jobs.len() as i64);
+    let enriched_jobs: Vec<EnrichedJob> = jobs
+        .iter()
+        .map(|job| build_enriched_job(job, &company, profile.as_ref(), &state.region_tpt))
+        .collect();
+
+    Ok((
+        StatusCode::OK,
+        Json(CompanyDetailResponse {
+            company: enriched_company,
+            jobs: enriched_jobs,
+            ats_platforms: company.ats_platforms,
+        }),
+    ))
+}
+
+pub async fn sync_trigger_handler(
+    State(state): State<AppState>,
+) -> Result<impl IntoResponse, ApiError> {
+    if state.sync_running.load(Ordering::SeqCst) {
+        return Err(ApiError::conflict(
+            "Sinkronisasi lowongan sedang berlangsung. Tunggu beberapa saat.",
+        ));
+    }
+
+    let record = sync::run_full_sync(&state)
+        .await
+        .map_err(|err| ApiError::internal(format!("Sinkronisasi gagal: {}", err)))?;
+
+    Ok((StatusCode::OK, Json(record)))
+}
+
+pub async fn sync_status_handler(
+    State(state): State<AppState>,
+) -> Result<impl IntoResponse, ApiError> {
+    let running = state.sync_running.load(Ordering::SeqCst);
+    let last_run = state.db.get_latest_sync().ok().flatten();
+    let (total_jobs, total_companies) = state.db.count_totals().unwrap_or((0, 0));
+
+    Ok((
+        StatusCode::OK,
+        Json(SyncStatusResponse {
+            running,
+            last_run,
+            total_jobs,
+            total_companies,
+        }),
+    ))
+}
+
+fn is_allowed_local_host(host: &str, port: u16) -> bool {
+    let lower = host.trim().to_ascii_lowercase();
+    let expected_ip = format!("127.0.0.1:{}", port);
+    let expected_name = format!("localhost:{}", port);
+    if lower == expected_ip || lower == expected_name {
+        return true;
+    }
+    if port == 80 && (lower == "127.0.0.1" || lower == "localhost") {
+        return true;
+    }
+    false
+}
+
+fn is_allowed_local_origin(origin: &str, port: u16) -> bool {
+    let lower = origin.trim().to_ascii_lowercase();
+    let expected_ip = format!("http://127.0.0.1:{}", port);
+    let expected_name = format!("http://localhost:{}", port);
+    if lower == expected_ip || lower == expected_name {
+        return true;
+    }
+    if port == 80 && (lower == "http://127.0.0.1" || lower == "http://localhost") {
+        return true;
+    }
+    false
+}
+
+pub async fn host_and_origin_guard(
+    State(state): State<AppState>,
+    req: Request,
+    next: Next,
+) -> Response {
+    let host_val = req
+        .headers()
+        .get(HOST)
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim);
+
+    match host_val {
+        Some(h) if is_allowed_local_host(h, state.port) => {}
+        _ => {
+            return ApiError::forbidden("Host permintaan tidak diizinkan oleh server lokal.")
+                .into_response();
+        }
+    }
+
+    let method = req.method();
+    if *method == Method::POST
+        || *method == Method::PUT
+        || *method == Method::PATCH
+        || *method == Method::DELETE
+    {
+        let origin_val = req
+            .headers()
+            .get(ORIGIN)
+            .and_then(|v| v.to_str().ok())
+            .map(str::trim);
+
+        match origin_val {
+            Some(origin) if is_allowed_local_origin(origin, state.port) => {}
+            _ => {
+                return ApiError::forbidden(
+                    "Asal permintaan tidak sesuai dengan alamat server lokal.",
+                )
+                .into_response();
+            }
+        }
+    }
+
+    next.run(req).await
+}
+
+pub async fn security_headers_middleware(req: Request, next: Next) -> Response {
+    let mut resp = next.run(req).await;
+    let headers = resp.headers_mut();
+
+    headers.insert(
+        "X-Content-Type-Options",
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert("X-Frame-Options", HeaderValue::from_static("DENY"));
+    headers.insert("Referrer-Policy", HeaderValue::from_static("no-referrer"));
+    headers.insert(
+        "Content-Security-Policy",
+        HeaderValue::from_static(
+            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        ),
+    );
+
+    resp
+}
+
+fn sanitize_rel_path(req_path: &str) -> Option<PathBuf> {
+    let trimmed = req_path.trim_start_matches('/');
+    if trimmed.contains('\\') || trimmed.contains('\0') {
+        return None;
+    }
+    let mut rel = PathBuf::new();
+    for comp in StdPath::new(trimmed).components() {
+        match comp {
+            Component::Normal(seg) => rel.push(seg),
+            Component::CurDir => {}
+            _ => return None,
+        }
+    }
+    Some(rel)
+}
+
+fn content_type_for_path(path: &StdPath) -> &'static str {
+    match path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| s.to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("html") => "text/html; charset=utf-8",
+        Some("js") | Some("mjs") => "application/javascript; charset=utf-8",
+        Some("css") => "text/css; charset=utf-8",
+        Some("json") => "application/json; charset=utf-8",
+        Some("svg") => "image/svg+xml",
+        Some("png") => "image/png",
+        Some("jpg") | Some("jpeg") => "image/jpeg",
+        Some("webp") => "image/webp",
+        Some("ico") => "image/x-icon",
+        Some("woff2") => "font/woff2",
+        Some("woff") => "font/woff",
+        Some("txt") => "text/plain; charset=utf-8",
+        _ => "application/octet-stream",
+    }
+}
+
+async fn serve_file_response(path: &StdPath, cache_header: &'static str) -> Option<Response> {
+    let bytes = tokio::fs::read(path).await.ok()?;
+    let ctype = content_type_for_path(path);
+    let mut resp = (StatusCode::OK, bytes).into_response();
+    resp.headers_mut()
+        .insert(CONTENT_TYPE, HeaderValue::from_static(ctype));
+    resp.headers_mut()
+        .insert(CACHE_CONTROL, HeaderValue::from_static(cache_header));
+    Some(resp)
+}
+
+pub async fn static_fallback_handler(State(state): State<AppState>, req: Request) -> Response {
+    let req_path = req.uri().path().to_string();
+
+    if req_path.starts_with("/api/") || req_path == "/api" {
+        return ApiError::not_found("Endpoint API tidak ditemukan.").into_response();
+    }
+
+    if req.method() != Method::GET && req.method() != Method::HEAD {
+        return ApiError::new(
+            StatusCode::METHOD_NOT_ALLOWED,
+            "METHOD_NOT_ALLOWED",
+            "Metode permintaan tidak didukung pada rute ini.",
+        )
+        .into_response();
+    }
+
+    let Some(rel) = sanitize_rel_path(&req_path) else {
+        return ApiError::bad_request("Jalur berkas tidak valid.").into_response();
+    };
+
+    let dist_dir = state.root.join("frontend/dist");
+    let public_dir = state.root.join("frontend/public");
+
+    if !rel.as_os_str().is_empty() {
+        let dist_candidate = dist_dir.join(&rel);
+        if dist_candidate.is_file() {
+            let cache = if req_path.starts_with("/assets/") {
+                "public, max-age=31536000, immutable"
+            } else if req_path.starts_with("/data/") {
+                "public, max-age=300"
+            } else {
+                "no-cache"
+            };
+            if let Some(resp) = serve_file_response(&dist_candidate, cache).await {
+                return resp;
+            }
+        }
+
+        if req_path.starts_with("/data/") {
+            let public_candidate = public_dir.join(&rel);
+            if public_candidate.is_file() {
+                if let Some(resp) =
+                    serve_file_response(&public_candidate, "public, max-age=300").await
+                {
+                    return resp;
+                }
+            }
+        }
+    }
+
+    let is_asset_like = rel.extension().is_some()
+        || req_path.starts_with("/assets/")
+        || req_path.starts_with("/data/");
+    if !is_asset_like {
+        let index_path = dist_dir.join("index.html");
+        if let Some(resp) = serve_file_response(&index_path, "no-cache").await {
+            return resp;
+        }
+    }
+
+    (
+        StatusCode::NOT_FOUND,
+        "Berkas antarmuka belum tersedia. Jalankan build frontend terlebih dahulu.",
+    )
+        .into_response()
+}
+
+pub fn build_router(state: AppState) -> Router {
+    let api_router = Router::new()
+        .route("/api/auth/session", get(auth::session_handler))
+        .route("/api/auth/register", post(auth::register_handler))
+        .route("/api/auth/login", post(auth::login_handler))
+        .route("/api/auth/logout", post(auth::logout_handler))
+        .route("/api/auth/delete", post(auth::delete_account_handler))
+        .route("/api/profile", post(auth::save_profile_handler))
+        .route("/api/saved", post(auth::toggle_saved_handler))
+        .route("/api/jobs", get(jobs_list_handler))
+        .route("/api/jobs/{id}", get(job_detail_handler))
+        .route("/api/companies", get(companies_list_handler))
+        .route("/api/companies/{id}", get(company_detail_handler))
+        .route("/api/companies/{slug}/logo", get(logos::logo_handler))
+        .route("/api/logos/{slug}", get(logos::logo_handler))
+        .route("/api/sync", post(sync_trigger_handler))
+        .route("/api/sync/status", get(sync_status_handler))
+        .route("/api/events", post(learning::record_events_handler))
+        .route("/api/recommendations", get(learning::recommendations_handler))
+        .route("/api/search/suggest", get(learning::search_suggest_handler))
+        .route(
+            "/api/ai/config",
+            get(ai::get_config_handler)
+                .post(ai::save_config_handler)
+                .delete(ai::delete_config_handler),
+        )
+        .route("/api/ai/test", post(ai::test_config_handler))
+        .route("/api/ai/openrouter/start", get(ai::openrouter_start_handler))
+        .route(
+            "/api/ai/openrouter/exchange",
+            post(ai::openrouter_exchange_handler),
+        )
+        .route("/api/ai/match", post(ai::ai_match_handler))
+        .route("/api/ai/cv", post(ai::ai_cv_handler));
+
+    api_router
+        .fallback(static_fallback_handler)
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            host_and_origin_guard,
+        ))
+        .layer(middleware::from_fn(security_headers_middleware))
+        .with_state(state)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn host_and_origin_validation_accepts_paired_loopback() {
+        assert!(is_allowed_local_host("127.0.0.1:8765", 8765));
+        assert!(is_allowed_local_host("localhost:8765", 8765));
+        assert!(is_allowed_local_host("LOCALHOST:8765", 8765));
+        assert!(!is_allowed_local_host("evil.com:8765", 8765));
+        assert!(!is_allowed_local_host("127.0.0.1:9999", 8765));
+
+        assert!(is_allowed_local_origin("http://127.0.0.1:8765", 8765));
+        assert!(is_allowed_local_origin("http://localhost:8765", 8765));
+        assert!(!is_allowed_local_origin("https://evil.com", 8765));
+        assert!(!is_allowed_local_origin("http://127.0.0.1:9999", 8765));
+    }
+
+    #[test]
+    fn sanitize_rel_path_blocks_traversal() {
+        assert_eq!(sanitize_rel_path("/"), Some(PathBuf::new()));
+        assert_eq!(
+            sanitize_rel_path("/assets/app.js"),
+            Some(PathBuf::from("assets/app.js"))
+        );
+        assert!(sanitize_rel_path("/../etc/passwd").is_none());
+        assert!(sanitize_rel_path("/assets\\app.js").is_none());
+    }
+}
