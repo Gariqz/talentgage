@@ -1,4 +1,5 @@
-import { useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import gsap from 'gsap';
 import './gagi-scene.css';
 
 const body = 'M234 67C210 36 178 21 139 21 70 21 24 68 24 141c0 73 47 123 119 123 38 0 69-13 94-36v-87H132v43h54v22c-12 7-26 11-42 11-37 0-63-25-63-66 0-35 24-59 59-59 23 0 40 8 54 27z';
@@ -61,12 +62,88 @@ function FieldMap() {
 
 const trail = 'M34 266C59 288 88 334 130 348s92 22 156 1 60-83 91-138 33-83 70-110';
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 export default function GagiScene() {
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
+  const bubble = useRef<HTMLDivElement>(null);
+  const skipAnimationRef = useRef(true);
+
+  useEffect(() => {
+    const el = bubble.current;
+    if (!el) return;
+
+    if (skipAnimationRef.current) {
+      skipAnimationRef.current = false;
+      return;
+    }
+
+    gsap.killTweensOf(el);
+
+    if (prefersReducedMotion()) {
+      gsap.set(el, { clearProps: 'transform,opacity' });
+      setClosing(false);
+      return;
+    }
+
+    if (open) {
+      setClosing(false);
+      gsap.fromTo(
+        el,
+        { opacity: 0, y: 8 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.24,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+        },
+      );
+      return;
+    }
+
+    if (closing) {
+      gsap.to(el, {
+        opacity: 0,
+        y: 6,
+        duration: 0.16,
+        ease: 'power2.in',
+        onComplete: () => {
+          setClosing(false);
+          gsap.set(el, { clearProps: 'transform,opacity' });
+        },
+      });
+    } else {
+      gsap.set(el, { clearProps: 'transform,opacity' });
+    }
+  }, [open, closing]);
+
+  function toggleBubble() {
+    if (open) {
+      setClosing(!prefersReducedMotion());
+      setOpen(false);
+    } else {
+      setClosing(false);
+      setOpen(true);
+    }
+  }
+
   return <div className="gagi-scene" data-open={open || undefined} onKeyDown={event => {
     if (open && event.key === 'Escape') {
+      if (bubble.current) {
+        gsap.killTweensOf(bubble.current);
+        gsap.set(bubble.current, { clearProps: 'transform,opacity' });
+      }
+      setClosing(false);
       setOpen(false);
       trigger.current?.focus();
     }
@@ -91,14 +168,20 @@ export default function GagiScene() {
           <g fill="#224c3d" stroke="#153f32" strokeWidth="2"><path d="M136 316q-31-6-42 13c-2 5 5 9 16 8l30-3q9-5-4-18ZM207 318q28-9 42 8c4 6-4 11-14 10l-26-2q-12-4-2-16Z" /></g>
           <path d="M103 326q11-8 24-7m89 0q14-2 25 8" fill="none" stroke="#598770" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
-        <button ref={trigger} type="button" className="gagi-scene__trigger" aria-label="Tanya Gagi" aria-expanded={open} aria-controls={`${id}-bubble`} onClick={() => setOpen(value => !value)}>
+        <button ref={trigger} type="button" className="gagi-scene__trigger" aria-label="Tanya Gagi" aria-expanded={open} aria-controls={`${id}-bubble`} onClick={toggleBubble}>
           <span aria-hidden="true"><Gagi paint={`${id}-enamel`} /><FieldMap /></span>
         </button>
       </div>
     </div>
     <div className="gagi-scene__guide">
-      <p className="gagi-scene__caption">Pilih Gagi untuk melihat pintasan.</p>
-      <div id={`${id}-bubble`} className="gagi-scene__bubble" hidden={!open}>
+      <p className="gagi-scene__caption">Klik Gagi untuk pintasan cepat.</p>
+      <div
+        ref={bubble}
+        id={`${id}-bubble`}
+        className="gagi-scene__bubble"
+        hidden={!open && !closing}
+        aria-hidden={!open || undefined}
+      >
         <p>Mau cari kerja di mana?</p>
         <a href="#/lowongan">Cari lowongan</a>
         <a href="#/data-tenaga-kerja">Lihat data tenaga kerja</a>
