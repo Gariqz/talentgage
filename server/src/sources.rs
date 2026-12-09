@@ -409,6 +409,69 @@ fn parse_timestamp_to_rfc3339(raw: &str) -> Option<String> {
     None
 }
 
+fn is_aggregator_host(host: &str) -> bool {
+    let exact_or_sub = [
+        "remotive.com",
+        "arbeitnow.com",
+        "jobicy.com",
+        "jooble.org",
+        "rapidapi.com",
+        "linkedin.com",
+        "glints.com",
+        "kalibrr.com",
+        "boards.greenhouse.io",
+        "job-boards.greenhouse.io",
+        "jobs.lever.co",
+        "myworkdayjobs.com",
+    ];
+    if exact_or_sub
+        .iter()
+        .any(|dom| host == *dom || host.ends_with(&format!(".{}", dom)))
+    {
+        return true;
+    }
+
+    host.contains("adzuna.")
+        || host.contains("jsearch")
+        || host.contains("jobstreet.")
+        || host.contains("indeed.")
+}
+
+/// Infers `https://{host}` from a job application URL when the host belongs to a direct
+/// employer domain rather than a known job aggregator or hosted ATS board.
+pub fn infer_website_from_apply_url(apply_url: &str) -> String {
+    let trimmed = apply_url.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let Ok(parsed) = Url::parse(trimmed) else {
+        return String::new();
+    };
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return String::new();
+    }
+    let Some(host_raw) = parsed.host_str() else {
+        return String::new();
+    };
+    let host = host_raw.trim().to_lowercase();
+    if host.is_empty()
+        || host == "localhost"
+        || host == "127.0.0.1"
+        || host == "0.0.0.0"
+        || host.ends_with(".local")
+        || host.ends_with(".internal")
+        || host.ends_with(".localhost")
+        || host.ends_with(".test")
+        || host.trim_start_matches('[').trim_end_matches(']').parse::<std::net::IpAddr>().is_ok()
+    {
+        return String::new();
+    }
+    if is_aggregator_host(&host) {
+        return String::new();
+    }
+    format!("https://{}", host)
+}
+
 fn build_discovered_company(
     name: &str,
     city: &str,
@@ -420,14 +483,16 @@ fn build_discovered_company(
     ats_platform: &str,
 ) -> CompanyRecord {
     let id = slugify_id(name);
-    let domain_logo = if !logo_url.trim().is_empty() {
-        logo_url.trim().to_string()
-    } else if let Ok(parsed) = Url::parse(website_url) {
-        if let Some(host) = parsed.host_str() {
-            format!("https://www.google.com/s2/favicons?domain={}&sz=128", host)
-        } else {
-            String::new()
-        }
+    let resolved_website = if !website_url.trim().is_empty() {
+        website_url.trim().to_string()
+    } else {
+        infer_website_from_apply_url(career_url)
+    };
+    let clean_logo = logo_url.trim();
+    let resolved_logo = if !clean_logo.is_empty()
+        && !clean_logo.to_lowercase().contains("google.com/s2/favicons")
+    {
+        clean_logo.to_string()
     } else {
         String::new()
     };
@@ -443,9 +508,9 @@ fn build_discovered_company(
             sector.trim().to_string()
         },
         description: format!("Perusahaan {} dengan peluang kerja untuk talenta Jawa Barat.", name.trim()),
-        website_url: website_url.trim().to_string(),
+        website_url: resolved_website,
         career_url: career_url.trim().to_string(),
-        logo_url: domain_logo,
+        logo_url: resolved_logo,
         socials: CompanySocials::default(),
         ats_platforms: if ats_platform.trim().is_empty() {
             Vec::new()
@@ -453,6 +518,11 @@ fn build_discovered_company(
             vec![ats_platform.trim().to_string()]
         },
         updated_at: Utc::now().to_rfc3339(),
+        address: String::new(),
+        email: String::new(),
+        phone: String::new(),
+        company_size: String::new(),
+        industry: String::new(),
     }
 }
 
@@ -2684,5 +2754,51 @@ mod tests {
         assert_eq!(jobs[0].region_id, "3273");
         assert_eq!(jobs[0].salary_min, Some(9000000));
         assert_eq!(jobs[0].salary_max, Some(14000000));
+    }
+
+    #[test]
+    fn infers_website_from_direct_apply_url_and_skips_aggregators() {
+        assert_eq!(
+            infer_website_from_apply_url("https://careers.acme-tech.co.id/jobs/123"),
+            "https://careers.acme-tech.co.id"
+        );
+        assert_eq!(
+            infer_website_from_apply_url("https://remotive.com/remote-jobs/software-dev/123"),
+            ""
+        );
+        assert_eq!(
+            infer_website_from_apply_url("https://www.arbeitnow.com/jobs/companies/foo"),
+            ""
+        );
+        assert_eq!(
+            infer_website_from_apply_url("https://boards.greenhouse.io/acme/jobs/42"),
+            ""
+        );
+        assert_eq!(
+            infer_website_from_apply_url("https://id.jobstreet.com/job/999"),
+            ""
+        );
+        assert_eq!(
+            infer_website_from_apply_url("https://acme.myworkdayjobs.com/en-US/Careers"),
+            ""
+        );
+
+        let discovered = build_discovered_company(
+            "PT Acme Nusantara",
+            "Kota Bandung",
+            "3273",
+            "Teknologi & Layanan Digital",
+            "",
+            "https://careers.acme.co.id/backend",
+            "",
+            "jsearch",
+        );
+        assert_eq!(discovered.website_url, "https://careers.acme.co.id");
+        assert_eq!(discovered.logo_url, "");
+        assert_eq!(discovered.address, "");
+        assert_eq!(discovered.email, "");
+        assert_eq!(discovered.phone, "");
+        assert_eq!(discovered.company_size, "");
+        assert_eq!(discovered.industry, "");
     }
 }
