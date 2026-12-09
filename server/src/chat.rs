@@ -11,13 +11,18 @@ use uuid::Uuid;
 
 use crate::auth::{extract_actor_ids, verify_csrf, ApiError};
 use crate::crypto::decrypt_secret;
+use crate::learning;
 use crate::models::{
     AppState, ChatMessageRecord, ChatRecommendedJob, CompanyRecord, EnrichedJob, FullProfile,
     JobRecord, JobsQuery, MatchBreakdown, SubscriptionSummary,
 };
-use crate::r_bridge::{build_enriched_job, compute_match_breakdown};
+use crate::r_bridge::{
+    build_enriched_job, compute_match_breakdown, edu_rank, estimate_chance_fast_with_context,
+    ChanceContext,
+};
 
 const MAX_CHAT_MESSAGE_CHARS: usize = 1500;
+const OFF_TOPIC_REPLY: &str = "Maaf, Gagi AI dikhususkan hanya untuk membantu seputar aplikasi TalentGage, pencarian lowongan Jawa Barat, evaluasi CV, latihan wawancara, kisaran UMK, dan analisis peluang diterima. Silakan ajukan pertanyaan yang berkaitan dengan rencana kariermu.";
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -57,6 +62,48 @@ pub struct ChatPinPayload {
 pub struct ChatPinResponse {
     pub message: ChatMessageRecord,
     pub pinned_message: Option<ChatMessageRecord>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SmartAiSeekerPayload {
+    pub query: Option<String>,
+    pub region: Option<String>,
+    pub education: Option<String>,
+    pub work_mode: Option<String>,
+    pub limit: Option<usize>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SmartAiSeekerItem {
+    pub job_id: String,
+    pub title: String,
+    pub company_id: String,
+    pub company_name: String,
+    pub logo_url: String,
+    pub city: String,
+    pub region_id: String,
+    pub work_mode: String,
+    pub employment_type: String,
+    pub salary: Option<[u64; 2]>,
+    pub fit_score: u8,
+    pub acceptance_chance: u8,
+    pub competition_level: String,
+    pub applicant_total: u32,
+    pub estimated_acceptance_rate: f64,
+    pub reason: String,
+    pub matched_skills: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SmartAiSeekerResponse {
+    pub summary: String,
+    pub profile_completeness: u8,
+    pub used_llm: bool,
+    pub provider_label: String,
+    pub items: Vec<SmartAiSeekerItem>,
 }
 
 #[derive(Debug, Serialize)]
@@ -116,6 +163,134 @@ struct QueryIntent {
 fn sanitize_no_em_dash(text: &str) -> String {
     text.replace('\u{2014}', " - ")
         .replace('\u{2013}', " - ")
+}
+
+pub fn is_off_topic_query(message: &str) -> bool {
+    let lower = message.trim().to_lowercase();
+    if lower.is_empty() {
+        return false;
+    }
+
+    let tokens: HashSet<&str> = lower
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|tok| !tok.is_empty())
+        .collect();
+
+    const CAREER_TOKEN_KEYWORDS: &[&str] = &[
+        "cv", "hrd", "umk", "ump", "pkl", "pt", "s1", "d3", "smk", "sma", "bps", "tpt", "pro",
+        "halo", "hai",
+    ];
+    if CAREER_TOKEN_KEYWORDS.iter().any(|kw| tokens.contains(kw)) {
+        return false;
+    }
+
+    const CAREER_SUBSTR_KEYWORDS: &[&str] = &[
+        "lowongan",
+        "loker",
+        "kerja",
+        "pekerjaan",
+        "karier",
+        "karir",
+        "resume",
+        "lamar",
+        "lamaran",
+        "wawancara",
+        "interview",
+        "gaji",
+        "magang",
+        "intern",
+        "perusahaan",
+        "pt ",
+        "cv ",
+        "startup",
+        "bumn",
+        "skill",
+        "keahlian",
+        "jurusan",
+        "pendidikan",
+        "domisili",
+        "jawa barat",
+        "jabar",
+        "bandung",
+        "bekasi",
+        "bogor",
+        "depok",
+        "karawang",
+        "cikarang",
+        "cirebon",
+        "tasikmalaya",
+        "garut",
+        "sukabumi",
+        "cianjur",
+        "cimahi",
+        "peluang",
+        "persaingan",
+        "talentgage",
+        "gagi",
+        "langganan",
+        "profil",
+        "portofolio",
+        "remote",
+        "hybrid",
+        "onsite",
+        "terima kasih",
+        "bantu",
+        "rekomendasi",
+        "posisi",
+    ];
+    if CAREER_SUBSTR_KEYWORDS
+        .iter()
+        .any(|kw| lower.contains(kw))
+    {
+        return false;
+    }
+
+    const OFF_TOPIC_PATTERNS: &[&str] = &[
+        "resep",
+        "masak",
+        "goreng",
+        "crypto",
+        "kripto",
+        "bitcoin",
+        "slot",
+        "togel",
+        "judol",
+        "judi",
+        "pacar",
+        "cinta",
+        "zodiak",
+        "ramalan",
+        "politik",
+        "pemilu",
+        "pr matematika",
+        "tugas kuliah fisika",
+        "puisi",
+        "cerpen",
+        "lirik lagu",
+        "cheat game",
+        "bola",
+        "skor pertandingan",
+        "cuaca besok",
+    ];
+    if OFF_TOPIC_PATTERNS.iter().any(|p| lower.contains(p)) {
+        return true;
+    }
+
+    const OFF_TOPIC_VERBS: &[&str] = &[
+        "buatkan cerita",
+        "siapa presiden",
+        "jelaskan sejarah",
+        "hitung integral",
+        "buatkan pantun",
+        "tuliskan cerpen",
+        "apa ibu kota",
+        "siapa penemu",
+    ];
+    if OFF_TOPIC_VERBS.iter().any(|v| lower.contains(v)) {
+        return true;
+    }
+
+    false
 }
 
 fn preview_messages() -> (Vec<ChatMessageRecord>, Option<ChatMessageRecord>) {
@@ -479,6 +654,29 @@ fn format_jobs_context_for_prompt(matches: &[RankedJobMatch]) -> String {
         .join("\n")
 }
 
+fn build_system_prompt(
+    mode_label: &str,
+    profile: Option<&FullProfile>,
+    top_matches: &[RankedJobMatch],
+) -> String {
+    format!(
+        "Kamu adalah Gagi AI, asisten karier cerdas khusus aplikasi TalentGage dan pasar kerja Jawa Barat.\n\
+         Mode aktif: {}.\n\
+         Batasan topik (WAJIB):\n\
+         - HANYA jawab pertanyaan yang relevan dengan fitur TalentGage serta kesiapan karier pencari kerja di Jawa Barat (lowongan, kecocokan profil, evaluasi CV, latihan wawancara, kisaran UMK/gaji, analisis peluang diterima, dan strategi melamar).\n\
+         - Jika pengguna bertanya di luar topik karier atau TalentGage (misalnya resep masakan, politik, hiburan, kripto, judi, tugas non-karier, atau topik umum lainnya), TOLAK dengan sopan dan arahkan kembali ke topik karier dan TalentGage.\n\
+         Aturan penulisan:\n\
+         - Gunakan Bahasa Indonesia yang natural, ringkas, ramah, dan langsung pada inti.\n\
+         - DILARANG keras menggunakan tanda em-dash (\u{2014}) atau en-dash (\u{2013}). Gunakan koma, titik, atau titik dua.\n\
+         - Rujuk lowongan nyata di bawah ini bila relevan dengan pertanyaan pengguna.\n\
+         Ringkasan profil pengguna: {}\n\
+         Lowongan teratas yang cocok:\n{}",
+        mode_label,
+        summarize_profile_for_prompt(profile),
+        format_jobs_context_for_prompt(top_matches)
+    )
+}
+
 async fn try_connected_ai_hub(
     state: &AppState,
     user_id: &str,
@@ -504,19 +702,7 @@ async fn try_connected_ai_hub(
         "Asisten Karier Gagi AI (konsultasi karier, CV, peluang kerja Jawa Barat, dan wawancara)"
     };
 
-    let system_prompt = format!(
-        "Kamu adalah Gagi AI, asisten karier cerdas khusus pasar kerja Jawa Barat di aplikasi TalentGage.\n\
-         Mode aktif: {}.\n\
-         Aturan penulisan:\n\
-         - Gunakan Bahasa Indonesia yang natural, ringkas, ramah, dan langsung pada inti.\n\
-         - Dilarang memakai tanda em-dash (\u{2014}). Gunakan koma, titik, atau titik dua.\n\
-         - Rujuk lowongan nyata di bawah ini bila relevan dengan pertanyaan pengguna.\n\
-         Ringkasan profil pengguna: {}\n\
-         Lowongan teratas yang cocok:\n{}",
-        mode_label,
-        summarize_profile_for_prompt(profile),
-        format_jobs_context_for_prompt(top_matches)
-    );
+    let system_prompt = build_system_prompt(mode_label, profile, top_matches);
 
     let mut llm_messages = vec![LlmChatMessage {
         role: "system".to_string(),
@@ -893,43 +1079,50 @@ pub async fn send_handler(
         .insert_chat_message(&uid, &user_message)
         .map_err(|_| ApiError::internal("Pesan pengguna belum dapat disimpan."))?;
 
-    let profile = state.db.get_profile(&uid).ok().flatten();
-    let job_pairs = state
-        .db
-        .list_jobs(&JobsQuery::default())
-        .map_err(|_| ApiError::internal("Katalog lowongan tidak dapat dimuat saat ini."))?;
-
-    let intent = extract_query_intent(clean_message);
-    let ranked = rank_matching_jobs(job_pairs, profile.as_ref(), &state.region_tpt, &intent);
-
-    let should_attach_jobs = mode == "seeker"
-        || intent.asks_jobs
-        || ranked.first().is_some_and(|m| m.keyword_hits > 0);
-    let recommended_jobs = if should_attach_jobs {
-        to_recommended_jobs(&ranked, 3)
+    let off_topic = is_off_topic_query(clean_message);
+    let (recommended_jobs, assistant_text) = if off_topic {
+        (Vec::new(), OFF_TOPIC_REPLY.to_string())
     } else {
-        Vec::new()
-    };
+        let profile = state.db.get_profile(&uid).ok().flatten();
+        let job_pairs = state
+            .db
+            .list_jobs(&JobsQuery::default())
+            .map_err(|_| ApiError::internal("Katalog lowongan tidak dapat dimuat saat ini."))?;
 
-    let assistant_text = match try_connected_ai_hub(
-        &state,
-        &uid,
-        mode,
-        clean_message,
-        profile.as_ref(),
-        &ranked,
-        &history,
-    )
-    .await
-    {
-        Some(text) => text,
-        None => build_builtin_gagi_response(
+        let intent = extract_query_intent(clean_message);
+        let ranked = rank_matching_jobs(job_pairs, profile.as_ref(), &state.region_tpt, &intent);
+
+        let should_attach_jobs = mode == "seeker"
+            || intent.asks_jobs
+            || ranked.first().is_some_and(|m| m.keyword_hits > 0);
+        let recommended_jobs = if should_attach_jobs {
+            to_recommended_jobs(&ranked, 3)
+        } else {
+            Vec::new()
+        };
+
+        let assistant_text = match try_connected_ai_hub(
+            &state,
+            &uid,
             mode,
             clean_message,
             profile.as_ref(),
-            &intent,
             &ranked,
-        ),
+            &history,
+        )
+        .await
+        {
+            Some(text) => text,
+            None => build_builtin_gagi_response(
+                mode,
+                clean_message,
+                profile.as_ref(),
+                &intent,
+                &ranked,
+            ),
+        };
+
+        (recommended_jobs, assistant_text)
     };
 
     let assistant_message = ChatMessageRecord {
@@ -1035,6 +1228,501 @@ pub async fn clear_handler(
         .map_err(|_| ApiError::internal("Riwayat percakapan belum dapat dihapus."))?;
 
     Ok((StatusCode::OK, Json(serde_json::json!({ "ok": true }))))
+}
+
+fn compute_profile_completeness(profile: Option<&FullProfile>) -> u8 {
+    let Some(p) = profile else {
+        return 0;
+    };
+    let mut score: u16 = 0;
+    if !p.roles.is_empty() {
+        score += 12;
+    }
+    if !p.skills.is_empty() {
+        score += 15;
+    }
+    if !p.education.trim().is_empty() {
+        score += 10;
+    }
+    if !p.major.trim().is_empty() {
+        score += 8;
+    }
+    if !p.experience.trim().is_empty() || p.experience_years.is_some() {
+        score += 10;
+    }
+    if !p.domicile_region.trim().is_empty() {
+        score += 10;
+    }
+    if !p.regions.is_empty() {
+        score += 8;
+    }
+    if !p.work_modes.is_empty() {
+        score += 7;
+    }
+    if p.salary.is_some() {
+        score += 5;
+    }
+    if !p.cv_text.trim().is_empty() {
+        score += 15;
+    }
+    score.min(100) as u8
+}
+
+fn format_rupiah_dotted(amount: u64) -> String {
+    let s = amount.to_string();
+    let mut out = String::with_capacity(s.len() + s.len() / 3);
+    for (idx, ch) in s.chars().rev().enumerate() {
+        if idx > 0 && idx % 3 == 0 {
+            out.push('.');
+        }
+        out.push(ch);
+    }
+    out.chars().rev().collect()
+}
+
+fn build_seeker_item_reason(m: &RankedJobMatch) -> String {
+    let skill_part = if !m.breakdown.matched_skills.is_empty() {
+        let joined = m
+            .breakdown
+            .matched_skills
+            .iter()
+            .take(3)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!("Cocok pada keahlian {}", joined)
+    } else {
+        format!("Posisi {} selaras dengan profil", m.enriched.title)
+    };
+
+    let salary_part = match m.enriched.salary {
+        Some([min_s, max_s]) if min_s > 0 && max_s >= min_s => format!(
+            " dengan kisaran gaji Rp{} sampai Rp{}",
+            format_rupiah_dotted(min_s),
+            format_rupiah_dotted(max_s)
+        ),
+        _ => String::new(),
+    };
+
+    let raw = format!(
+        "{} di {}{}, dengan peluang diterima {}% (persaingan {}).",
+        skill_part,
+        m.enriched.city,
+        salary_part,
+        m.enriched.acceptance_chance,
+        m.enriched.competition_level.to_lowercase()
+    );
+    sanitize_no_em_dash(&raw)
+}
+
+async fn try_seeker_summary_llm(
+    state: &AppState,
+    user_id: &str,
+    query_text: &str,
+    profile: Option<&FullProfile>,
+    top_matches: &[RankedJobMatch],
+) -> Option<(String, String)> {
+    if top_matches.is_empty() {
+        return None;
+    }
+    if !query_text.trim().is_empty() && is_off_topic_query(query_text) {
+        return None;
+    }
+    let owner_key = format!("user:{}", user_id);
+    let conn = state.db.get_ai_connection(&owner_key).ok().flatten()?;
+    let api_key = if conn.encrypted_key.trim().is_empty() {
+        String::new()
+    } else {
+        decrypt_secret(&state.master_key, &conn.encrypted_key).ok()?
+    };
+
+    let endpoint = format!("{}/chat/completions", conn.base_url.trim_end_matches('/'));
+    let system_prompt = format!(
+        "Kamu adalah Smart AI Seeker di aplikasi TalentGage untuk pencari kerja Jawa Barat.\n\
+         Tugas: tulis tepat 2 kalimat ringkas dalam Bahasa Indonesia natural yang merangkum kecocokan lowongan terbaik berikut dan langkah melamar paling prioritas.\n\
+         Aturan: hanya bahas lowongan dan kesiapan karier Jawa Barat, tolak permintaan di luar karier, dan DILARANG memakai tanda em-dash (\u{2014}) atau en-dash (\u{2013}).\n\
+         Profil: {}\n\
+         Lowongan teratas:\n{}",
+        summarize_profile_for_prompt(profile),
+        format_jobs_context_for_prompt(top_matches)
+    );
+    let user_prompt = if query_text.trim().is_empty() {
+        "Susun ringkasan rekomendasi lowongan paling relevan untuk profil saya saat ini.".to_string()
+    } else {
+        format!("Fokus pencarian: {}", query_text.trim())
+    };
+
+    let payload = LlmChatRequest {
+        model: conn.model.clone(),
+        messages: vec![
+            LlmChatMessage {
+                role: "system".to_string(),
+                content: system_prompt,
+            },
+            LlmChatMessage {
+                role: "user".to_string(),
+                content: user_prompt,
+            },
+        ],
+        max_tokens: 180,
+        temperature: 0.3,
+    };
+
+    let mut req = state
+        .http
+        .post(&endpoint)
+        .timeout(Duration::from_secs(6))
+        .json(&payload);
+    if !api_key.trim().is_empty() {
+        req = req.bearer_auth(api_key.trim());
+    }
+    if conn.provider == "openrouter" {
+        req = req
+            .header("HTTP-Referer", format!("http://127.0.0.1:{}", state.port))
+            .header("X-Title", "TalentGage");
+    }
+
+    let resp = req.send().await.ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let parsed: LlmChatResponse = resp.json().await.ok()?;
+    let raw = parsed
+        .choices
+        .into_iter()
+        .filter_map(|c| c.message.and_then(|m| m.content))
+        .find(|s| !s.trim().is_empty())?;
+    let label = format!("{} ({})", conn.provider, conn.model);
+    Some((sanitize_no_em_dash(raw.trim()), sanitize_no_em_dash(&label)))
+}
+
+fn build_deterministic_seeker_summary(
+    items: &[SmartAiSeekerItem],
+    profile_completeness: u8,
+) -> String {
+    let Some(top) = items.first() else {
+        return "Belum ada lowongan aktif yang cocok di katalog saat ini. Jalankan sinkronisasi lowongan atau longgarkan filter pencarian untuk melihat peluang kerja Jawa Barat.".to_string();
+    };
+    let second_sentence = if profile_completeness < 70 {
+        format!(
+            "Kelengkapan profil kamu saat ini {}%, lengkapi keterampilan dan teks CV agar skor kecocokan serta peluang diterima makin presisi.",
+            profile_completeness
+        )
+    } else {
+        format!(
+            "Prioritaskan lamaran ke {} pilihan teratas yang selaras dengan profilmu (kelengkapan {}%) dan sesuaikan ringkasan CV dengan kebutuhan posisi.",
+            items.len().min(3),
+            profile_completeness
+        )
+    };
+    sanitize_no_em_dash(&format!(
+        "Smart AI Seeker memprioritaskan {} di {} ({}) dengan kecocokan {}% dan peluang diterima {}%. {}",
+        top.title,
+        top.company_name,
+        top.city,
+        top.fit_score,
+        top.acceptance_chance,
+        second_sentence
+    ))
+}
+
+pub async fn smart_ai_seeker_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(payload): Json<SmartAiSeekerPayload>,
+) -> Result<impl IntoResponse, ApiError> {
+    let (user_id, _actor_id, _token, csrf) = extract_actor_ids(&headers, &state.db)?;
+    let Some(uid) = user_id else {
+        return Err(ApiError::unauthorized(
+            "Masuk terlebih dahulu untuk menggunakan Smart AI Seeker.",
+        ));
+    };
+    verify_csrf(&headers, &csrf)?;
+
+    let subscription = state
+        .db
+        .get_subscription(&uid)
+        .map_err(|_| ApiError::internal("Status langganan tidak dapat diperiksa saat ini."))?;
+
+    if !subscription.is_pro {
+        return Err(ApiError::new(
+            StatusCode::PAYMENT_REQUIRED,
+            "SUBSCRIPTION_REQUIRED",
+            "Fitur Smart AI Seeker tersedia untuk pelanggan Pro Karier atau Pro Max.",
+        ));
+    }
+
+    let query_text = payload.query.as_deref().unwrap_or("").trim().to_string();
+    let region_filter = payload.region.as_deref().unwrap_or("").trim().to_string();
+    let edu_filter = payload.education.as_deref().unwrap_or("").trim().to_string();
+    let wm_filter = payload.work_mode.as_deref().unwrap_or("").trim().to_string();
+    let limit = payload.limit.unwrap_or(5).clamp(1, 8);
+
+    let profile = state.db.get_profile(&uid).ok().flatten();
+    let owner_actor = format!("user:{}", uid);
+    let affinity = state.db.get_affinity(&owner_actor).unwrap_or_default();
+    let dismissed: HashSet<String> = state
+        .db
+        .get_dismissed_jobs(&owner_actor)
+        .unwrap_or_default()
+        .into_iter()
+        .collect();
+
+    let all_pairs = state
+        .db
+        .list_jobs(&JobsQuery::default())
+        .map_err(|_| ApiError::internal("Katalog lowongan tidak dapat dimuat saat ini."))?;
+    let active_pairs: Vec<(JobRecord, CompanyRecord)> = all_pairs
+        .into_iter()
+        .filter(|(job, _)| !dismissed.contains(&job.id))
+        .collect();
+
+    let pair_lookup: HashMap<String, (JobRecord, CompanyRecord)> = active_pairs
+        .iter()
+        .map(|(j, c)| (j.id.clone(), (j.clone(), c.clone())))
+        .collect();
+
+    let mut intent = extract_query_intent(&query_text);
+    intent.asks_jobs = true;
+
+    if !region_filter.is_empty() && !region_filter.eq_ignore_ascii_case("semua") {
+        let reg_intent = extract_query_intent(&region_filter);
+        for rid in reg_intent.region_ids {
+            if !intent.region_ids.iter().any(|existing| existing == &rid) {
+                intent.region_ids.push(rid);
+            }
+        }
+        if region_filter.len() == 4 && region_filter.chars().all(|c| c.is_ascii_digit()) {
+            if !intent
+                .region_ids
+                .iter()
+                .any(|existing| existing == &region_filter)
+            {
+                intent.region_ids.push(region_filter.clone());
+            }
+        }
+    } else if intent.region_ids.is_empty() {
+        if let Some(ref prof) = profile {
+            let dom = prof.domicile_region.trim();
+            if !dom.is_empty() {
+                intent.region_ids.push(dom.to_string());
+            }
+            for r in &prof.regions {
+                let rt = r.trim();
+                if !rt.is_empty() && !intent.region_ids.iter().any(|x| x == rt) {
+                    intent.region_ids.push(rt.to_string());
+                }
+            }
+        }
+    }
+
+    if !wm_filter.is_empty() && !wm_filter.eq_ignore_ascii_case("semua") {
+        let wm_lower = wm_filter.to_lowercase();
+        if wm_lower.contains("remote") || wm_lower.contains("wfa") {
+            intent.wants_remote = true;
+        }
+        if wm_lower.contains("hybrid") {
+            intent.wants_hybrid = true;
+        }
+        if wm_lower.contains("onsite") || wm_lower.contains("on-site") || wm_lower.contains("wfo") {
+            intent.wants_onsite = true;
+        }
+    } else if !intent.wants_remote && !intent.wants_hybrid && !intent.wants_onsite {
+        if let Some(ref prof) = profile {
+            for mode in &prof.work_modes {
+                let m_lower = mode.to_lowercase();
+                if m_lower.contains("remote") || m_lower.contains("wfa") {
+                    intent.wants_remote = true;
+                } else if m_lower.contains("hybrid") {
+                    intent.wants_hybrid = true;
+                } else if m_lower.contains("onsite") || m_lower.contains("on-site") || m_lower.contains("wfo") {
+                    intent.wants_onsite = true;
+                }
+            }
+        }
+    }
+
+    if intent.keywords.is_empty() {
+        if let Some(ref prof) = profile {
+            for raw in prof.roles.iter().chain(prof.skills.iter()) {
+                for tok in raw
+                    .to_lowercase()
+                    .split(|c: char| !c.is_alphanumeric() && c != '+' && c != '#')
+                {
+                    let t = tok.trim();
+                    if t.len() >= 2 && !intent.keywords.iter().any(|k| k == t) {
+                        intent.keywords.push(t.to_string());
+                    }
+                    if intent.keywords.len() >= 8 {
+                        break;
+                    }
+                }
+                if intent.keywords.len() >= 8 {
+                    break;
+                }
+            }
+        }
+    }
+
+    let mut ranked = rank_matching_jobs(active_pairs, profile.as_ref(), &state.region_tpt, &intent);
+    let now_ts = Utc::now().timestamp();
+    let user_edu_opt = if !edu_filter.is_empty() && !edu_filter.eq_ignore_ascii_case("semua") {
+        Some(edu_filter.as_str())
+    } else {
+        None
+    };
+    let user_edu_rank = user_edu_opt.and_then(edu_rank);
+    let wm_filter_lower = if !wm_filter.is_empty() && !wm_filter.eq_ignore_ascii_case("semua") {
+        Some(wm_filter.to_lowercase())
+    } else {
+        None
+    };
+
+    for m in &mut ranked {
+        if let Some((job, company)) = pair_lookup.get(&m.enriched.id) {
+            if !affinity.is_empty() {
+                let prev_fit = m.enriched.fit_score;
+                let aff_fit = learning::score_job_with_affinity(
+                    job,
+                    company,
+                    profile.as_ref(),
+                    &affinity,
+                    &state.region_tpt,
+                    now_ts,
+                );
+                m.enriched.fit_score = aff_fit;
+                let tpt_pct = state.region_tpt.get(&job.region_id).copied().unwrap_or(6.67);
+                let eff_gender = profile.as_ref().map(|p| p.gender.as_str()).unwrap_or("");
+                let eff_age = profile.as_ref().and_then(|p| p.age);
+                let eff_edu = user_edu_opt
+                    .or_else(|| {
+                        profile
+                            .as_ref()
+                            .map(|p| p.education.as_str())
+                            .filter(|s| !s.trim().is_empty())
+                    })
+                    .unwrap_or("");
+                let eff_domicile = profile
+                    .as_ref()
+                    .map(|p| p.domicile_region.as_str())
+                    .unwrap_or("");
+                let (chance, level, total_app, rate) = estimate_chance_fast_with_context(
+                    job,
+                    aff_fit,
+                    tpt_pct,
+                    ChanceContext {
+                        major_match: m.breakdown.major_match,
+                        gender: eff_gender,
+                        age: eff_age,
+                        user_education: eff_edu,
+                        domicile_region: eff_domicile,
+                        preserve_applicant_count: false,
+                    },
+                );
+                m.enriched.acceptance_chance = chance;
+                m.enriched.competition_level = level;
+                m.enriched.applicant_total = total_app;
+                m.enriched.estimated_acceptance_rate = rate;
+                m.rank_score += (aff_fit as f64 - prev_fit as f64) * 0.62;
+            }
+
+            if let Some(edu_str) = user_edu_opt {
+                match (user_edu_rank, edu_rank(&job.education)) {
+                    (Some(u_r), Some(j_r)) => {
+                        if j_r == u_r {
+                            m.rank_score += 14.0;
+                        } else if j_r < u_r {
+                            m.rank_score += 8.0;
+                        } else {
+                            m.rank_score -= 24.0;
+                        }
+                    }
+                    _ => {
+                        if job
+                            .education
+                            .to_lowercase()
+                            .contains(&edu_str.to_lowercase())
+                        {
+                            m.rank_score += 10.0;
+                        }
+                    }
+                }
+            }
+
+            if let Some(ref wm_req) = wm_filter_lower {
+                let j_wm = job.work_mode.to_lowercase();
+                if j_wm.contains(wm_req)
+                    || (wm_req.contains("onsite") && (j_wm.contains("on-site") || j_wm.contains("wfo")))
+                {
+                    m.rank_score += 16.0;
+                } else {
+                    m.rank_score -= 15.0;
+                }
+            }
+        }
+    }
+
+    ranked.sort_by(|a, b| {
+        b.rank_score
+            .partial_cmp(&a.rank_score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| b.enriched.acceptance_chance.cmp(&a.enriched.acceptance_chance))
+            .then_with(|| b.enriched.fit_score.cmp(&a.enriched.fit_score))
+    });
+
+    let top_ranked: Vec<RankedJobMatch> = ranked.into_iter().take(limit).collect();
+    let profile_completeness = compute_profile_completeness(profile.as_ref());
+
+    let items: Vec<SmartAiSeekerItem> = top_ranked
+        .iter()
+        .map(|m| SmartAiSeekerItem {
+            job_id: m.enriched.id.clone(),
+            title: m.enriched.title.clone(),
+            company_id: m.company_id.clone(),
+            company_name: m.enriched.company_name.clone(),
+            logo_url: format!("/api/companies/{}/logo", m.company_id),
+            city: m.enriched.city.clone(),
+            region_id: m.enriched.region_id.clone(),
+            work_mode: m.enriched.work_mode.clone(),
+            employment_type: m.enriched.employment_type.clone(),
+            salary: m.enriched.salary,
+            fit_score: m.enriched.fit_score,
+            acceptance_chance: m.enriched.acceptance_chance,
+            competition_level: m.enriched.competition_level.clone(),
+            applicant_total: m.enriched.applicant_total,
+            estimated_acceptance_rate: m.enriched.estimated_acceptance_rate,
+            reason: build_seeker_item_reason(m),
+            matched_skills: m.breakdown.matched_skills.clone(),
+        })
+        .collect();
+
+    let (summary, used_llm, provider_label) = match try_seeker_summary_llm(
+        &state,
+        &uid,
+        &query_text,
+        profile.as_ref(),
+        &top_ranked,
+    )
+    .await
+    {
+        Some((llm_summary, label)) => (llm_summary, true, label),
+        None => (
+            build_deterministic_seeker_summary(&items, profile_completeness),
+            false,
+            "Analisis Smart AI Seeker".to_string(),
+        ),
+    };
+
+    Ok((
+        StatusCode::OK,
+        Json(SmartAiSeekerResponse {
+            summary: sanitize_no_em_dash(&summary),
+            profile_completeness,
+            used_llm,
+            provider_label: sanitize_no_em_dash(&provider_label),
+            items,
+        }),
+    ))
 }
 
 #[cfg(test)]
@@ -1438,6 +2126,186 @@ mod tests {
             .into_response();
         assert_eq!(clear_resp.status(), StatusCode::OK);
         assert!(state.db.list_chat_messages(&user.id, 10).unwrap().is_empty());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn off_topic_guardrail_filters_unrelated_queries_and_allows_career() {
+        assert!(is_off_topic_query("resep nasi goreng spesial"));
+        assert!(is_off_topic_query("prediksi harga bitcoin dan crypto minggu ini"));
+        assert!(is_off_topic_query("tolong buatkan cerita horor pendek"));
+        assert!(is_off_topic_query("siapa presiden indonesia ke 4"));
+        assert!(is_off_topic_query("jelaskan sejarah perang diponegoro"));
+        assert!(is_off_topic_query("hitung integral dari x kuadrat"));
+        assert!(is_off_topic_query("berikan lirik lagu galau dan puisi cinta"));
+
+        assert!(!is_off_topic_query("Carikan lowongan data analyst di Bandung"));
+        assert!(!is_off_topic_query("Halo Gagi, bantu review CV saya untuk S1"));
+        assert!(!is_off_topic_query("Berapa kisaran UMK Bekasi dan Karawang?"));
+        assert!(!is_off_topic_query("Latihan wawancara HRD untuk posisi magang"));
+        assert!(!is_off_topic_query("Apa kelebihan paket Pro TalentGage?"));
+        assert!(!is_off_topic_query("Terima kasih"));
+    }
+
+    #[tokio::test]
+    async fn off_topic_send_returns_guardrail_reply_without_em_dash() {
+        let (state, dir) = test_state();
+        let user = state
+            .db
+            .create_user("guard@example.com", "Guard User", "hash")
+            .expect("create user");
+        let now = Utc::now();
+        let exp = (now + ChronoDuration::days(30)).to_rfc3339();
+        state
+            .db
+            .upsert_subscription(
+                &user.id,
+                "pro_karier",
+                "Pro Karier",
+                "monthly",
+                "active",
+                &now.to_rfc3339(),
+                &exp,
+            )
+            .expect("activate pro");
+
+        let sess = state
+            .db
+            .create_session(Some(&user.id), 3600)
+            .expect("create session");
+        let headers = auth_headers(&sess.token, &sess.csrf);
+
+        let resp = send_handler(
+            State(state.clone()),
+            headers,
+            Json(ChatSendPayload {
+                message: "Berikan resep nasi goreng kampung paling enak".to_string(),
+                mode: "seeker".to_string(),
+            }),
+        )
+        .await
+        .expect("guardrail reply ok")
+        .into_response();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let bytes = to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(json["assistantMessage"]["content"], OFF_TOPIC_REPLY);
+        assert!(json["assistantMessage"]["recommendedJobs"]
+            .as_array()
+            .unwrap()
+            .is_empty());
+        assert!(!bytes.windows(3).any(|w| w == "\u{2014}".as_bytes()));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn smart_ai_seeker_rejects_free_with_402_and_succeeds_for_pro() {
+        let (state, dir) = test_state();
+        seed_west_java_jobs(&state.db);
+
+        let guest_err = smart_ai_seeker_handler(
+            State(state.clone()),
+            HeaderMap::new(),
+            Json(SmartAiSeekerPayload::default()),
+        )
+        .await
+        .err()
+        .expect("guest must receive 401");
+        assert_eq!(guest_err.status, StatusCode::UNAUTHORIZED);
+
+        let free_user = state
+            .db
+            .create_user("seeker-free@example.com", "Seeker Free", "hash")
+            .expect("create free user");
+        let free_sess = state
+            .db
+            .create_session(Some(&free_user.id), 3600)
+            .expect("create free session");
+        let free_headers = auth_headers(&free_sess.token, &free_sess.csrf);
+        let free_err = smart_ai_seeker_handler(
+            State(state.clone()),
+            free_headers,
+            Json(SmartAiSeekerPayload::default()),
+        )
+        .await
+        .err()
+        .expect("free user must receive 402");
+        assert_eq!(free_err.status, StatusCode::PAYMENT_REQUIRED);
+        assert_eq!(free_err.code, "SUBSCRIPTION_REQUIRED");
+
+        let pro_user = state
+            .db
+            .create_user("seeker-pro@example.com", "Seeker Pro", "hash")
+            .expect("create pro user");
+        let profile = FullProfile {
+            roles: vec!["Data Analyst".to_string()],
+            regions: vec!["3273".to_string()],
+            skills: vec!["SQL".to_string(), "Python".to_string()],
+            education: "S1".to_string(),
+            major: "Statistika".to_string(),
+            domicile_region: "3273".to_string(),
+            cv_text: "Berpengalaman SQL dan Python.".to_string(),
+            ..FullProfile::default()
+        };
+        state
+            .db
+            .save_profile(&pro_user.id, &profile)
+            .expect("save profile");
+
+        let now = Utc::now();
+        let exp = (now + ChronoDuration::days(30)).to_rfc3339();
+        state
+            .db
+            .upsert_subscription(
+                &pro_user.id,
+                "pro_max",
+                "Pro Max",
+                "monthly",
+                "active",
+                &now.to_rfc3339(),
+                &exp,
+            )
+            .expect("activate pro");
+
+        let pro_sess = state
+            .db
+            .create_session(Some(&pro_user.id), 3600)
+            .expect("create pro session");
+        let pro_headers = auth_headers(&pro_sess.token, &pro_sess.csrf);
+
+        let resp = smart_ai_seeker_handler(
+            State(state.clone()),
+            pro_headers,
+            Json(SmartAiSeekerPayload {
+                query: Some("Data Analyst".to_string()),
+                region: Some("Bandung".to_string()),
+                education: Some("S1".to_string()),
+                work_mode: Some("Hybrid".to_string()),
+                limit: Some(3),
+            }),
+        )
+        .await
+        .expect("pro seeker ok")
+        .into_response();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        let bytes = to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        assert!(!bytes.windows(3).any(|w| w == "\u{2014}".as_bytes()));
+        let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert!(json["profileCompleteness"].as_u64().unwrap() > 50);
+        assert_eq!(json["usedLlm"], false);
+        assert_eq!(json["providerLabel"], "Analisis Smart AI Seeker");
+        let items = json["items"].as_array().expect("items array");
+        assert!(!items.is_empty());
+        assert!(items.len() <= 3);
+        assert_eq!(items[0]["jobId"], "job-bdg-data");
+        assert_eq!(items[0]["companyId"], "comp-bdg");
+        assert_eq!(items[0]["logoUrl"], "/api/companies/comp-bdg/logo");
+        assert!(items[0]["fitScore"].as_u64().unwrap() > 0);
+        assert!(items[0]["acceptanceChance"].as_u64().unwrap() > 0);
+        assert!(!items[0]["reason"].as_str().unwrap().is_empty());
 
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -3,7 +3,7 @@ use std::path::{Component, Path as StdPath, PathBuf};
 use std::sync::atomic::Ordering;
 
 use axum::extract::{Path, Query, Request, State};
-use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE, HOST, ORIGIN, REFERER};
+use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE, HOST, ORIGIN, REFERER, SET_COOKIE};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
@@ -496,6 +496,97 @@ pub async fn sync_status_handler(
     ))
 }
 
+pub async fn health_handler() -> impl IntoResponse {
+    (StatusCode::OK, Json(serde_json::json!({ "ok": true })))
+}
+
+fn env_bool_flag(name: &str) -> Option<bool> {
+    std::env::var(name).ok().and_then(|val| {
+        let lower = val.trim().to_ascii_lowercase();
+        match lower.as_str() {
+            "1" | "true" | "yes" => Some(true),
+            "0" | "false" | "no" => Some(false),
+            _ => None,
+        }
+    })
+}
+
+fn tunnel_config_from_env() -> (bool, Vec<String>) {
+    let explicit_flag = env_bool_flag("TALENTGAGE_ALLOW_TUNNEL");
+    if explicit_flag == Some(false) {
+        return (false, Vec::new());
+    }
+    let allow_tunnel = explicit_flag.unwrap_or(false);
+    let public_hosts: Vec<String> = std::env::var("TALENTGAGE_PUBLIC_HOSTS")
+        .ok()
+        .map(|raw| {
+            raw.split(',')
+                .map(|item| item.trim().to_ascii_lowercase())
+                .filter(|item| !item.is_empty())
+                .collect()
+        })
+        .unwrap_or_default();
+    (allow_tunnel, public_hosts)
+}
+
+fn parse_host_header(host: &str) -> Option<(String, Option<u16>)> {
+    let lower = host.trim().to_ascii_lowercase();
+    if lower.is_empty()
+        || lower.chars().any(|c| {
+            c.is_whitespace() || matches!(c, '@' | '/' | '\\' | '?' | '#' | ',')
+        })
+    {
+        return None;
+    }
+
+    if lower.starts_with('[') {
+        let end_bracket = lower.find(']')?;
+        let host_part = &lower[..=end_bracket];
+        let rest = &lower[end_bracket + 1..];
+        let port = if rest.is_empty() {
+            None
+        } else if let Some(port_str) = rest.strip_prefix(':') {
+            let parsed = port_str.parse::<u16>().ok()?;
+            if parsed == 0 {
+                return None;
+            }
+            Some(parsed)
+        } else {
+            return None;
+        };
+        return Some((host_part.to_string(), port));
+    }
+
+    let (hostname, port) = match lower.split_once(':') {
+        Some((h, p)) => {
+            if p.contains(':') || p.is_empty() {
+                return None;
+            }
+            let parsed = p.parse::<u16>().ok()?;
+            if parsed == 0 {
+                return None;
+            }
+            (h, Some(parsed))
+        }
+        None => (lower.as_str(), None),
+    };
+
+    if hostname.is_empty()
+        || hostname.starts_with('.')
+        || hostname.ends_with('.')
+        || hostname.starts_with('-')
+        || hostname.ends_with('-')
+        || hostname.contains("..")
+        || !hostname
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+    {
+        return None;
+    }
+
+    Some((hostname.to_string(), port))
+}
+
 fn is_allowed_local_host(host: &str, port: u16) -> bool {
     let lower = host.trim().to_ascii_lowercase();
     let expected_ip = format!("127.0.0.1:{}", port);
@@ -507,6 +598,110 @@ fn is_allowed_local_host(host: &str, port: u16) -> bool {
     if port == 80 && (lower == "127.0.0.1" || lower == "localhost" || lower == "[::1]") {
         return true;
     }
+    false
+}
+
+pub fn is_allowed_request_host_with_config(
+    host_header: &str,
+    expected_port: u16,
+    allow_tunnel: bool,
+    public_hosts: &[String],
+) -> bool {
+    if is_allowed_local_host(host_header, expected_port) {
+        return true;
+    }
+    if !allow_tunnel && public_hosts.is_empty() {
+        return false;
+    }
+
+    let Some((hostname, opt_port)) = parse_host_header(host_header) else {
+        return false;
+    };
+
+    if hostname == "localhost" || hostname == "127.0.0.1" || hostname == "[::1]" {
+        return false;
+    }
+
+    let port_ok_for_tunnel =
+        opt_port.is_none() || opt_port == Some(443) || opt_port == Some(expected_port);
+
+    if !public_hosts.is_empty() {
+        for entry in public_hosts {
+            let Some((allowed_host, allowed_port)) = parse_host_header(entry) else {
+                continue;
+            };
+            if allowed_host == hostname {
+                let port_matches = match allowed_port {
+                    Some(ap) => opt_port == Some(ap) || (ap == 443 && opt_port.is_none()),
+                    None => port_ok_for_tunnel,
+                };
+                if port_matches {
+                    return true;
+                }
+            }
+        }
+    }
+
+    if !allow_tunnel || !port_ok_for_tunnel {
+        return false;
+    }
+
+    const TRUSTED_TUNNEL_SUFFIXES: &[&str] = &[
+        ".trycloudflare.com",
+        ".ts.net",
+        ".ngrok-free.app",
+        ".ngrok-free.dev",
+    ];
+    TRUSTED_TUNNEL_SUFFIXES
+        .iter()
+        .any(|suffix| hostname.ends_with(suffix) && hostname.len() > suffix.len())
+}
+
+fn matches_https_same_host(raw_url: &str, expected_hostname: &str) -> bool {
+    let Ok(parsed) = Url::parse(raw_url.trim()) else {
+        return false;
+    };
+    if parsed.scheme() != "https" {
+        return false;
+    }
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return false;
+    }
+    if parsed.port().is_some_and(|p| p != 443) {
+        return false;
+    }
+    parsed
+        .host_str()
+        .is_some_and(|h| h.eq_ignore_ascii_case(expected_hostname))
+}
+
+pub fn is_allowed_tunnel_mutating_headers(
+    host_header: &str,
+    origin: Option<&str>,
+    referer: Option<&str>,
+    sec_fetch_site: Option<&str>,
+) -> bool {
+    if let Some(site) = sec_fetch_site.map(str::trim).filter(|s| !s.is_empty()) {
+        let lower = site.to_ascii_lowercase();
+        if lower == "cross-site" || (lower != "same-origin" && lower != "none") {
+            return false;
+        }
+    }
+
+    let Some((req_hostname, _)) = parse_host_header(host_header) else {
+        return false;
+    };
+
+    if let Some(raw_origin) = origin.map(str::trim).filter(|o| !o.is_empty()) {
+        if !raw_origin.eq_ignore_ascii_case("null") {
+            return matches_https_same_host(raw_origin, &req_hostname);
+        }
+    }
+
+    if let Some(raw_referer) = referer.map(str::trim).filter(|r| !r.is_empty()) {
+        return matches_https_same_host(raw_referer, &req_hostname);
+    }
+
     false
 }
 
@@ -579,20 +774,25 @@ pub async fn host_and_origin_guard(
     req: Request,
     next: Next,
 ) -> Response {
+    let (allow_tunnel, public_hosts) = tunnel_config_from_env();
     let host_val = req
         .headers()
         .get(HOST)
         .and_then(|v| v.to_str().ok())
-        .map(str::trim);
+        .map(str::trim)
+        .map(str::to_string);
 
-    match host_val {
-        Some(h) if is_allowed_local_host(h, state.port) => {}
-        _ => {
-            return ApiError::forbidden("Host permintaan tidak diizinkan oleh server lokal.")
-                .into_response();
-        }
+    let Some(host_str) = host_val.as_deref() else {
+        return ApiError::forbidden("Host permintaan tidak diizinkan oleh server lokal.")
+            .into_response();
+    };
+
+    if !is_allowed_request_host_with_config(host_str, state.port, allow_tunnel, &public_hosts) {
+        return ApiError::forbidden("Host permintaan tidak diizinkan oleh server lokal.")
+            .into_response();
     }
 
+    let is_local = is_allowed_local_host(host_str, state.port);
     let method = req.method();
     if *method == Method::POST
         || *method == Method::PUT
@@ -610,15 +810,21 @@ pub async fn host_and_origin_guard(
             .get("x-talentgage-request")
             .and_then(|v| v.to_str().ok());
 
-        if !is_allowed_mutating_headers(
-            origin_val,
-            referer_val,
-            sec_fetch_site,
-            custom_req,
-            state.port,
-        ) {
+        let allowed = if is_local {
+            is_allowed_mutating_headers(
+                origin_val,
+                referer_val,
+                sec_fetch_site,
+                custom_req,
+                state.port,
+            )
+        } else {
+            is_allowed_tunnel_mutating_headers(host_str, origin_val, referer_val, sec_fetch_site)
+        };
+
+        if !allowed {
             return ApiError::forbidden(
-                "Asal permintaan tidak sesuai dengan alamat server lokal.",
+                "Asal permintaan tidak sesuai dengan alamat server.",
             )
             .into_response();
         }
@@ -627,9 +833,38 @@ pub async fn host_and_origin_guard(
     next.run(req).await
 }
 
-pub async fn security_headers_middleware(req: Request, next: Next) -> Response {
-    let mut resp = next.run(req).await;
-    let headers = resp.headers_mut();
+fn is_https_forwarded_request(headers: &HeaderMap) -> bool {
+    headers
+        .get("x-forwarded-proto")
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.to_ascii_lowercase().contains("https"))
+}
+
+fn apply_security_headers(headers: &mut HeaderMap, is_https_forwarded: bool) {
+    if is_https_forwarded {
+        let updated_cookies: Vec<HeaderValue> = headers
+            .get_all(SET_COOKIE)
+            .iter()
+            .filter_map(|val| val.to_str().ok())
+            .filter_map(|raw| {
+                let has_secure = raw
+                    .split(';')
+                    .any(|part| part.trim().eq_ignore_ascii_case("secure"));
+                let next_val = if has_secure {
+                    raw.to_string()
+                } else {
+                    format!("{}; Secure", raw)
+                };
+                HeaderValue::from_str(&next_val).ok()
+            })
+            .collect();
+        if !updated_cookies.is_empty() {
+            headers.remove(SET_COOKIE);
+            for val in updated_cookies {
+                headers.append(SET_COOKIE, val);
+            }
+        }
+    }
 
     headers.insert(
         "X-Content-Type-Options",
@@ -643,7 +878,12 @@ pub async fn security_headers_middleware(req: Request, next: Next) -> Response {
             "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
         ),
     );
+}
 
+pub async fn security_headers_middleware(req: Request, next: Next) -> Response {
+    let is_https_forwarded = is_https_forwarded_request(req.headers());
+    let mut resp = next.run(req).await;
+    apply_security_headers(resp.headers_mut(), is_https_forwarded);
     resp
 }
 
@@ -766,6 +1006,7 @@ pub async fn static_fallback_handler(State(state): State<AppState>, req: Request
 
 pub fn build_router(state: AppState) -> Router {
     let api_router = Router::new()
+        .route("/api/health", get(health_handler))
         .route("/api/auth/session", get(auth::session_handler))
         .route("/api/auth/register", post(auth::register_handler))
         .route("/api/auth/login", post(auth::login_handler))
@@ -798,6 +1039,7 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/api/ai/match", post(ai::ai_match_handler))
         .route("/api/ai/cv", post(ai::ai_cv_handler))
+        .route("/api/ai/seeker", post(chat::smart_ai_seeker_handler))
         .route("/api/subscription/plans", get(subscription::plans_handler))
         .route("/api/subscription/me", get(subscription::me_handler))
         .route(
@@ -818,7 +1060,9 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(
             "/api/chat/messages",
-            get(chat::messages_handler).delete(chat::clear_handler),
+            get(chat::messages_handler)
+                .post(chat::send_handler)
+                .delete(chat::clear_handler),
         )
         .route("/api/chat/send", post(chat::send_handler))
         .route("/api/chat/pin", post(chat::pin_handler));
@@ -928,5 +1172,163 @@ mod tests {
         );
         assert!(sanitize_rel_path("/../etc/passwd").is_none());
         assert!(sanitize_rel_path("/assets\\app.js").is_none());
+    }
+
+    #[test]
+    fn tunnel_host_validation_supports_trusted_suffixes_and_public_hosts() {
+        assert!(!is_allowed_request_host_with_config(
+            "demo.trycloudflare.com",
+            8765,
+            false,
+            &[]
+        ));
+        assert!(is_allowed_request_host_with_config(
+            "demo.trycloudflare.com",
+            8765,
+            true,
+            &[]
+        ));
+        assert!(is_allowed_request_host_with_config(
+            "laptop.tail123.ts.net:443",
+            8765,
+            true,
+            &[]
+        ));
+        assert!(is_allowed_request_host_with_config(
+            "abc123.ngrok-free.app",
+            8765,
+            true,
+            &[]
+        ));
+        assert!(is_allowed_request_host_with_config(
+            "abc123.ngrok-free.dev",
+            8765,
+            true,
+            &[]
+        ));
+        assert!(is_allowed_request_host_with_config(
+            "demo.talentgage.id",
+            8765,
+            true,
+            &["demo.talentgage.id".to_string()]
+        ));
+        assert!(is_allowed_request_host_with_config(
+            "demo.talentgage.id:443",
+            8765,
+            true,
+            &["demo.talentgage.id".to_string()]
+        ));
+
+        assert!(!is_allowed_request_host_with_config(
+            "evil.com",
+            8765,
+            true,
+            &[]
+        ));
+        assert!(!is_allowed_request_host_with_config(
+            "eviltrycloudflare.com",
+            8765,
+            true,
+            &[]
+        ));
+        assert!(!is_allowed_request_host_with_config(
+            "localhost:9999",
+            8765,
+            true,
+            &[]
+        ));
+        assert!(!is_allowed_request_host_with_config(
+            "demo.trycloudflare.com@evil.com",
+            8765,
+            true,
+            &[]
+        ));
+    }
+
+    #[test]
+    fn tunnel_mutating_headers_require_https_same_host_and_block_cross_site() {
+        assert!(is_allowed_tunnel_mutating_headers(
+            "demo.trycloudflare.com",
+            Some("https://DEMO.trycloudflare.com"),
+            None,
+            Some("same-origin")
+        ));
+        assert!(is_allowed_tunnel_mutating_headers(
+            "demo.trycloudflare.com:443",
+            None,
+            Some("https://demo.trycloudflare.com/gagi"),
+            Some("same-origin")
+        ));
+        assert!(!is_allowed_tunnel_mutating_headers(
+            "demo.trycloudflare.com",
+            Some("http://demo.trycloudflare.com"),
+            None,
+            Some("same-origin")
+        ));
+        assert!(!is_allowed_tunnel_mutating_headers(
+            "demo.trycloudflare.com",
+            Some("https://other.trycloudflare.com"),
+            None,
+            Some("same-origin")
+        ));
+        assert!(!is_allowed_tunnel_mutating_headers(
+            "demo.trycloudflare.com",
+            Some("https://demo.trycloudflare.com"),
+            None,
+            Some("cross-site")
+        ));
+        assert!(!is_allowed_tunnel_mutating_headers(
+            "demo.trycloudflare.com",
+            Some("https://demo.trycloudflare.com@evil.com"),
+            None,
+            Some("same-origin")
+        ));
+        assert!(!is_allowed_tunnel_mutating_headers(
+            "demo.trycloudflare.com",
+            None,
+            None,
+            Some("same-origin")
+        ));
+    }
+
+    #[test]
+    fn security_headers_appends_secure_to_set_cookie_when_https_forwarded() {
+        let mut req_headers_https = HeaderMap::new();
+        req_headers_https.insert("x-forwarded-proto", HeaderValue::from_static("https"));
+        assert!(is_https_forwarded_request(&req_headers_https));
+        assert!(!is_https_forwarded_request(&HeaderMap::new()));
+
+        let mut resp_headers = HeaderMap::new();
+        resp_headers.append(
+            SET_COOKIE,
+            HeaderValue::from_static("talentgage_sid=abc; HttpOnly; SameSite=Lax"),
+        );
+        resp_headers.append(
+            SET_COOKIE,
+            HeaderValue::from_static("already_sec=1; Secure; Path=/"),
+        );
+        apply_security_headers(&mut resp_headers, true);
+
+        let cookies: Vec<String> = resp_headers
+            .get_all(SET_COOKIE)
+            .iter()
+            .map(|v| v.to_str().unwrap().to_string())
+            .collect();
+        assert_eq!(cookies.len(), 2);
+        assert!(cookies[0].ends_with("; Secure"));
+        assert_eq!(cookies[1], "already_sec=1; Secure; Path=/");
+
+        let mut http_headers = HeaderMap::new();
+        http_headers.append(
+            SET_COOKIE,
+            HeaderValue::from_static("talentgage_sid=abc; HttpOnly; SameSite=Lax"),
+        );
+        apply_security_headers(&mut http_headers, false);
+        let http_cookies: Vec<String> = http_headers
+            .get_all(SET_COOKIE)
+            .iter()
+            .map(|v| v.to_str().unwrap().to_string())
+            .collect();
+        assert_eq!(http_cookies[0], "talentgage_sid=abc; HttpOnly; SameSite=Lax");
     }
 }

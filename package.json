@@ -20,6 +20,7 @@
     "dev:web": "npm --prefix frontend run dev",
     "serve:r": "Rscript scripts/serve.R",
     "serve:react": "Rscript scripts/serve.R",
+    "demo:public": "bash scripts/start_public_demo.sh",
     "test:all": "npm run test:rust && npm run test:matching && npm test && npm run test:api && npm run test:ux && node --experimental-strip-types tests/test_frontend_api.ts && node --experimental-strip-types tests/test_portal_logic.ts && python3 tests/test_account_http.py && Rscript tests/test_account_cv.R && Rscript tests/test_portal_snapshot.R && Rscript tests/test_portal_catalog.R && Rscript tests/test_worker_map.R"
   }
 }
