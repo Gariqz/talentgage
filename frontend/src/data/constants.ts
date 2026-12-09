@@ -287,6 +287,7 @@ export type HashRoute =
       compareId: string | undefined;
     }
   | { kind: 'account'; path: string; accountView: AccountView }
+  | { kind: 'subscription'; plan?: string; path: string }
   | { kind: 'not-found'; path: string };
 
 const JOB_SORTS = new Set<string>([
@@ -350,6 +351,16 @@ export function readHashRoute(hash: string): HashRoute {
       indicator: params.get('indikator') === 'employed' ? 'employed' : 'tpt',
       regionType,
       compareId,
+    };
+  }
+
+  if (/^\/(langganan|subscription)\/?$/.test(rawPath)) {
+    const params = new URLSearchParams(search ?? '');
+    const rawPlan = params.get('paket')?.trim().slice(0, 40) ?? '';
+    return {
+      kind: 'subscription',
+      plan: rawPlan || undefined,
+      path,
     };
   }
 

@@ -72,6 +72,28 @@ export type AiCvResponse = {
   model: string;
 };
 
+export type SubscriptionPlanId = 'free' | 'pro_karier' | 'pro_max';
+
+export type SubscriptionSummary = {
+  planId: SubscriptionPlanId;
+  planName: string;
+  billingCycle: 'monthly' | 'yearly';
+  status: 'active' | 'cancelled';
+  isPro: boolean;
+  startedAt: string | null;
+  expiresAt: string | null;
+};
+
+export const DEFAULT_FREE_SUBSCRIPTION: SubscriptionSummary = {
+  planId: 'free',
+  planName: 'Gratis',
+  billingCycle: 'monthly',
+  status: 'active',
+  isPro: false,
+  startedAt: null,
+  expiresAt: null,
+};
+
 export type Capabilities = {
   accounts: boolean;
   openrouterOAuth: boolean;
@@ -87,6 +109,7 @@ export type AuthUser = {
   profile: FullProfile | null;
   savedJobs: string[];
   aiConnection: AiConnectionSummary | null;
+  subscription: SubscriptionSummary;
 };
 
 export type Session = {
@@ -235,6 +258,34 @@ function normalizeCapabilities(raw: unknown): Capabilities {
   };
 }
 
+export function normalizeSubscription(raw: unknown): SubscriptionSummary {
+  if (!isRecord(raw)) {
+    return { ...DEFAULT_FREE_SUBSCRIPTION };
+  }
+
+  const rawPlanId = asString(raw.planId);
+  const planId: SubscriptionPlanId =
+    rawPlanId === 'pro_karier' || rawPlanId === 'pro_max' ? rawPlanId : 'free';
+  const defaultName =
+    planId === 'pro_karier' ? 'Pro Karier' : planId === 'pro_max' ? 'Pro Max' : 'Gratis';
+  const planName = asString(raw.planName) || defaultName;
+  const billingCycle = raw.billingCycle === 'yearly' ? 'yearly' : 'monthly';
+  const status = raw.status === 'cancelled' ? 'cancelled' : 'active';
+  const isPro = typeof raw.isPro === 'boolean' ? raw.isPro : planId !== 'free';
+  const startedAt = asString(raw.startedAt) || null;
+  const expiresAt = asString(raw.expiresAt) || null;
+
+  return {
+    planId,
+    planName,
+    billingCycle,
+    status,
+    isPro,
+    startedAt,
+    expiresAt,
+  };
+}
+
 function normalizeSession(raw: unknown, fallbackError: string): Session {
   if (!isRecord(raw) || typeof raw.csrf !== 'string' || !raw.csrf.trim()) {
     throw new Error(fallbackError);
@@ -258,6 +309,7 @@ function normalizeSession(raw: unknown, fallbackError: string): Session {
       aiConnection: isRecord(rawUser.aiConnection)
         ? (rawUser.aiConnection as AiConnectionSummary)
         : null,
+      subscription: normalizeSubscription(rawUser.subscription),
     };
   }
 
