@@ -25,12 +25,18 @@ tg_account_cv_no_fields <- function() {
 tg_account_cv_experience <- c("", "Tanpa pengalaman", "Kurang dari 1 tahun", "1–3 tahun", "3–5 tahun", "Lebih dari 5 tahun")
 tg_account_cv_education <- c("", "SD", "SMP", "SMA/SMK", "D1/D2", "D3", "D4/S1", "S2", "S3")
 
-tg_account_cv_openai <- function(text) {
+tg_account_cv_ready <- function() {
   key <- Sys.getenv("OPENAI_API_KEY")
   model <- Sys.getenv("TALENTGAGE_CV_MODEL")
-  if (!grepl("\\A[A-Za-z0-9_-]{1,512}\\z", key, perl = TRUE) ||
-      !grepl("\\A[A-Za-z0-9._:-]{1,128}\\z", model, perl = TRUE) ||
-      !requireNamespace("curl", quietly = TRUE)) tg_account_cv_unavailable()
+  grepl("\\A[A-Za-z0-9_-]{1,512}\\z", key, perl = TRUE) &&
+    grepl("\\A[A-Za-z0-9._:-]{1,128}\\z", model, perl = TRUE) &&
+    requireNamespace("curl", quietly = TRUE)
+}
+
+tg_account_cv_openai <- function(text) {
+  if (!tg_account_cv_ready()) tg_account_cv_unavailable()
+  key <- Sys.getenv("OPENAI_API_KEY")
+  model <- Sys.getenv("TALENTGAGE_CV_MODEL")
 
   string <- list(type = "string")
   payload <- list(model = model, store = FALSE, max_completion_tokens = 1200L,
@@ -80,7 +86,7 @@ tg_account_cv_field <- function(value) {
 tg_account_cv <- function(body, provider = tg_account_cv_openai) {
   if (!is.list(body) || !identical(names(body), "text") || !tg_account_cv_string(body$text, 3200L) ||
       !nzchar(trimws(body$text, whitespace = "[\\h\\v]"))) {
-    tg_account_cv_abort(400L, "CV_INVALID_TEXT", "Gunakan satu kutipan teks yang tidak kosong, maksimal 3.200 byte UTF-8.")
+    tg_account_cv_abort(400L, "CV_INVALID_TEXT", "Gunakan satu kutipan teks yang tidak kosong, maksimal 3.200 karakter.")
   }
 
   tryCatch(withCallingHandlers({

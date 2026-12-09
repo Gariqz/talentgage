@@ -1,17 +1,34 @@
 # ponytail: local synthetic-account preview only. Use managed auth, verified email delivery,
 # and private DB storage before accepting real accounts on a public host.
-tg_account <- function(directory, port, cv = NULL) {
+tg_account <- function(directory, port, cv = NULL, notify = FALSE) {
   if (!nzchar(directory)) return(NULL)
   if (!dir.exists(directory) && !dir.create(directory, mode = "0700", recursive = TRUE)) stop("Direktori akun lokal tidak dapat dibuat.")
   directory <- normalizePath(directory, mustWork = TRUE)
   if (bitwAnd(as.integer(file.info(directory)$mode), 63L) != 0L) stop("Direktori akun lokal harus privat (chmod 700).")
   lock <- file.path(directory, ".running")
-  if (!dir.create(lock, mode = "0700", showWarnings = FALSE)) stop("Direktori akun sedang dipakai. Periksa .running sebelum memulai ulang.")
+  if (!dir.create(lock, mode = "0700", showWarnings = FALSE)) {
+    pid_file <- file.path(lock, "pid")
+    stale <- FALSE
+    if (file.exists(pid_file)) {
+      pid_raw <- suppressWarnings(readLines(pid_file, n = 1L, warn = FALSE))
+      pid <- if (length(pid_raw) == 1L && grepl("^[0-9]+$", trimws(pid_raw))) suppressWarnings(as.integer(trimws(pid_raw))) else NA_integer_
+      if (!is.na(pid) && pid > 0L) {
+        alive <- suppressWarnings(system2("kill", c("-0", as.character(pid)), stdout = FALSE, stderr = FALSE)) == 0L
+        if (!alive) stale <- TRUE
+      }
+    }
+    if (!stale || (unlink(lock, recursive = TRUE) != 0L) || !dir.create(lock, mode = "0700", showWarnings = FALSE)) {
+      stop("Direktori akun sedang dipakai. Periksa .running sebelum memulai ulang.")
+    }
+  }
   lock_owner <- new.env(parent = emptyenv())
   lock_owner$path <- lock
   reg.finalizer(lock_owner, function(owner) if (!is.null(owner$path)) unlink(owner$path, recursive = TRUE), onexit = TRUE)
   ready <- FALSE
   on.exit(if (!ready) { unlink(lock, recursive = TRUE); lock_owner$path <- NULL }, add = TRUE)
+  lock_pid <- file.path(lock, "pid")
+  if (!file.create(lock_pid) || !Sys.chmod(lock_pid, "0600")) stop("Berkas kunci akun tidak dapat dibuat.")
+  writeLines(as.character(Sys.getpid()), lock_pid)
   db <- file.path(directory, "accounts.rds")
   outbox <- file.path(directory, "email-lokal.txt")
   state <- if (file.exists(db)) readRDS(db) else list(users = list(), challenges = list())
@@ -55,7 +72,7 @@ tg_account <- function(directory, port, cv = NULL) {
   }
   password_from <- function(value) {
     password <- string(value, 72L)
-    if (nchar(password) < 12L || nchar(password, type = "bytes") > 72L) fail(400, "Kata sandi harus 12 karakter atau lebih, maksimal 72 byte.")
+    if (nchar(password) < 12L || nchar(password, type = "bytes") > 72L) fail(400, "Kata sandi harus 12 karakter atau lebih, maksimal 72 karakter.")
     password
   }
   list_field <- function(value, cap, pattern = NULL) {
@@ -109,12 +126,23 @@ tg_account <- function(directory, port, cv = NULL) {
     old$count <- old$count + 1L
     limits[[key]] <- old
   }
+  is_cv_ready <- function() {
+    !is.null(cv) && (if (exists("tg_account_cv_ready", mode = "function")) isTRUE(tg_account_cv_ready()) else TRUE)
+  }
   user_out <- function(session, set_cookie = FALSE) {
     user <- if (is.null(session$email)) NULL else state$users[[session$email]]
-    public <- if (is.null(user)) NULL else list(email = session$email, verified = user$verified, profile = user$profile)
-    list(value = list(user = public, csrf = session$csrf), headers = if (set_cookie) {
-      list("Set-Cookie" = paste0(cookie, "=", session$token, "; Path=/account; HttpOnly; SameSite=Strict"))
-    } else list())
+    public <- if (is.null(user)) NULL else list(
+      email = session$email,
+      verified = user$verified,
+      profile = user$profile,
+      savedJobs = if (is.null(user$savedJobs)) list() else as.list(unname(user$savedJobs))
+    )
+    list(
+      value = list(user = public, csrf = session$csrf, capabilities = list(accounts = TRUE, cv = is_cv_ready())),
+      headers = if (set_cookie) {
+        list("Set-Cookie" = paste0(cookie, "=", session$token, "; Path=/account; HttpOnly; SameSite=Strict"))
+      } else list()
+    )
   }
   code_for <- function(next_state, email, use) {
     code <- sprintf("%08d", as.integer(openssl::rand_num(1) * 1e8))
@@ -125,6 +153,7 @@ tg_account <- function(directory, port, cv = NULL) {
     recent <- if (file.exists(outbox)) tail(readLines(outbox, warn = FALSE), 99L) else character()
     atomic(outbox, function(path) writeLines(c(recent, paste(use, email, code, sep = "\t")), path))
     save(next_state)
+    if (isTRUE(notify)) cat(sprintf("[TalentGage] Kode %s untuk %s: %s (kotak keluar: %s)\n", use, email, code, outbox))
   }
   check_code <- function(email, use, value) {
     key <- paste(use, email)
@@ -139,6 +168,7 @@ tg_account <- function(directory, port, cv = NULL) {
   }
   ready <- TRUE
   function(action, body, cookie_header, csrf) {
+    if (action == "status") return(list(value = list(accountsEnabled = TRUE, cvEnabled = is_cv_ready()), headers = list()))
     session <- read_session(cookie_header)
     if (action == "session") return(if (is.null(session)) user_out(new_session(), TRUE) else user_out(session))
     if (is.null(session) || !grepl("^[a-f0-9]{64}$", csrf) || !fixed_equal(hash(csrf), hash(session$csrf)))
@@ -215,6 +245,24 @@ tg_account <- function(directory, port, cv = NULL) {
         limited(paste0("profile:", email), 30L, 60)
         next_state <- state
         next_state$users[[email]]$profile <- profile_from(body)
+        save(next_state)
+        user_out(session)
+      },
+      saved = {
+        if (!isTRUE(user$verified)) fail(403, "Verifikasi email sebelum menyimpan lowongan.")
+        limited(paste0("saved:", email), 60L, 60)
+        fieldset(body, "jobId")
+        job_id <- trimws(string(body$jobId, 80L))
+        if (!grepl("^[a-z0-9-]+$", job_id)) invalid()
+        current <- if (is.null(user$savedJobs)) character() else as.character(user$savedJobs)
+        if (job_id %in% current) {
+          updated <- current[current != job_id]
+        } else {
+          if (length(current) >= 50L) fail(400, "Maksimal 50 lowongan tersimpan.")
+          updated <- c(current, job_id)
+        }
+        next_state <- state
+        next_state$users[[email]]$savedJobs <- updated
         save(next_state)
         user_out(session)
       },

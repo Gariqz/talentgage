@@ -9,6 +9,10 @@
     "test:api": "Rscript tests/test_api.R && python3 tests/test_http.py",
     "test:ux": "Rscript tests/test_evaluate_ux.R",
     "build:react": "npm --prefix frontend run build",
-    "serve:react": "Rscript scripts/serve.R"
+    "serve:react": "Rscript scripts/serve.R",
+    "start": "node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('frontend/dist/index.html'))cp.execSync('npm run build:react',{stdio:'inherit'});\" && Rscript scripts/serve.R",
+    "dev:api": "Rscript scripts/serve.R",
+    "dev:web": "npm --prefix frontend run dev",
+    "test:all": "npm test && npm run test:api && npm run test:ux && node --experimental-strip-types tests/test_frontend_api.ts && node --experimental-strip-types tests/test_portal_logic.ts && python3 tests/test_account_http.py && Rscript tests/test_account_cv.R && Rscript tests/test_portal_snapshot.R && Rscript tests/test_portal_catalog.R && Rscript tests/test_worker_map.R"
   }
 }

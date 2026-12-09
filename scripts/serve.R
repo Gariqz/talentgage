@@ -16,9 +16,25 @@ if (!file.exists(file.path(root, "frontend", "dist", "index.html")))
 source(file.path(root, "R", "account.R"))
 cv_file <- file.path(root, "R", "account_cv.R")
 if (file.exists(cv_file)) source(cv_file)
-account_dir <- Sys.getenv("TALENTGAGE_DEV_ACCOUNTS")
+if (identical(Sys.getenv("TALENTGAGE_DISABLE_ACCOUNTS"), "1")) {
+  account_dir <- ""
+} else {
+  account_dir <- Sys.getenv("TALENTGAGE_DEV_ACCOUNTS")
+  if (!nzchar(account_dir)) {
+    account_dir <- file.path(tools::R_user_dir("talentgage", "data"), "accounts")
+  }
+  if (!dir.exists(account_dir)) {
+    parent_dir <- dirname(account_dir)
+    if (!dir.exists(parent_dir)) dir.create(parent_dir, mode = "0700", recursive = TRUE, showWarnings = FALSE)
+    dir.create(account_dir, mode = "0700", showWarnings = FALSE)
+    Sys.chmod(account_dir, "0700")
+  }
+}
 cv <- if (exists("tg_account_cv", mode = "function")) tg_account_cv else NULL
-app <- tg_app(root, port, account = tg_account(account_dir, port, cv))
-if (nzchar(account_dir)) cat("Akun lokal: gunakan alamat .test dan kotak masuk email-lokal.txt di direktori privat.\n")
-cat(sprintf("TalentGage: http://127.0.0.1:%d/\nTekan Ctrl+C untuk berhenti.\n", port))
+app <- tg_app(root, port, account = tg_account(account_dir, port, cv, notify = TRUE))
+if (nzchar(account_dir)) {
+  cat(sprintf("Akun lokal aktif di: %s\nGunakan alamat .test; kode verifikasi juga dicetak di terminal dan %s.\n",
+    account_dir, file.path(account_dir, "email-lokal.txt")))
+}
+cat(sprintf("TalentGage berjalan di:\n  http://127.0.0.1:%d/\n  http://localhost:%d/\nTekan Ctrl+C untuk berhenti.\n", port, port))
 httpuv::runServer("127.0.0.1", port, app)
