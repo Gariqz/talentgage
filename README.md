@@ -4,8 +4,8 @@ Portal pencarian kerja dan eksplorasi data tenaga kerja Jawa Barat berbasis Reac
 
 ## Demo Live
 
-- **Tautan Demo Publik:** https://fisher-tail-volunteers-quebec.trycloudflare.com
-- **Jalankan Tunnel Sendiri (1 Perintah):** jalankan `npm run demo:public` untuk menyalakan server lokal dan membuat tautan HTTPS publik Cloudflare Quick Tunnel kapan saja.
+- **Tautan Demo Publik Saat Ini:** https://downloads-brave-computing-permitted.trycloudflare.com
+- **Jalankan Lokal + Tunnel Publik Otomatis:** perintah `npm start` langsung menyalakan server lokal dan membuka tautan HTTPS Cloudflare Quick Tunnel secara otomatis (jika `cloudflared` terpasang). Untuk mode lokal saja tanpa tunnel, jalankan `npm run start:local`.
 
 ## Isi Aplikasi & Fitur Utama
 
@@ -35,7 +35,7 @@ npm --prefix frontend ci
 npm start
 ```
 
-Perintah `npm start` otomatis membangun `frontend/dist/` dan biner release Rust `server/target/release/talentgage-server` bila belum tersedia, membuat database SQLite lokal beserta kunci enkripsi, dan menjalankan sinkronisasi harian otomatis.
+Perintah `npm start` otomatis membangun `frontend/dist/` dan biner release Rust `server/target/release/talentgage-server` bila belum tersedia, membuat database SQLite lokal beserta kunci enkripsi, menjalankan sinkronisasi harian otomatis, serta langsung membuka tautan publik Cloudflare Quick Tunnel apabila `cloudflared` tersedia di sistem (pakai `npm run start:local` bila hanya ingin akses lokal).
 
 Buka **`http://localhost:8765/`** atau **`http://127.0.0.1:8765/`** di browser. Untuk mengganti port bawaan (`8765`), set `TALENTGAGE_PORT` sebelum menjalankan `npm start`:
 
