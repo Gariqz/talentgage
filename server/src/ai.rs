@@ -32,6 +32,8 @@ pub struct ResolvedAiCreds {
 pub struct AiConfigGetResponse {
     pub presets: Vec<AiPreset>,
     pub connection: Option<AiConnectionSummary>,
+    pub env_configured: bool,
+    pub ai_configured: bool,
     #[serde(rename = "openrouterOAuth")]
     pub openrouter_oauth: bool,
     #[serde(rename = "openaiOAuth")]
@@ -362,7 +364,11 @@ pub fn validate_base_url(raw: &str) -> Result<String, String> {
     Ok(trimmed.trim_end_matches('/').to_string())
 }
 
-pub fn validate_local_callback_url(raw: &str) -> Result<String, String> {
+pub fn validate_callback_url_with_tunnel(
+    raw: &str,
+    allow_tunnel: bool,
+    public_hosts: &[String],
+) -> Result<String, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.chars().any(|c| c.is_control()) {
         return Err("Alamat callback OAuth tidak valid.".to_string());
@@ -372,17 +378,54 @@ pub fn validate_local_callback_url(raw: &str) -> Result<String, String> {
     if !parsed.username().is_empty() || parsed.password().is_some() {
         return Err("Alamat callback OAuth tidak boleh mengandung kredensial.".to_string());
     }
-    if parsed.scheme() != "http" {
-        return Err("Alamat callback OAuth harus menggunakan http://localhost atau http://127.0.0.1.".to_string());
-    }
     let host = parsed.host_str().unwrap_or("").to_lowercase();
-    if host != "localhost" && host != "127.0.0.1" {
-        return Err("Alamat callback OAuth hanya boleh mengarah ke localhost atau 127.0.0.1.".to_string());
+    if host.is_empty() {
+        return Err("Alamat callback OAuth harus mencantumkan host yang valid.".to_string());
     }
-    if parsed.port().is_none() {
-        return Err("Alamat callback OAuth harus menyertakan nomor port lokal.".to_string());
+    if parsed.scheme() == "http" {
+        if host != "localhost" && host != "127.0.0.1" {
+            return Err("Alamat callback OAuth hanya boleh mengarah ke localhost atau 127.0.0.1.".to_string());
+        }
+        if parsed.port().is_none() {
+            return Err("Alamat callback OAuth harus menyertakan nomor port lokal.".to_string());
+        }
+        return Ok(parsed.to_string());
     }
-    Ok(parsed.to_string())
+    if parsed.scheme() == "https" && allow_tunnel {
+        if let Ok(ip) = host.trim_matches(['[', ']']).parse::<IpAddr>() {
+            if is_disallowed_ip(ip) {
+                return Err("Alamat IP internal tidak diizinkan sebagai callback OAuth.".to_string());
+            }
+        }
+        let trusted_suffix = host.ends_with(".trycloudflare.com")
+            || host.ends_with(".ts.net")
+            || host.ends_with(".ngrok-free.app")
+            || host.ends_with(".ngrok-free.dev");
+        let explicit_host = public_hosts
+            .iter()
+            .any(|allowed| allowed.eq_ignore_ascii_case(&host));
+        if trusted_suffix || explicit_host {
+            return Ok(parsed.to_string());
+        }
+    }
+    Err("Alamat callback OAuth harus menggunakan http://localhost atau http://127.0.0.1.".to_string())
+}
+
+pub fn validate_local_callback_url(raw: &str) -> Result<String, String> {
+    let allow_flag = std::env::var("TALENTGAGE_ALLOW_TUNNEL")
+        .map(|v| {
+            let t = v.trim();
+            t == "1" || t.eq_ignore_ascii_case("true")
+        })
+        .unwrap_or(false);
+    let public_hosts: Vec<String> = std::env::var("TALENTGAGE_PUBLIC_HOSTS")
+        .unwrap_or_default()
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_lowercase())
+        .collect();
+    validate_callback_url_with_tunnel(raw, allow_flag || !public_hosts.is_empty(), &public_hosts)
 }
 
 pub fn resolve_owner_key(user_id: Option<&str>, actor_id: &str) -> String {
@@ -404,7 +447,47 @@ fn summarize_connection(record: &AiConnectionRecord) -> AiConnectionSummary {
     }
 }
 
-pub fn resolve_ai_credentials(state: &AppState, owner_key: &str) -> Option<ResolvedAiCreds> {
+pub fn env_ai_configured_with<F>(get_env: F) -> bool
+where
+    F: Fn(&str) -> Option<String>,
+{
+    let direct_keys = [
+        "OPENROUTER_API_KEY",
+        "OPENAI_API_KEY",
+        "GEMINI_API_KEY",
+        "GROQ_API_KEY",
+        "DEEPSEEK_API_KEY",
+        "OLLAMA_MODEL",
+    ];
+    if direct_keys.iter().any(|key| {
+        get_env(key)
+            .map(|v| !v.trim().is_empty())
+            .unwrap_or(false)
+    }) {
+        return true;
+    }
+
+    let has_custom_base = get_env("AI_BASE_URL")
+        .and_then(|u| validate_base_url(&u).ok())
+        .is_some();
+    let has_custom_model = get_env("AI_MODEL")
+        .map(|m| !m.trim().is_empty())
+        .unwrap_or(false);
+    has_custom_base && has_custom_model
+}
+
+pub fn env_ai_configured() -> bool {
+    env_ai_configured_with(|k| std::env::var(k).ok())
+}
+
+pub fn resolve_ai_credentials_with<F>(
+    state: &AppState,
+    owner_key: &str,
+    get_env: F,
+) -> Option<ResolvedAiCreds>
+where
+    F: Fn(&str) -> Option<String>,
+{
     if let Ok(Some(conn)) = state.db.get_ai_connection(owner_key) {
         if conn.encrypted_key.trim().is_empty() {
             return Some(ResolvedAiCreds {
@@ -424,59 +507,99 @@ pub fn resolve_ai_credentials(state: &AppState, owner_key: &str) -> Option<Resol
         }
     }
 
-    if let Ok(key) = std::env::var("OPENROUTER_API_KEY") {
-        let trimmed = key.trim();
-        if !trimmed.is_empty() {
-            let model = std::env::var("OPENROUTER_MODEL")
-                .ok()
-                .filter(|m| !m.trim().is_empty())
-                .unwrap_or_else(|| "google/gemini-2.5-flash".to_string());
-            return Some(ResolvedAiCreds {
-                provider: "openrouter".to_string(),
-                base_url: "https://openrouter.ai/api/v1".to_string(),
-                model,
-                api_key: trimmed.to_string(),
-            });
-        }
+    if let Some(trimmed) = get_env("OPENROUTER_API_KEY").map(|v| v.trim().to_string()).filter(|v| !v.is_empty()) {
+        let model = get_env("OPENROUTER_MODEL")
+            .filter(|m| !m.trim().is_empty())
+            .unwrap_or_else(|| "google/gemini-2.5-flash".to_string());
+        return Some(ResolvedAiCreds {
+            provider: "openrouter".to_string(),
+            base_url: "https://openrouter.ai/api/v1".to_string(),
+            model,
+            api_key: trimmed,
+        });
     }
 
-    if let Ok(key) = std::env::var("OPENAI_API_KEY") {
-        let trimmed = key.trim();
-        if !trimmed.is_empty() {
-            let base_url = std::env::var("OPENAI_BASE_URL")
-                .ok()
-                .and_then(|u| validate_base_url(&u).ok())
-                .unwrap_or_else(|| "https://api.openai.com/v1".to_string());
-            let model = std::env::var("OPENAI_MODEL")
-                .ok()
-                .filter(|m| !m.trim().is_empty())
-                .unwrap_or_else(|| "gpt-4o-mini".to_string());
-            return Some(ResolvedAiCreds {
-                provider: "openai".to_string(),
-                base_url,
-                model,
-                api_key: trimmed.to_string(),
-            });
-        }
+    if let Some(trimmed) = get_env("OPENAI_API_KEY").map(|v| v.trim().to_string()).filter(|v| !v.is_empty()) {
+        let base_url = get_env("OPENAI_BASE_URL")
+            .and_then(|u| validate_base_url(&u).ok())
+            .unwrap_or_else(|| "https://api.openai.com/v1".to_string());
+        let model = get_env("OPENAI_MODEL")
+            .filter(|m| !m.trim().is_empty())
+            .unwrap_or_else(|| "gpt-4o-mini".to_string());
+        return Some(ResolvedAiCreds {
+            provider: "openai".to_string(),
+            base_url,
+            model,
+            api_key: trimmed,
+        });
     }
 
-    if let Ok(key) = std::env::var("GEMINI_API_KEY") {
-        let trimmed = key.trim();
-        if !trimmed.is_empty() {
-            let model = std::env::var("GEMINI_MODEL")
-                .ok()
-                .filter(|m| !m.trim().is_empty())
-                .unwrap_or_else(|| "gemini-2.5-flash".to_string());
-            return Some(ResolvedAiCreds {
-                provider: "gemini".to_string(),
-                base_url: "https://generativelanguage.googleapis.com/v1beta/openai".to_string(),
-                model,
-                api_key: trimmed.to_string(),
-            });
-        }
+    if let Some(trimmed) = get_env("GEMINI_API_KEY").map(|v| v.trim().to_string()).filter(|v| !v.is_empty()) {
+        let model = get_env("GEMINI_MODEL")
+            .filter(|m| !m.trim().is_empty())
+            .unwrap_or_else(|| "gemini-2.5-flash".to_string());
+        return Some(ResolvedAiCreds {
+            provider: "gemini".to_string(),
+            base_url: "https://generativelanguage.googleapis.com/v1beta/openai".to_string(),
+            model,
+            api_key: trimmed,
+        });
+    }
+
+    if let Some(trimmed) = get_env("GROQ_API_KEY").map(|v| v.trim().to_string()).filter(|v| !v.is_empty()) {
+        let model = get_env("GROQ_MODEL")
+            .filter(|m| !m.trim().is_empty())
+            .unwrap_or_else(|| "llama-3.3-70b-versatile".to_string());
+        return Some(ResolvedAiCreds {
+            provider: "groq".to_string(),
+            base_url: "https://api.groq.com/openai/v1".to_string(),
+            model,
+            api_key: trimmed,
+        });
+    }
+
+    if let Some(trimmed) = get_env("DEEPSEEK_API_KEY").map(|v| v.trim().to_string()).filter(|v| !v.is_empty()) {
+        let model = get_env("DEEPSEEK_MODEL")
+            .filter(|m| !m.trim().is_empty())
+            .unwrap_or_else(|| "deepseek-chat".to_string());
+        return Some(ResolvedAiCreds {
+            provider: "deepseek".to_string(),
+            base_url: "https://api.deepseek.com/v1".to_string(),
+            model,
+            api_key: trimmed,
+        });
+    }
+
+    if let (Some(base_url), Some(model)) = (
+        get_env("AI_BASE_URL").and_then(|u| validate_base_url(&u).ok()),
+        get_env("AI_MODEL").map(|m| m.trim().to_string()).filter(|m| !m.is_empty()),
+    ) {
+        let api_key = get_env("AI_API_KEY").map(|k| k.trim().to_string()).unwrap_or_default();
+        return Some(ResolvedAiCreds {
+            provider: "custom".to_string(),
+            base_url,
+            model,
+            api_key,
+        });
+    }
+
+    if let Some(model) = get_env("OLLAMA_MODEL").map(|m| m.trim().to_string()).filter(|m| !m.is_empty()) {
+        let base_url = get_env("OLLAMA_BASE_URL")
+            .and_then(|u| validate_base_url(&u).ok())
+            .unwrap_or_else(|| "http://127.0.0.1:11434/v1".to_string());
+        return Some(ResolvedAiCreds {
+            provider: "ollama".to_string(),
+            base_url,
+            model,
+            api_key: String::new(),
+        });
     }
 
     None
+}
+
+pub fn resolve_ai_credentials(state: &AppState, owner_key: &str) -> Option<ResolvedAiCreds> {
+    resolve_ai_credentials_with(state, owner_key, |k| std::env::var(k).ok())
 }
 
 async fn call_chat_completion(
@@ -548,11 +671,16 @@ pub async fn get_config_handler(
         .map(|v| !v.trim().is_empty())
         .unwrap_or(false);
 
+    let env_configured = env_ai_configured();
+    let ai_configured = env_configured || connection.is_some();
+
     Ok((
         StatusCode::OK,
         Json(AiConfigGetResponse {
             presets: ai_presets(),
             connection,
+            env_configured,
+            ai_configured,
             openrouter_oauth: true,
             openai_oauth,
         }),
@@ -1747,6 +1875,10 @@ mod tests {
 
         assert!(build_openrouter_auth_url("https://evil.example.com/cb", &challenge).is_err());
         assert!(build_openrouter_auth_url("http://169.254.169.254:80/cb", &challenge).is_err());
+        assert!(validate_callback_url_with_tunnel("https://demo-app.trycloudflare.com/", true, &[]).is_ok());
+        assert!(validate_callback_url_with_tunnel("https://demo-app.trycloudflare.com/", false, &[]).is_err());
+        assert!(validate_callback_url_with_tunnel("https://evil.example.com/", true, &[]).is_err());
+        assert!(validate_callback_url_with_tunnel("https://169.254.169.254/", true, &[]).is_err());
     }
 
     #[test]
@@ -1764,5 +1896,47 @@ mod tests {
         assert!(res.extracted_skills.iter().any(|s| s == "SQL"));
         assert!(res.extracted_skills.iter().any(|s| s == "React"));
         assert!(!res.profile.certifications.is_empty());
+    }
+
+    #[test]
+    fn env_resolution_supports_ollama_groq_and_deepseek() {
+        let dir = std::env::temp_dir().join(format!("tg_ai_res_test_{}", uuid::Uuid::new_v4()));
+        let db = std::sync::Arc::new(crate::db::Database::open(&dir).expect("open db"));
+        let state = AppState {
+            db,
+            http: reqwest::Client::new(),
+            root: dir.clone(),
+            data_dir: dir.clone(),
+            master_key: [3u8; 32],
+            region_tpt: std::collections::HashMap::new(),
+            r_available: false,
+            sync_running: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            port: 8765,
+        };
+
+        let get_ollama = |k: &str| match k {
+            "OLLAMA_MODEL" => Some("qwen2.5:1.5b".to_string()),
+            "OLLAMA_BASE_URL" => Some("http://127.0.0.1:11434/v1".to_string()),
+            _ => None,
+        };
+        assert!(env_ai_configured_with(get_ollama));
+        let creds = resolve_ai_credentials_with(&state, "user:missing", get_ollama)
+            .expect("ollama env creds must resolve");
+        assert_eq!(creds.provider, "ollama");
+        assert_eq!(creds.model, "qwen2.5:1.5b");
+        assert_eq!(creds.base_url, "http://127.0.0.1:11434/v1");
+        assert!(creds.api_key.is_empty());
+
+        let get_groq = |k: &str| match k {
+            "GROQ_API_KEY" => Some("gsk_demo_key_12345".to_string()),
+            _ => None,
+        };
+        assert!(env_ai_configured_with(get_groq));
+        let groq_creds = resolve_ai_credentials_with(&state, "user:missing", get_groq)
+            .expect("groq env creds must resolve");
+        assert_eq!(groq_creds.provider, "groq");
+        assert_eq!(groq_creds.model, "llama-3.3-70b-versatile");
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

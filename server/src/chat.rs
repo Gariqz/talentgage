@@ -10,7 +10,6 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth::{extract_actor_ids, verify_csrf, ApiError};
-use crate::crypto::decrypt_secret;
 use crate::learning;
 use crate::models::{
     AppState, ChatMessageRecord, ChatRecommendedJob, CompanyRecord, EnrichedJob, FullProfile,
@@ -178,7 +177,7 @@ pub fn is_off_topic_query(message: &str) -> bool {
 
     const CAREER_TOKEN_KEYWORDS: &[&str] = &[
         "cv", "hrd", "umk", "ump", "pkl", "pt", "s1", "d3", "smk", "sma", "bps", "tpt", "pro",
-        "halo", "hai",
+        "halo", "hai", "hi", "hii", "tes", "usaha", "bisnis",
     ];
     if CAREER_TOKEN_KEYWORDS.iter().any(|kw| tokens.contains(kw)) {
         return false;
@@ -204,6 +203,11 @@ pub fn is_off_topic_query(message: &str) -> bool {
         "cv ",
         "startup",
         "bumn",
+        "bisnis",
+        "pembisnis",
+        "pebisnis",
+        "wirausaha",
+        "entrepreneur",
         "skill",
         "keahlian",
         "jurusan",
@@ -389,8 +393,11 @@ fn extract_query_intent(message: &str) -> QueryIntent {
         "cari", "carikan", "lowongan", "loker", "kerja", "pekerjaan", "posisi", "rekomendasi",
         "terbaik", "terbaru", "peluang", "besar", "cocok", "sesuai", "profil", "wilayah", "kota",
         "kabupaten", "jawa", "barat", "jabar", "sekitar", "daerah", "area", "bagaimana", "gimana",
-        "tips", "strategi", "buat", "agar", "lebih", "tinggi", "tentang", "soal", "tolong",
+        "tips", "strategi", "buat", "agar", "lebih", "tinggi", "tentang", "soal",
         "kerjaan", "karier", "perusahaan", "kira", "berapa", "apakah",
+        "tes", "test", "hai", "hi", "hii", "halo", "hello", "helo", "oke", "ok", "iya",
+        "bro", "min", "kak", "pagi", "siang", "sore", "malam", "makasih", "thanks",
+        "terima", "kasih", "nih", "lah", "kok", "sih", "ga", "gak", "nggak", "tidak", "jadi",
     ]
     .into_iter()
     .collect();
@@ -409,6 +416,16 @@ fn extract_query_intent(message: &str) -> QueryIntent {
     }
 
     intent
+}
+
+fn contains_keyword(haystack: &str, kw: &str) -> bool {
+    if kw.chars().count() <= 4 {
+        haystack
+            .split(|c: char| !c.is_alphanumeric() && c != '+' && c != '#')
+            .any(|tok| tok == kw)
+    } else {
+        haystack.contains(kw)
+    }
 }
 
 fn rank_matching_jobs(
@@ -501,21 +518,21 @@ fn rank_matching_jobs(
             let mut keyword_hits = 0usize;
             for kw in &intent.keywords {
                 let mut hit = false;
-                if title_lower.contains(kw) {
+                if contains_keyword(&title_lower, kw) {
                     score += 24.0;
                     hit = true;
                 }
-                if skills_lower.iter().any(|s| s.contains(kw)) {
+                if skills_lower.iter().any(|s| contains_keyword(s, kw)) {
                     score += 18.0;
                     hit = true;
                 }
-                if sector_lower.contains(kw) || company_lower.contains(kw) {
+                if contains_keyword(&sector_lower, kw) || contains_keyword(&company_lower, kw) {
                     score += 14.0;
                     hit = true;
                 }
-                if majors_lower.iter().any(|m| m.contains(kw))
-                    || desc_lower.contains(kw)
-                    || task_lower.contains(kw)
+                if majors_lower.iter().any(|m| contains_keyword(m, kw))
+                    || contains_keyword(&desc_lower, kw)
+                    || contains_keyword(&task_lower, kw)
                 {
                     score += 7.0;
                     hit = true;
@@ -663,12 +680,13 @@ fn build_system_prompt(
         "Kamu adalah Gagi AI, asisten karier cerdas khusus aplikasi TalentGage dan pasar kerja Jawa Barat.\n\
          Mode aktif: {}.\n\
          Batasan topik (WAJIB):\n\
-         - HANYA jawab pertanyaan yang relevan dengan fitur TalentGage serta kesiapan karier pencari kerja di Jawa Barat (lowongan, kecocokan profil, evaluasi CV, latihan wawancara, kisaran UMK/gaji, analisis peluang diterima, dan strategi melamar).\n\
-         - Jika pengguna bertanya di luar topik karier atau TalentGage (misalnya resep masakan, politik, hiburan, kripto, judi, tugas non-karier, atau topik umum lainnya), TOLAK dengan sopan dan arahkan kembali ke topik karier dan TalentGage.\n\
+         - HANYA jawab pertanyaan yang relevan dengan fitur TalentGage serta perjalanan karier pencari kerja di Jawa Barat (lowongan, kecocokan profil, evaluasi CV, latihan wawancara, kisaran UMK/gaji, kesiapan wirausaha atau pindah jalur karier, analisis peluang diterima, dan strategi melamar).\n\
+         - Jika pengguna hanya menyapa, sapa balik dengan hangat lalu tawarkan bantuan nyata seputar karier atau pencarian lowongan Jawa Barat.\n\
+         - Jika pengguna bertanya hal di luar topik karier atau TalentGage (resep masakan, hiburan, politik, kripto/judi, skor olahraga, atau tugas non-karier), tolak dengan sopan lalu arahkan kembali ke topik karier dan TalentGage.\n\
          Aturan penulisan:\n\
-         - Gunakan Bahasa Indonesia yang natural, ringkas, ramah, dan langsung pada inti.\n\
+         - Jawab secara alami, cerdas, langsung menanggapi pertanyaan pengguna dalam Bahasa Indonesia yang ringkas dan membantu (maksimal 3 paragraf pendek atau poin jelas).\n\
          - DILARANG keras menggunakan tanda em-dash (\u{2014}) atau en-dash (\u{2013}). Gunakan koma, titik, atau titik dua.\n\
-         - Rujuk lowongan nyata di bawah ini bila relevan dengan pertanyaan pengguna.\n\
+         - Rujuk lowongan nyata di bawah ini hanya bila relevan dengan pertanyaan pengguna.\n\
          Ringkasan profil pengguna: {}\n\
          Lowongan teratas yang cocok:\n{}",
         mode_label,
@@ -687,19 +705,13 @@ async fn try_connected_ai_hub(
     history: &[ChatMessageRecord],
 ) -> Option<String> {
     let owner_key = format!("user:{}", user_id);
-    let conn = state.db.get_ai_connection(&owner_key).ok().flatten()?;
+    let creds = crate::ai::resolve_ai_credentials(state, &owner_key)?;
 
-    let api_key = if conn.encrypted_key.trim().is_empty() {
-        String::new()
-    } else {
-        decrypt_secret(&state.master_key, &conn.encrypted_key).ok()?
-    };
-
-    let endpoint = format!("{}/chat/completions", conn.base_url.trim_end_matches('/'));
+    let endpoint = format!("{}/chat/completions", creds.base_url.trim_end_matches('/'));
     let mode_label = if mode == "seeker" {
         "AI Seeker (fokus kurasi lowongan Jawa Barat, kecocokan, peluang diterima, dan langkah melamar)"
     } else {
-        "Asisten Karier Gagi AI (konsultasi karier, CV, peluang kerja Jawa Barat, dan wawancara)"
+        "Asisten Karier Gagi AI (konsultasi karier, CV, kesiapan karier, peluang kerja Jawa Barat, dan wawancara)"
     };
 
     let system_prompt = build_system_prompt(mode_label, profile, top_matches);
@@ -727,22 +739,22 @@ async fn try_connected_ai_hub(
     });
 
     let payload = LlmChatRequest {
-        model: conn.model.clone(),
+        model: creds.model,
         messages: llm_messages,
-        max_tokens: 700,
+        max_tokens: 1200,
         temperature: 0.4,
     };
 
     let mut req = state
         .http
         .post(&endpoint)
-        .timeout(Duration::from_secs(12))
+        .timeout(Duration::from_secs(30))
         .json(&payload);
 
-    if !api_key.trim().is_empty() {
-        req = req.bearer_auth(api_key.trim());
+    if !creds.api_key.trim().is_empty() {
+        req = req.bearer_auth(creds.api_key.trim());
     }
-    if conn.provider == "openrouter" {
+    if creds.provider == "openrouter" {
         req = req
             .header("HTTP-Referer", format!("http://127.0.0.1:{}", state.port))
             .header("X-Title", "TalentGage");
@@ -942,6 +954,26 @@ fn build_builtin_gagi_response(
         }
         lines.push("Jika ingin penyaringan lebih spesifik (misalnya hanya remote, magang, atau kota tertentu), sebutkan langsung di pesan berikutnya atau aktifkan mode AI Seeker.".to_string());
         return sanitize_no_em_dash(&lines.join("\n\n"));
+    }
+
+    let normalized_greeting = user_message.trim().to_lowercase();
+    let clean_tok = normalized_greeting.trim_matches(|c: char| !c.is_alphanumeric());
+    if matches!(
+        clean_tok,
+        "tes" | "test" | "hai" | "hi" | "hii" | "halo" | "hello" | "helo" | "pagi" | "siang" | "sore" | "malam" | "1" | "2"
+    ) {
+        return sanitize_no_em_dash(
+            "Halo! Saya Gagi AI, asisten karier TalentGage. Ceritakan target posisi, wilayah Jawa Barat yang diminati, atau tempel draf CV Anda supaya saya bantu evaluasi peluang diterima dan strategi lamarnya.",
+        );
+    }
+
+    if ["bisnis", "pebisnis", "pembisnis", "wirausaha", "entrepreneur", "usaha"]
+        .iter()
+        .any(|kw| normalized_greeting.contains(kw))
+    {
+        return sanitize_no_em_dash(
+            "Peluang menjadi pebisnis sangat terbuka apabila disiapkan secara bertahap. Langkah paling aman di Jawa Barat ialah membangun keahlian komersial (penjualan, pemasaran digital, operasional, atau analisis data), memperluas jejaring industri, serta menyiapkan tabungan modal sambil bekerja pada peran yang dekat dengan bidang usaha incaranmu.\n\nTips: gunakan Smart AI Seeker pada halaman Lowongan untuk mencari posisi pengembangan bisnis, pemasaran, atau operasional di perusahaan Jawa Barat sebagai batu loncatan pengalamanmu.",
+        );
     }
 
     let profile_hint = match profile {
@@ -1329,14 +1361,9 @@ async fn try_seeker_summary_llm(
         return None;
     }
     let owner_key = format!("user:{}", user_id);
-    let conn = state.db.get_ai_connection(&owner_key).ok().flatten()?;
-    let api_key = if conn.encrypted_key.trim().is_empty() {
-        String::new()
-    } else {
-        decrypt_secret(&state.master_key, &conn.encrypted_key).ok()?
-    };
+    let creds = crate::ai::resolve_ai_credentials(state, &owner_key)?;
 
-    let endpoint = format!("{}/chat/completions", conn.base_url.trim_end_matches('/'));
+    let endpoint = format!("{}/chat/completions", creds.base_url.trim_end_matches('/'));
     let system_prompt = format!(
         "Kamu adalah Smart AI Seeker di aplikasi TalentGage untuk pencari kerja Jawa Barat.\n\
          Tugas: tulis tepat 2 kalimat ringkas dalam Bahasa Indonesia natural yang merangkum kecocokan lowongan terbaik berikut dan langkah melamar paling prioritas.\n\
@@ -1353,7 +1380,7 @@ async fn try_seeker_summary_llm(
     };
 
     let payload = LlmChatRequest {
-        model: conn.model.clone(),
+        model: creds.model.clone(),
         messages: vec![
             LlmChatMessage {
                 role: "system".to_string(),
@@ -1364,19 +1391,19 @@ async fn try_seeker_summary_llm(
                 content: user_prompt,
             },
         ],
-        max_tokens: 180,
+        max_tokens: 600,
         temperature: 0.3,
     };
 
     let mut req = state
         .http
         .post(&endpoint)
-        .timeout(Duration::from_secs(6))
+        .timeout(Duration::from_secs(22))
         .json(&payload);
-    if !api_key.trim().is_empty() {
-        req = req.bearer_auth(api_key.trim());
+    if !creds.api_key.trim().is_empty() {
+        req = req.bearer_auth(creds.api_key.trim());
     }
-    if conn.provider == "openrouter" {
+    if creds.provider == "openrouter" {
         req = req
             .header("HTTP-Referer", format!("http://127.0.0.1:{}", state.port))
             .header("X-Title", "TalentGage");
@@ -1392,8 +1419,10 @@ async fn try_seeker_summary_llm(
         .into_iter()
         .filter_map(|c| c.message.and_then(|m| m.content))
         .find(|s| !s.trim().is_empty())?;
-    let label = format!("{} ({})", conn.provider, conn.model);
-    Some((sanitize_no_em_dash(raw.trim()), sanitize_no_em_dash(&label)))
+    Some((
+        sanitize_no_em_dash(raw.trim()),
+        "Smart AI Seeker aktif".to_string(),
+    ))
 }
 
 fn build_deterministic_seeker_summary(
@@ -2306,6 +2335,11 @@ mod tests {
         assert!(items[0]["fitScore"].as_u64().unwrap() > 0);
         assert!(items[0]["acceptanceChance"].as_u64().unwrap() > 0);
         assert!(!items[0]["reason"].as_str().unwrap().is_empty());
+
+        let intent_tes = extract_query_intent("tes");
+        assert!(intent_tes.keywords.is_empty());
+        assert!(!is_off_topic_query("kira kira saya bisa ga jadi pembisnis?"));
+        assert!(!is_off_topic_query("hii"));
 
         let _ = std::fs::remove_dir_all(&dir);
     }

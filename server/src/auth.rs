@@ -215,13 +215,7 @@ pub fn compute_capabilities(db: &Database, owner_key: Option<&str>) -> Capabilit
         .map(|v| !v.trim().is_empty())
         .unwrap_or(false);
 
-    let env_ai = ["OPENAI_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"]
-        .iter()
-        .any(|key| {
-            std::env::var(key)
-                .map(|v| !v.trim().is_empty())
-                .unwrap_or(false)
-        });
+    let env_ai = crate::ai::env_ai_configured();
 
     let user_ai = owner_key
         .and_then(|key| db.get_ai_connection(key).ok().flatten())

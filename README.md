@@ -4,7 +4,7 @@ Portal pencarian kerja dan eksplorasi data tenaga kerja Jawa Barat berbasis Reac
 
 ## Demo Live
 
-- **Tautan Demo Publik Saat Ini:** https://downloads-brave-computing-permitted.trycloudflare.com
+- **Tautan Demo Publik Saat Ini:** https://significance-right-kind-adapter.trycloudflare.com
 - **Jalankan Lokal + Tunnel Publik Otomatis:** perintah `npm start` langsung menyalakan server lokal dan membuka tautan HTTPS Cloudflare Quick Tunnel secara otomatis (jika `cloudflared` terpasang). Untuk mode lokal saja tanpa tunnel, jalankan `npm run start:local`.
 
 ## Isi Aplikasi & Fitur Utama

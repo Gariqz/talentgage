@@ -118,7 +118,7 @@ mkdir -p .talentgage-data
 TUNNEL_LOG=".talentgage-data/cloudflared.log"
 : > "$TUNNEL_LOG"
 
-cloudflared tunnel --url "http://127.0.0.1:${PORT}" > "$TUNNEL_LOG" 2>&1 &
+cloudflared tunnel --protocol http2 --url "http://127.0.0.1:${PORT}" > "$TUNNEL_LOG" 2>&1 &
 TUNNEL_PID=$!
 
 PUBLIC_URL=""
